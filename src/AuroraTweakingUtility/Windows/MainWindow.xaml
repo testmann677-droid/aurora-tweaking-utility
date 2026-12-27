@@ -28,7 +28,7 @@
                             UseAeroCaptionButtons="False" />
     </shell:WindowChrome.WindowChrome>
 
-    <Grid>
+    <Grid Background="{StaticResource BgBrush}">
         <Grid x:Name="ShellGrid">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="248" />
@@ -48,22 +48,24 @@
 
                     <StackPanel Orientation="Horizontal" Margin="22,22,0,0" VerticalAlignment="Center">
                         <Image Source="/Assets/icon.png"
-                               Width="26"
-                               Height="26"
+                               Width="27"
+                               Height="27"
                                VerticalAlignment="Center"
                                RenderOptions.BitmapScalingMode="HighQuality" />
                         <TextBlock Text="Aurora" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="9,0,0,0" VerticalAlignment="Center" />
-                        <Border Background="#232329" CornerRadius="6" Padding="7,3" Margin="10,0,0,0" VerticalAlignment="Center">
+                        <Border Background="#1C1C1C" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="7,2" Margin="10,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="v1.0.0" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" FontFamily="{StaticResource MonoFont}" />
                         </Border>
                     </StackPanel>
 
-                    <Grid Grid.Row="1" Margin="12,26,12,16">
+                    <Grid Grid.Row="1" Margin="12,24,12,16">
                         <Border x:Name="NavHighlight"
-                                Height="38"
+                                Height="40"
                                 VerticalAlignment="Top"
                                 CornerRadius="10"
                                 Background="{StaticResource NavActiveBrush}"
+                                BorderBrush="{StaticResource NavActiveBorderBrush}"
+                                BorderThickness="1"
                                 IsHitTestVisible="False">
                             <Border.RenderTransform>
                                 <TranslateTransform x:Name="NavHighlightTransform" />
@@ -78,7 +80,16 @@
                                 </StackPanel>
                             </RadioButton>
 
-                            <TextBlock Text="Optimizations" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="13,22,0,8" />
+                            <TextBlock Text="Monitoring" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="13,18,0,8" />
+
+                            <RadioButton x:Name="NavPerformance" Style="{StaticResource NavButtonStyle}" Tag="performance" GroupName="Nav" AutomationProperties.Name="Performance">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IconPerformance}" Width="18" Height="18" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
+                                    <TextBlock Text="Performance" FontSize="13.5" FontWeight="Medium" Margin="12,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+
+                            <TextBlock Text="Optimizations" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="13,18,0,8" />
 
                             <RadioButton x:Name="NavGeneral" Style="{StaticResource NavButtonStyle}" Tag="general" GroupName="Nav" AutomationProperties.Name="General">
                                 <StackPanel Orientation="Horizontal">
@@ -135,14 +146,16 @@
             </Grid>
         </Grid>
 
+        <Border BorderBrush="#232323" BorderThickness="1" IsHitTestVisible="False" Panel.ZIndex="45" />
+
         <views:TweakDetailOverlay x:Name="DetailOverlay" Panel.ZIndex="30" />
 
         <Border x:Name="Toast"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Bottom"
                 Margin="0,0,0,28"
-                Background="#26262D"
-                BorderBrush="#3C3C46"
+                Background="#222222"
+                BorderBrush="#3A3A3A"
                 BorderThickness="1"
                 CornerRadius="12"
                 Padding="16,10"
@@ -153,7 +166,7 @@
             <Border.RenderTransform>
                 <TranslateTransform x:Name="ToastTranslate" Y="10" />
             </Border.RenderTransform>
-            <TextBlock x:Name="ToastText" FontSize="12.5" Foreground="#ECECF0" />
+            <TextBlock x:Name="ToastText" FontSize="12.5" Foreground="#F0F0F0" />
         </Border>
     </Grid>
 </Window>

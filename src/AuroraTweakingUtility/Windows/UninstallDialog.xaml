@@ -5,7 +5,7 @@
         Title="Uninstall Aurora Tweaking Utility"
         Icon="/Assets/aurora.ico"
         Width="470"
-        Height="290"
+        Height="292"
         ResizeMode="NoResize"
         WindowStyle="None"
         WindowStartupLocation="CenterScreen"
@@ -22,7 +22,7 @@
                             UseAeroCaptionButtons="False" />
     </shell:WindowChrome.WindowChrome>
 
-    <Grid>
+    <Grid Background="{StaticResource BgBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="42" />
             <RowDefinition Height="*" />
@@ -30,15 +30,15 @@
 
         <Grid Background="Transparent">
             <StackPanel Orientation="Horizontal" Margin="18,0,0,0" VerticalAlignment="Center">
-                <Path Data="{StaticResource IconMark}" Width="16" Height="16" Stretch="Uniform" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="2.2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
+                <Image Source="/Assets/icon.png" Width="17" Height="17" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
                 <TextBlock Text="Aurora Tweaking Utility" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
-            <Button Style="{StaticResource WindowCloseButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" Width="34" Height="28" Click="OnCloseClick" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+            <Button Style="{StaticResource WindowCloseButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" Width="34" Height="28" Click="OnCloseClick" shell:WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Close">
                 <Path Data="{StaticResource IconClose}" Width="12" Height="12" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
             </Button>
         </Grid>
 
-        <Grid Grid.Row="1" Margin="24,6,24,22">
+        <Grid x:Name="ContentRoot" Grid.Row="1" Margin="24,6,24,22" Opacity="0">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -60,5 +60,7 @@
                 <Button x:Name="UninstallButton" Content="Uninstall" Style="{StaticResource PrimaryButton}" Height="40" Width="112" Padding="0" Click="OnUninstallClick" AutomationProperties.AutomationId="UninstallActionButton" />
             </StackPanel>
         </Grid>
+
+        <Border BorderBrush="#232323" BorderThickness="1" IsHitTestVisible="False" />
     </Grid>
 </Window>

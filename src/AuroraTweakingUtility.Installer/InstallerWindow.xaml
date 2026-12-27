@@ -24,7 +24,7 @@
                             UseAeroCaptionButtons="False" />
     </shell:WindowChrome.WindowChrome>
 
-    <Grid>
+    <Grid x:Name="WindowRoot">
         <Grid.RowDefinitions>
             <RowDefinition Height="48" />
             <RowDefinition Height="*" />
@@ -53,7 +53,7 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,6,0,0">
+            <StackPanel x:Name="WelcomeBrand" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,6,0,0">
                 <TextBlock Text="Welcome to" FontSize="15" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0">
                     <Image Source="/Assets/icon.png" Width="72" Height="72" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
@@ -62,7 +62,7 @@
                 <TextBlock x:Name="SubtitleText" Text="Tweaking Utility" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,6,0,0" />
             </StackPanel>
 
-            <StackPanel Grid.Row="1" Margin="44,0,44,30">
+            <StackPanel x:Name="WelcomeFooter" Grid.Row="1" Margin="44,0,44,30">
                 <TextBlock x:Name="FolderLabel" Text="Installation folder" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="2,0,0,8" />
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -113,7 +113,7 @@
                     <TextBlock x:Name="StatusText" FontSize="13.5" FontWeight="Medium" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" />
                     <TextBlock x:Name="PercentText" Text="0%" FontSize="13.5" FontFamily="{StaticResource MonoFont}" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                 </Grid>
-                <Border Height="6" CornerRadius="3" Background="#25252B" Margin="0,12,0,0" ClipToBounds="True">
+                <Border Height="6" CornerRadius="3" Background="#1F1F1F" Margin="0,12,0,0" ClipToBounds="True">
                     <Border x:Name="ProgressFill" Background="{StaticResource AccentBrush}" CornerRadius="3" RenderTransformOrigin="0,0.5">
                         <Border.RenderTransform>
                             <ScaleTransform x:Name="ProgressScale" ScaleX="0" />
@@ -132,7 +132,10 @@
             </Grid.RowDefinitions>
 
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,6,0,0">
-                <Border Width="56" Height="56" CornerRadius="28" Background="#202026" BorderBrush="#32323B" BorderThickness="1" HorizontalAlignment="Center">
+                <Border x:Name="DoneBadge" Width="56" Height="56" CornerRadius="28" Background="#1D1D1D" BorderBrush="#303030" BorderThickness="1" HorizontalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                    <Border.RenderTransform>
+                        <ScaleTransform x:Name="DoneBadgeScale" ScaleX="0.7" ScaleY="0.7" />
+                    </Border.RenderTransform>
                     <Path Data="{StaticResource IconCheck}" Width="22" Height="22" Stretch="Uniform" Stroke="{StaticResource AccentBrush}" StrokeThickness="2.2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <TextBlock x:Name="DoneTitle" Text="Aurora is ready" FontSize="24" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}" HorizontalAlignment="Center" Margin="0,20,0,0" />
@@ -152,7 +155,7 @@
 
         <!-- Error overlay -->
         <Grid x:Name="ErrorPanel" Grid.RowSpan="2" Visibility="Collapsed" Opacity="0" Panel.ZIndex="20">
-            <Border Background="#B3111113" />
+            <Border Background="#B30B0B0B" />
             <Border Width="540"
                     Background="{StaticResource CardBrush}"
                     BorderBrush="{StaticResource CardBorderBrush}"

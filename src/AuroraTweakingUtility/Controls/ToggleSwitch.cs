@@ -9,12 +9,12 @@ namespace AuroraTweakingUtility.Controls;
 
 public sealed class ToggleSwitch : ToggleButton
 {
-    private static readonly Color OffColor = Color.FromRgb(0x33, 0x33, 0x3B);
-    private static readonly Color OffHoverColor = Color.FromRgb(0x40, 0x40, 0x49);
-    private static readonly Color OnColor = Color.FromRgb(0xEC, 0xEC, 0xF0);
+    private static readonly Color OffColor = Color.FromRgb(0x2E, 0x2E, 0x2E);
+    private static readonly Color OffHoverColor = Color.FromRgb(0x3A, 0x3A, 0x3A);
+    private static readonly Color OnColor = Color.FromRgb(0xF2, 0xF2, 0xF2);
     private static readonly Color OnHoverColor = Color.FromRgb(0xFF, 0xFF, 0xFF);
-    private static readonly Color KnobOffColor = Color.FromRgb(0xF5, 0xF5, 0xF7);
-    private static readonly Color KnobOnColor = Color.FromRgb(0x13, 0x13, 0x15);
+    private static readonly Color KnobOffColor = Color.FromRgb(0xF5, 0xF5, 0xF5);
+    private static readonly Color KnobOnColor = Color.FromRgb(0x0E, 0x0E, 0x0E);
 
     private Border? _track;
     private Border? _knob;
@@ -87,7 +87,7 @@ public sealed class ToggleSwitch : ToggleButton
             return;
         }
 
-        var duration = TimeSpan.FromMilliseconds(170);
+        var duration = TimeSpan.FromMilliseconds(180);
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
 
         _knobTransform.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(offset, duration) { EasingFunction = ease });

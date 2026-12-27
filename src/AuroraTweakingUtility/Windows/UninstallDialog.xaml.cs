@@ -1,4 +1,6 @@
 using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 using AuroraTweakingUtility.Interop;
 using AuroraTweakingUtility.Services;
 
@@ -13,6 +15,15 @@ public partial class UninstallDialog : Window
     {
         InitializeComponent();
         SourceInitialized += (_, _) => DwmHelper.ApplyWindowAttributes(this);
+        Loaded += (_, _) =>
+        {
+            ContentRoot.RenderTransform = new TranslateTransform(0, 10);
+            var ease = Motion.Ease;
+            ContentRoot.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, Motion.Slow) { EasingFunction = ease });
+            ((TranslateTransform)ContentRoot.RenderTransform).BeginAnimation(
+                TranslateTransform.YProperty,
+                new DoubleAnimation(10, 0, Motion.Slow) { EasingFunction = ease });
+        };
         Closed += (_, _) =>
         {
             if (_removedInstallDir is not null)

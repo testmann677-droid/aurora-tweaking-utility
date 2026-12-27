@@ -309,11 +309,18 @@ try {
     Move-CursorAway
     Save-WindowShot -Window $mainWindow -FileName "app-general.png"
 
-    # Open the first card in the grid.
+    # Open the first card in the grid by clicking its title.
     $handle = [IntPtr]$mainWindow.Current.NativeWindowHandle
     $windowRect = New-Object Native+RECT
     [void][Native]::GetWindowRect($handle, [ref]$windowRect)
-    Click-At -X ($windowRect.Left + 430) -Y ($windowRect.Top + 330)
+    $cardTitle = Find-ElementByName -Window $mainWindow -Name "Disable Windows Animations" -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 6
+    if ($null -ne $cardTitle) {
+        $titleRect = $cardTitle.Current.BoundingRectangle
+        Click-At -X ([int]($titleRect.Left + $titleRect.Width / 2)) -Y ([int]($titleRect.Top + $titleRect.Height / 2))
+    }
+    else {
+        Click-At -X ($windowRect.Left + 430) -Y ($windowRect.Top + 330)
+    }
     Start-Sleep -Milliseconds 900
     Save-WindowShot -Window $mainWindow -FileName "app-detail.png"
 
@@ -350,6 +357,11 @@ try {
     Start-Sleep -Milliseconds 900
     Select-Radio -Window $mainWindow -Name "Network"
     Start-Sleep -Milliseconds 900
+    Select-Radio -Window $mainWindow -Name "Performance"
+    Start-Sleep -Milliseconds 2400
+    Move-CursorAway
+    Save-WindowShot -Window $mainWindow -FileName "app-performance.png"
+    Assert-ProcessAlive -Process $app -Name "Aurora Tweaking Utility"
     Select-Radio -Window $mainWindow -Name "Home"
     Start-Sleep -Milliseconds 900
     Move-CursorAway

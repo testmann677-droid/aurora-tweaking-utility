@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -6,20 +7,28 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using AuroraTweakingUtility.Models;
+using AuroraTweakingUtility.Services;
 
 namespace AuroraTweakingUtility.Controls;
 
 public partial class TweakCardView : UserControl
 {
-    private static readonly Color CardBg = Color.FromRgb(0x1C, 0x1C, 0x20);
-    private static readonly Color CardBgHover = Color.FromRgb(0x22, 0x22, 0x27);
-    private static readonly Color CardBorder = Color.FromRgb(0x2A, 0x2A, 0x30);
-    private static readonly Color CardBorderHover = Color.FromRgb(0x3C, 0x3C, 0x45);
-    private static readonly Color CardBorderFocus = Color.FromRgb(0x6C, 0x6C, 0x78);
+    private static readonly Color CardBg = Color.FromRgb(0x17, 0x17, 0x17);
+    private static readonly Color CardBgHover = Color.FromRgb(0x1E, 0x1E, 0x1E);
+    private static readonly Color CardBgOn = Color.FromRgb(0x1B, 0x1B, 0x1B);
+    private static readonly Color CardBgOnHover = Color.FromRgb(0x21, 0x21, 0x21);
+    private static readonly Color CardBorder = Color.FromRgb(0x25, 0x25, 0x25);
+    private static readonly Color CardBorderOn = Color.FromRgb(0x35, 0x35, 0x35);
+    private static readonly Color CardBorderHover = Color.FromRgb(0x3A, 0x3A, 0x3A);
+    private static readonly Color CardBorderFocus = Color.FromRgb(0x6E, 0x6E, 0x6E);
+    private static readonly Color IconIdle = Color.FromRgb(0xA6, 0xA6, 0xA6);
+    private static readonly Color IconActive = Color.FromRgb(0xFF, 0xFF, 0xFF);
 
     private readonly SolidColorBrush _cardBg = new(CardBg);
     private readonly SolidColorBrush _cardBorder = new(CardBorder);
+    private readonly SolidColorBrush _iconBrush = new(IconIdle);
     private readonly DispatcherTimer _tipTimer;
+    private TweakCard? _boundCard;
     private FrameworkElement? _tipTarget;
     private string _pendingTipText = string.Empty;
     private bool _isHovered;
@@ -32,16 +41,47 @@ public partial class TweakCardView : UserControl
         InitializeComponent();
         Root.Background = _cardBg;
         Root.BorderBrush = _cardBorder;
+        CardIcon.Stroke = _iconBrush;
 
         _tipTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(220) };
         _tipTimer.Tick += OnTipTimerTick;
 
-        DataContextChanged += (_, _) => RefreshCard();
+        DataContextChanged += OnDataContextChanged;
         Loaded += (_, _) => RefreshCard();
         Unloaded += (_, _) => CancelTip();
     }
 
     private TweakCard? Model => DataContext as TweakCard;
+
+    /// <summary>Staggered entrance used when a tab or page appears.</summary>
+    public void PlayEntrance(int index)
+    {
+        Motion.FadeSlideIn(Root, Math.Min(index, 9) * 28, 10, 260);
+    }
+
+    private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (_boundCard is not null)
+        {
+            _boundCard.PropertyChanged -= OnModelPropertyChanged;
+        }
+
+        _boundCard = e.NewValue as TweakCard;
+        if (_boundCard is not null)
+        {
+            _boundCard.PropertyChanged += OnModelPropertyChanged;
+        }
+
+        RefreshCard();
+    }
+
+    private void OnModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(TweakCard.IsOn))
+        {
+            AnimateSurface(true);
+        }
+    }
 
     private void RefreshCard()
     {
@@ -51,38 +91,59 @@ public partial class TweakCardView : UserControl
         }
 
         RiskIcon.Data = (Geometry)Application.Current.FindResource(card.IsRisky ? "IconWarning" : "IconLock");
-        RiskIcon.Stroke = (Brush)Application.Current.FindResource(card.IsRisky ? "RiskBrush" : "SafeBrush");
+        RiskIcon.Stroke = (Brush)Application.Current.FindResource(card.IsRisky ? "AccentBrush" : "SafeBrush");
+        RiskLabel.Visibility = card.IsRisky ? Visibility.Visible : Visibility.Collapsed;
         AutomationProperties.SetName(Toggle, card.Title);
+        AnimateSurface(false);
     }
 
     private void AnimateSurface(bool animate)
     {
-        var background = _isHovered ? CardBgHover : CardBg;
-        var border = _isFocused ? CardBorderFocus : (_isHovered ? CardBorderHover : CardBorder);
+        var isOn = Model?.IsOn == true;
+        var background = isOn
+            ? (_isHovered ? CardBgOnHover : CardBgOn)
+            : (_isHovered ? CardBgHover : CardBg);
+        var border = _isFocused
+            ? CardBorderFocus
+            : _isHovered
+                ? CardBorderHover
+                : isOn ? CardBorderOn : CardBorder;
+        var icon = _isHovered || _isFocused || isOn ? IconActive : IconIdle;
 
         if (!animate)
         {
             _cardBg.Color = background;
             _cardBorder.Color = border;
+            _iconBrush.Color = icon;
             return;
         }
 
-        var duration = TimeSpan.FromMilliseconds(130);
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var duration = Motion.Quick;
+        var ease = Motion.Ease;
         _cardBg.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(background, duration) { EasingFunction = ease });
         _cardBorder.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(border, duration) { EasingFunction = ease });
+        _iconBrush.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(icon, duration) { EasingFunction = ease });
+    }
+
+    private void AnimateLift(double target)
+    {
+        RootTranslate.BeginAnimation(
+            TranslateTransform.YProperty,
+            new DoubleAnimation(target, Motion.Quick) { EasingFunction = Motion.Ease });
     }
 
     private void OnMouseEnter(object sender, MouseEventArgs e)
     {
         _isHovered = true;
         AnimateSurface(true);
+        AnimateLift(-2);
     }
 
     private void OnMouseLeave(object sender, MouseEventArgs e)
     {
         _isHovered = false;
         AnimateSurface(true);
+        AnimateLift(0);
     }
 
     private void OnGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
@@ -174,8 +235,7 @@ public partial class TweakCardView : UserControl
         TipBorder.Opacity = 0;
         TipPopup.IsOpen = true;
 
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        TipBorder.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(140)) { EasingFunction = ease });
+        TipBorder.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, Motion.Quick) { EasingFunction = Motion.Ease });
     }
 
     private void HideTipNow()

@@ -26,6 +26,7 @@ public partial class TweakDetailOverlay : UserControl
     {
         _closing = false;
 
+        DetailIcon.Data = card.IconGeometry;
         TitleText.Text = card.Title;
         MetaText.Text = $"{card.ImpactLabel} · {(card.IsRisky ? "Risky" : "Safe and reversible")}";
         SummaryText.Text = card.Summary;

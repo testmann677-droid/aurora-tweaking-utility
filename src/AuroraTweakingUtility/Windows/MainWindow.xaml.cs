@@ -7,6 +7,7 @@ using System.Windows.Threading;
 using AuroraTweakingUtility.Data;
 using AuroraTweakingUtility.Interop;
 using AuroraTweakingUtility.Models;
+using AuroraTweakingUtility.Services;
 using AuroraTweakingUtility.Views;
 
 namespace AuroraTweakingUtility.Windows;
@@ -16,6 +17,7 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, FrameworkElement> _pages = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, RadioButton> _navButtons = new(StringComparer.OrdinalIgnoreCase);
     private readonly DispatcherTimer _toastTimer;
+    private readonly SystemMonitor _monitor = new();
     private FrameworkElement? _currentPage;
     private string _currentKey = string.Empty;
 
@@ -36,7 +38,7 @@ public partial class MainWindow : Window
             HideToast();
         };
 
-        foreach (var button in new[] { NavHome, NavGeneral, NavDebloat, NavNetwork, NavAdvanced })
+        foreach (var button in new[] { NavHome, NavPerformance, NavGeneral, NavDebloat, NavNetwork, NavAdvanced })
         {
             _navButtons[(string)button.Tag] = button;
             button.Checked += OnNavChecked;
@@ -44,12 +46,15 @@ public partial class MainWindow : Window
 
         DetailOverlay.Applied += ShowToast;
         Loaded += OnLoaded;
+        Closed += (_, _) => _monitor.Stop();
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         NavHome.IsChecked = true;
         Dispatcher.BeginInvoke(new Action(() => UpdateNavHighlight(false)), DispatcherPriority.Loaded);
+        _monitor.Start();
+        Motion.FadeSlideIn(ShellGrid, 0, 10, 300);
     }
 
     private void OnNavChecked(object sender, RoutedEventArgs e)
@@ -99,12 +104,12 @@ public partial class MainWindow : Window
         }
 
         translate.BeginAnimation(TranslateTransform.YProperty, null);
-        translate.Y = 10;
+        translate.Y = 12;
 
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        var duration = TimeSpan.FromMilliseconds(210);
+        var ease = Motion.Ease;
+        var duration = TimeSpan.FromMilliseconds(240);
         page.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, duration) { EasingFunction = ease });
-        translate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(10, 0, duration) { EasingFunction = ease });
+        translate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(12, 0, duration) { EasingFunction = ease });
     }
 
     private FrameworkElement GetOrCreatePage(string key)
@@ -117,10 +122,14 @@ public partial class MainWindow : Window
         FrameworkElement page;
         if (key.Equals("home", StringComparison.OrdinalIgnoreCase))
         {
-            var home = new HomeView();
+            var home = new HomeView(_monitor);
             home.NavigateRequested += NavigateFromHome;
             home.ToastRequested += ShowToast;
             page = home;
+        }
+        else if (key.Equals("performance", StringComparison.OrdinalIgnoreCase))
+        {
+            page = new PerformanceView(_monitor);
         }
         else
         {
@@ -172,10 +181,9 @@ public partial class MainWindow : Window
             return;
         }
 
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         NavHighlightTransform.BeginAnimation(
             TranslateTransform.YProperty,
-            new DoubleAnimation(y, TimeSpan.FromMilliseconds(240)) { EasingFunction = ease });
+            new DoubleAnimation(y, TimeSpan.FromMilliseconds(250)) { EasingFunction = Motion.Ease });
     }
 
     private void ShowToast(string message)
@@ -189,8 +197,8 @@ public partial class MainWindow : Window
         ToastTranslate.BeginAnimation(TranslateTransform.YProperty, null);
         ToastTranslate.Y = 10;
 
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        var duration = TimeSpan.FromMilliseconds(170);
+        var ease = Motion.Ease;
+        var duration = Motion.Normal;
         Toast.BeginAnimation(OpacityProperty, new DoubleAnimation(1, duration) { EasingFunction = ease });
         ToastTranslate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, duration) { EasingFunction = ease });
         _toastTimer.Start();

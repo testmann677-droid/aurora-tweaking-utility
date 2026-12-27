@@ -53,7 +53,45 @@ public partial class InstallerWindow : Window
             PrimaryLabel.Text = "Install";
         }
 
+        AnimateWindowIn();
         AnimatePageIn(WelcomePage);
+        FadeSlideIn(WelcomeBrand, 60, 12, 300);
+        FadeSlideIn(WelcomeFooter, 130, 12, 300);
+    }
+
+    private void AnimateWindowIn()
+    {
+        WindowRoot.Opacity = 0;
+        WindowRoot.RenderTransform = new TranslateTransform(0, 8);
+
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        WindowRoot.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(280)) { EasingFunction = ease });
+        ((TranslateTransform)WindowRoot.RenderTransform).BeginAnimation(
+            TranslateTransform.YProperty,
+            new DoubleAnimation(8, 0, TimeSpan.FromMilliseconds(280)) { EasingFunction = ease });
+    }
+
+    private static void FadeSlideIn(FrameworkElement element, int delayMs, double fromY, double durationMs)
+    {
+        element.RenderTransform = new TranslateTransform(0, fromY);
+        element.Opacity = 0;
+
+        var delay = TimeSpan.FromMilliseconds(delayMs);
+        var duration = TimeSpan.FromMilliseconds(durationMs);
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+
+        element.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, duration) { BeginTime = delay, EasingFunction = ease });
+        ((TranslateTransform)element.RenderTransform).BeginAnimation(
+            TranslateTransform.YProperty,
+            new DoubleAnimation(fromY, 0, duration) { BeginTime = delay, EasingFunction = ease });
+    }
+
+    private void AnimateDoneBadge()
+    {
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var duration = TimeSpan.FromMilliseconds(320);
+        DoneBadgeScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.7, 1, duration) { EasingFunction = ease });
+        DoneBadgeScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.7, 1, duration) { EasingFunction = ease });
     }
 
     private void AnimatePageIn(FrameworkElement page)
@@ -166,6 +204,7 @@ public partial class InstallerWindow : Window
             SetProgress(100, "Done");
             await Task.Delay(420);
             AnimatePageIn(DonePage);
+            AnimateDoneBadge();
         }
         catch (Exception ex)
         {
