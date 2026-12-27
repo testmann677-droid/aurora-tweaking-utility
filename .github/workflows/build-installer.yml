@@ -1,0 +1,70 @@
+name: Build installer
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  setup:
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build app and custom setup
+        shell: pwsh
+        run: ./build-installer.ps1
+
+      - name: Verify setup output
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = 'artifacts/AuroraTweakingUtility-Setup.exe'
+          if (-not (Test-Path -LiteralPath $setup)) { throw "Missing setup: $setup" }
+          Get-Content -LiteralPath 'SHA256SUMS.txt'
+          Get-Item -LiteralPath $setup | Select-Object FullName, Length
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AuroraTweakingUtility-Setup
+          path: |
+            artifacts/AuroraTweakingUtility-Setup.exe
+            SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Publish release with setup
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: Aurora Tweaking Utility 1.0.0
+          make_latest: true
+          draft: false
+          prerelease: false
+          body: |
+            Aurora Tweaking Utility 1.0.0 for Windows 10 (1809 or newer) and Windows 11, x64.
+
+            This release contains the new interface and the custom setup. The tweak backend is not connected yet: switches, presets and Apply buttons are visual placeholders and make no system changes.
+
+            **Download:** `AuroraTweakingUtility-Setup.exe`
+
+            **Checksum:** `SHA256SUMS.txt` (SHA-256 of the setup)
+
+            The setup is not code-signed, so Windows SmartScreen may show a warning. Choose **More info** > **Run anyway** only if you trust this file and its checksum.
+
+            Run the setup again at any time to update the installed app in place. Uninstall from Windows Settings > Apps, or by running `AuroraTweakingUtility.exe --uninstall`.
+          files: |
+            artifacts/AuroraTweakingUtility-Setup.exe
+            SHA256SUMS.txt

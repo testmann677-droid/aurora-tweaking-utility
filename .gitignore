@@ -1,0 +1,8 @@
+bin/
+obj/
+artifacts/
+src/AuroraTweakingUtility.Installer/Payload/
+*.user
+*.suo
+.vs/
+SHA256SUMS.txt
