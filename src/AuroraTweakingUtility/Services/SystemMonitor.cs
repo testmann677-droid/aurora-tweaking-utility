@@ -278,7 +278,7 @@ public sealed class SystemMonitor
         {
             var version = Environment.OSVersion.Version;
             var name = version.Build >= 22000 ? "Windows 11" : "Windows 10";
-            return $"{name} · build {version.Build}";
+            return $"{name} · {version.Build}";
         }
         catch
         {

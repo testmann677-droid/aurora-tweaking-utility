@@ -116,10 +116,10 @@
                             </Grid>
 
                             <Grid Margin="0,12,0,0">
-                                <TextBlock Text="0%"
+                                <TextBlock Text="60 s ago"
                                            FontSize="11"
                                            Foreground="{StaticResource TextMutedBrush}" />
-                                <TextBlock Text="100%"
+                                <TextBlock Text="now"
                                            FontSize="11"
                                            Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Right" />
                             </Grid>
