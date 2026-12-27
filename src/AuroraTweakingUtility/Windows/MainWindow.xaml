@@ -71,7 +71,7 @@
                         </Border>
 
                         <StackPanel x:Name="NavPanel">
-                            <RadioButton x:Name="NavHome" Style="{StaticResource NavButtonStyle}" Tag="home" GroupName="Nav">
+                            <RadioButton x:Name="NavHome" Style="{StaticResource NavButtonStyle}" Tag="home" GroupName="Nav" AutomationProperties.Name="Home">
                                 <StackPanel Orientation="Horizontal">
                                     <Path Data="{StaticResource IconHome}" Width="18" Height="18" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
                                     <TextBlock Text="Home" FontSize="13.5" FontWeight="Medium" Margin="12,0,0,0" VerticalAlignment="Center" />
@@ -80,28 +80,28 @@
 
                             <TextBlock Text="Optimizations" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="13,22,0,8" />
 
-                            <RadioButton x:Name="NavGeneral" Style="{StaticResource NavButtonStyle}" Tag="general" GroupName="Nav">
+                            <RadioButton x:Name="NavGeneral" Style="{StaticResource NavButtonStyle}" Tag="general" GroupName="Nav" AutomationProperties.Name="General">
                                 <StackPanel Orientation="Horizontal">
                                     <Path Data="{StaticResource IconSliders}" Width="18" Height="18" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
                                     <TextBlock Text="General" FontSize="13.5" FontWeight="Medium" Margin="12,0,0,0" VerticalAlignment="Center" />
                                 </StackPanel>
                             </RadioButton>
 
-                            <RadioButton x:Name="NavDebloat" Style="{StaticResource NavButtonStyle}" Tag="debloat" GroupName="Nav">
+                            <RadioButton x:Name="NavDebloat" Style="{StaticResource NavButtonStyle}" Tag="debloat" GroupName="Nav" AutomationProperties.Name="Debloat">
                                 <StackPanel Orientation="Horizontal">
                                     <Path Data="{StaticResource IconTrash}" Width="18" Height="18" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
                                     <TextBlock Text="Debloat" FontSize="13.5" FontWeight="Medium" Margin="12,0,0,0" VerticalAlignment="Center" />
                                 </StackPanel>
                             </RadioButton>
 
-                            <RadioButton x:Name="NavNetwork" Style="{StaticResource NavButtonStyle}" Tag="network" GroupName="Nav">
+                            <RadioButton x:Name="NavNetwork" Style="{StaticResource NavButtonStyle}" Tag="network" GroupName="Nav" AutomationProperties.Name="Network">
                                 <StackPanel Orientation="Horizontal">
                                     <Path Data="{StaticResource IconGlobe}" Width="18" Height="18" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
                                     <TextBlock Text="Network" FontSize="13.5" FontWeight="Medium" Margin="12,0,0,0" VerticalAlignment="Center" />
                                 </StackPanel>
                             </RadioButton>
 
-                            <RadioButton x:Name="NavAdvanced" Style="{StaticResource NavButtonStyle}" Tag="advanced" GroupName="Nav">
+                            <RadioButton x:Name="NavAdvanced" Style="{StaticResource NavButtonStyle}" Tag="advanced" GroupName="Nav" AutomationProperties.Name="Advanced">
                                 <StackPanel Orientation="Horizontal">
                                     <Path Data="{StaticResource IconCpu}" Width="18" Height="18" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
                                     <TextBlock Text="Advanced" FontSize="13.5" FontWeight="Medium" Margin="12,0,0,0" VerticalAlignment="Center" />

@@ -35,7 +35,7 @@ jobs:
         with:
           name: smoke-screenshots
           path: docs/screenshots
-          if-no-files-found: warning
+          if-no-files-found: warn
 
       - name: Commit preview screenshots
         if: success()

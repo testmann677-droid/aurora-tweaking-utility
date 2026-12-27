@@ -91,6 +91,30 @@ function Wait-Window {
     return $null
 }
 
+function Wait-AppWindow {
+    param([int]$ProcessId, [string]$Title, [int]$TimeoutSec = 25)
+    $deadline = (Get-Date).AddSeconds($TimeoutSec)
+    $root = [System.Windows.Automation.AutomationElement]::RootElement
+    $condition = New-Object System.Windows.Automation.PropertyCondition(
+        [System.Windows.Automation.AutomationElement]::ProcessIdProperty, $ProcessId)
+
+    do {
+        $windows = $root.FindAll([System.Windows.Automation.TreeScope]::Children, $condition)
+        foreach ($window in $windows) {
+            if ($window.Current.Name -eq $Title) {
+                return $window
+            }
+            if ($window.Current.Name -like "*Error*") {
+                Show-AppCrashInfo
+                throw "Aurora showed an error dialog: $($window.Current.Name)"
+            }
+        }
+        Start-Sleep -Milliseconds 400
+    } while ((Get-Date) -lt $deadline)
+
+    return $null
+}
+
 function Find-ElementByName {
     param($Window, [string]$Name, $ControlType = $null, [int]$TimeoutSec = 12)
     $deadline = (Get-Date).AddSeconds($TimeoutSec)
@@ -263,7 +287,7 @@ try {
     Start-Sleep -Seconds 3
     Assert-ProcessAlive -Process $app -Name "Aurora Tweaking Utility"
 
-    $mainWindow = Wait-Window -ProcessId $app.Id -Title "Aurora Tweaking Utility" -TimeoutSec 25
+    $mainWindow = Wait-AppWindow -ProcessId $app.Id -Title "Aurora Tweaking Utility" -TimeoutSec 25
     if ($null -eq $mainWindow) {
         Show-AppCrashInfo
         throw "The main window did not appear."
@@ -378,7 +402,7 @@ try {
     Start-Sleep -Seconds 3
     Assert-ProcessAlive -Process $installed -Name "Installed Aurora Tweaking Utility"
 
-    $installedWindow = Wait-Window -ProcessId $installed.Id -Title "Aurora Tweaking Utility" -TimeoutSec 25
+    $installedWindow = Wait-AppWindow -ProcessId $installed.Id -Title "Aurora Tweaking Utility" -TimeoutSec 25
     if ($null -eq $installedWindow) {
         Show-AppCrashInfo
         throw "The installed app window did not appear."

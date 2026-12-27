@@ -34,6 +34,7 @@ public partial class CategoryView : UserControl
                 Margin = new Thickness(0, 0, 2, 0),
                 Focusable = true,
             };
+            System.Windows.Automation.AutomationProperties.SetName(tab, page.Tabs[i].Name);
             tab.Checked += (_, _) => SelectTab(index, true);
             _tabs.Add(tab);
             TabsPanel.Children.Add(tab);

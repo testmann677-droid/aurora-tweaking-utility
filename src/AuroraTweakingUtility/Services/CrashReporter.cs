@@ -18,6 +18,8 @@ public static class CrashReporter
 
     public static string LogFile => Path.Combine(LogDirectory, "error.log");
 
+    public const string ErrorWindowTitle = "Aurora Tweaking Utility - Error";
+
     public static void Attach(Application app)
     {
         app.DispatcherUnhandledException += OnDispatcherUnhandledException;
@@ -29,8 +31,8 @@ public static class CrashReporter
     {
         Write("Startup", exception);
         MessageBox.Show(
-            "Aurora Tweaking Utility could not start.\n\n" + exception.Message + "\n\nThe details were saved to:\n" + LogFile,
-            "Aurora Tweaking Utility",
+            "Aurora Tweaking Utility could not start.\n\n" + Describe(exception) + "\n\nThe details were saved to:\n" + LogFile,
+            ErrorWindowTitle,
             MessageBoxButton.OK,
             MessageBoxImage.Error);
     }
@@ -40,8 +42,8 @@ public static class CrashReporter
         e.Handled = true;
         Write("UI", e.Exception);
         MessageBox.Show(
-            "Something went wrong.\n\n" + e.Exception.Message + "\n\nThe app keeps running. Details were saved to:\n" + LogFile,
-            "Aurora Tweaking Utility",
+            "Something went wrong.\n\n" + Describe(e.Exception) + "\n\nThe app keeps running. Details were saved to:\n" + LogFile,
+            ErrorWindowTitle,
             MessageBoxButton.OK,
             MessageBoxImage.Warning);
     }
@@ -58,6 +60,24 @@ public static class CrashReporter
     {
         Write("Task", e.Exception);
         e.SetObserved();
+    }
+
+    private static string Describe(Exception exception)
+    {
+        var builder = new StringBuilder();
+        Exception? current = exception;
+        for (var depth = 0; current is not null && depth < 5; depth++)
+        {
+            if (depth > 0)
+            {
+                builder.Append("\nCaused by: ");
+            }
+
+            builder.Append(current.Message);
+            current = current.InnerException;
+        }
+
+        return builder.ToString();
     }
 
     private static void Write(string scope, Exception exception)
