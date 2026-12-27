@@ -24,6 +24,11 @@ public partial class MainWindow : Window
         InitializeComponent();
         SourceInitialized += (_, _) => DwmHelper.ApplyWindowAttributes(this);
 
+        // Keep the first window inside the working area on smaller displays.
+        var workArea = SystemParameters.WorkArea;
+        Width = Math.Min(Width, Math.Max(MinWidth, workArea.Width - 48));
+        Height = Math.Min(Height, Math.Max(MinHeight, workArea.Height - 48));
+
         _toastTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2600) };
         _toastTimer.Tick += (_, _) =>
         {

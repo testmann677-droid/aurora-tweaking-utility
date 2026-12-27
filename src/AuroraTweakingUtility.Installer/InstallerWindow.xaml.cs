@@ -36,10 +36,11 @@ public partial class InstallerWindow : Window
             FolderTextBox.IsReadOnly = true;
             FolderTextBox.Foreground = (Brush)FindResource("TextSecondaryBrush");
             BrowseButton.IsEnabled = false;
+            var sameVersion = string.Equals(info.ExistingVersion, InstallService.Version, StringComparison.OrdinalIgnoreCase);
             SubtitleText.Text = info.ExistingVersion is null
                 ? "Update"
-                : $"Update from version {info.ExistingVersion}";
-            FooterNote.Text = info.ExistingVersion is null
+                : sameVersion ? $"Version {info.ExistingVersion}" : $"Update from version {info.ExistingVersion}";
+            FooterNote.Text = info.ExistingVersion is null || sameVersion
                 ? "Aurora Tweaking Utility is already installed. Setup will update it in place."
                 : $"Version {info.ExistingVersion} is installed. Setup will update it to version {InstallService.Version}.";
             PrimaryLabel.Text = "Update";
