@@ -5,7 +5,7 @@
         Title="Uninstall Aurora Tweaking Utility"
         Icon="/Assets/aurora.ico"
         Width="470"
-        Height="316"
+        Height="290"
         ResizeMode="NoResize"
         WindowStyle="None"
         WindowStartupLocation="CenterScreen"

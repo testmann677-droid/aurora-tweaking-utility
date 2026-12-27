@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -51,6 +52,7 @@ public partial class TweakCardView : UserControl
 
         RiskIcon.Data = (Geometry)Application.Current.FindResource(card.IsRisky ? "IconWarning" : "IconLock");
         RiskIcon.Stroke = (Brush)Application.Current.FindResource(card.IsRisky ? "RiskBrush" : "SafeBrush");
+        AutomationProperties.SetName(Toggle, card.Title);
     }
 
     private void AnimateSurface(bool animate)

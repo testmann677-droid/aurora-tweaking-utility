@@ -52,11 +52,6 @@
                 <StackPanel.RenderTransform>
                     <TranslateTransform x:Name="CardsTranslate" />
                 </StackPanel.RenderTransform>
-                <TextBlock x:Name="GroupHeading"
-                           FontSize="16"
-                           FontWeight="SemiBold"
-                           Foreground="{StaticResource TextBrush}"
-                           Margin="0,0,0,14" />
                 <ItemsControl x:Name="CardsItems" Focusable="False">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>

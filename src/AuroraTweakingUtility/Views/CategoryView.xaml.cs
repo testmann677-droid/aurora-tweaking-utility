@@ -62,7 +62,6 @@ public partial class CategoryView : UserControl
         _activeTab = index;
         var tab = _page.Tabs[index];
         CardsItems.ItemsSource = tab.Cards;
-        GroupHeading.Text = tab.Name;
         Scroller.ScrollToTop();
 
         if (animate)

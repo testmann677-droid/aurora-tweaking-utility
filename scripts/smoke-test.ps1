@@ -195,6 +195,12 @@ function Click-At {
     [Native]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
 }
 
+function Move-CursorAway {
+    # Park the pointer in the corner so hover states do not show in screenshots.
+    [void][Native]::SetCursorPos(2, 2)
+    Start-Sleep -Milliseconds 150
+}
+
 function Save-WindowShot {
     param($Window, [string]$FileName)
 
@@ -294,11 +300,13 @@ try {
     }
 
     Start-Sleep -Milliseconds 900
+    Move-CursorAway
     Save-WindowShot -Window $mainWindow -FileName "app-home.png"
 
     Write-Step "2/6 Open the General page and a tweak detail modal"
     Select-Radio -Window $mainWindow -Name "General"
     Start-Sleep -Milliseconds 1100
+    Move-CursorAway
     Save-WindowShot -Window $mainWindow -FileName "app-general.png"
 
     # Open the first card in the grid.
@@ -314,13 +322,37 @@ try {
     [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
     Start-Sleep -Milliseconds 500
 
-    Write-Step "3/6 Open another page and check the app stays up"
+    Write-Step "3/6 Switch a tweak on, open other pages and check the app stays up"
+    $toggled = $false
+    try {
+        $nameCondition = New-Object System.Windows.Automation.PropertyCondition(
+            [System.Windows.Automation.AutomationElement]::NameProperty, "Disable Windows Animations")
+        $named = $mainWindow.FindAll([System.Windows.Automation.TreeScope]::Descendants, $nameCondition)
+        foreach ($element in $named) {
+            try {
+                $togglePattern = $element.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
+                $togglePattern.Toggle()
+                $toggled = $true
+                break
+            }
+            catch {
+                # Not the switch; check the next element with this name.
+            }
+        }
+    }
+    catch {
+        Write-Host "Toggle automation skipped: $($_.Exception.Message)"
+    }
+    Write-Host "Toggle flipped: $toggled"
+    Start-Sleep -Milliseconds 400
+
     Select-Radio -Window $mainWindow -Name "Debloat"
     Start-Sleep -Milliseconds 900
     Select-Radio -Window $mainWindow -Name "Network"
     Start-Sleep -Milliseconds 900
     Select-Radio -Window $mainWindow -Name "Home"
     Start-Sleep -Milliseconds 900
+    Move-CursorAway
     Save-WindowShot -Window $mainWindow -FileName "app-home-after.png"
     Assert-ProcessAlive -Process $app -Name "Aurora Tweaking Utility"
 }
@@ -356,6 +388,7 @@ try {
     }
 
     Start-Sleep -Milliseconds 800
+    Move-CursorAway
     Save-WindowShot -Window $setupWindow -FileName "setup-welcome.png"
 
     $installButton = Wait-ElementById -Window $setupWindow -AutomationId "PrimaryActionButton"
@@ -377,6 +410,7 @@ try {
     }
 
     Start-Sleep -Seconds 4
+    Move-CursorAway
     Save-WindowShot -Window $setupWindow -FileName "setup-done.png"
 
     $reg = Get-ItemProperty -LiteralPath $uninstallRegPath -ErrorAction Stop
@@ -385,8 +419,35 @@ try {
         throw "Registry InstallLocation does not match: $($reg.InstallLocation)"
     }
 
-    Close-Window -Window $setupWindow
+    $startLnk = Join-Path $env:ProgramData "Microsoft\Windows\Start Menu\Programs\Aurora Tweaking Utility.lnk"
+    $deskLnk = Join-Path ([Environment]::GetFolderPath("CommonDesktopDirectory")) "Aurora Tweaking Utility.lnk"
+    Write-Host "Start Menu shortcut: $(Test-Path -LiteralPath $startLnk); Desktop shortcut: $(Test-Path -LiteralPath $deskLnk)"
+    if (-not (Test-Path -LiteralPath $startLnk)) { throw "The Start Menu shortcut was not created." }
+    if (-not (Test-Path -LiteralPath $deskLnk)) { throw "The Desktop shortcut was not created." }
+
+    Write-Step "5/6 Open Aurora from setup, then run setup again for an in-place update"
+    $openButton = Wait-ElementById -Window $setupWindow -AutomationId "OpenAppButton"
+    if ($null -eq $openButton) { throw "The Open Aurora button was not found." }
+    Invoke-Element -Element $openButton
+
+    $deadline = (Get-Date).AddSeconds(25)
+    $launched = $null
+    while ((Get-Date) -lt $deadline) {
+        $launched = Get-Process -Name "AuroraTweakingUtility" -ErrorAction SilentlyContinue |
+            Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+        if ($null -ne $launched) { break }
+        Start-Sleep -Milliseconds 500
+    }
+
+    if ($null -eq $launched) { throw "Open Aurora did not start the app." }
+
+    $launchedWindow = Wait-AppWindow -ProcessId $launched.Id -Title "Aurora Tweaking Utility" -TimeoutSec 20
+    if ($null -eq $launchedWindow) { throw "The window opened by setup did not appear." }
     Start-Sleep -Milliseconds 900
+    Move-CursorAway
+    Save-WindowShot -Window $launchedWindow -FileName "app-installed.png"
+    Stop-Quietly -Process $launched
+    Start-Sleep -Milliseconds 700
 }
 finally {
     Stop-Quietly -Process $setup
@@ -394,27 +455,6 @@ finally {
 }
 
 # ---------------------------------------------------------------------------
-Write-Step "5/6 Launch the installed app and run setup again for an in-place update"
-# ---------------------------------------------------------------------------
-$installed = $null
-try {
-    $installed = Start-Process -FilePath $installedExe -WorkingDirectory $installDir -PassThru
-    Start-Sleep -Seconds 3
-    Assert-ProcessAlive -Process $installed -Name "Installed Aurora Tweaking Utility"
-
-    $installedWindow = Wait-AppWindow -ProcessId $installed.Id -Title "Aurora Tweaking Utility" -TimeoutSec 25
-    if ($null -eq $installedWindow) {
-        Show-AppCrashInfo
-        throw "The installed app window did not appear."
-    }
-
-    Start-Sleep -Milliseconds 900
-    Save-WindowShot -Window $installedWindow -FileName "app-installed.png"
-}
-finally {
-    Stop-Quietly -Process $installed
-    Start-Sleep -Milliseconds 500
-}
 
 $updater = $null
 try {
@@ -434,6 +474,7 @@ try {
     }
 
     Write-Host "Second-run button name: $($updateButton.Current.Name)"
+    Move-CursorAway
     Save-WindowShot -Window $updateWindow -FileName "setup-update.png"
     if ($updateButton.Current.Name -ne "Update") {
         throw "The second setup run did not switch to update mode."
@@ -441,6 +482,7 @@ try {
 
     Invoke-Element -Element $updateButton
     Start-Sleep -Seconds 7
+    Move-CursorAway
     Save-WindowShot -Window $updateWindow -FileName "setup-updated.png"
     if (-not (Test-Path -LiteralPath $installedExe)) {
         throw "The app is missing after the in-place update."
@@ -470,6 +512,7 @@ try {
     }
 
     Start-Sleep -Milliseconds 700
+    Move-CursorAway
     Save-WindowShot -Window $uninstallWindow -FileName "uninstall.png"
 
     $uninstallButton = Wait-ElementById -Window $uninstallWindow -AutomationId "UninstallActionButton"

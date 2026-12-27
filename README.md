@@ -10,6 +10,18 @@ This is the **new, separate project** for the interface: it is not the older Aur
 
 **[Download the setup](https://github.com/testmann677-droid/aurora-tweaking-utility/releases/latest/download/AuroraTweakingUtility-Setup.exe)** · **[Checksum](https://github.com/testmann677-droid/aurora-tweaking-utility/releases/latest/download/SHA256SUMS.txt)**
 
+## Preview
+
+Screenshots taken on Windows by the smoke test:
+
+<img src="docs/screenshots/app-home.png" width="640" alt="Home page" />
+
+<img src="docs/screenshots/app-general.png" width="640" alt="General page with tweak cards" />
+
+<img src="docs/screenshots/app-detail.png" width="640" alt="Tweak detail dialog" />
+
+<img src="docs/screenshots/setup-welcome.png" width="560" alt="Setup welcome page" />
+
 ## What works in this build
 
 - Custom frameless window with rounded corners on Windows 11 and a quiet dark grey theme: `#111113` window, `#161619` sidebar, `#1C1C20` cards, `#ECECF0` light grey accent and white text. No pure black surfaces.
