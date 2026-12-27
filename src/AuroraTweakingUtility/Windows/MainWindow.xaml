@@ -4,7 +4,7 @@
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:views="clr-namespace:AuroraTweakingUtility.Views"
         Title="Aurora Tweaking Utility"
-        Icon="Assets/aurora.ico"
+        Icon="/Assets/aurora.ico"
         Width="1280"
         Height="820"
         MinWidth="1040"
@@ -47,7 +47,7 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel Orientation="Horizontal" Margin="22,22,0,0" VerticalAlignment="Center">
-                        <Image Source="Assets/icon.png"
+                        <Image Source="/Assets/icon.png"
                                Width="26"
                                Height="26"
                                VerticalAlignment="Center"

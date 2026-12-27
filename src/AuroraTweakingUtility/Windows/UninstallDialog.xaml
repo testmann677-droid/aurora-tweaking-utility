@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="Uninstall Aurora Tweaking Utility"
-        Icon="Assets/aurora.ico"
+        Icon="/Assets/aurora.ico"
         Width="470"
         Height="316"
         ResizeMode="NoResize"

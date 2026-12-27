@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="Aurora Tweaking Utility Setup"
-        Icon="Assets/aurora.ico"
+        Icon="/Assets/aurora.ico"
         Width="780"
         Height="540"
         ResizeMode="NoResize"
@@ -33,7 +33,7 @@
         <!-- Quiet title bar -->
         <Grid Background="Transparent">
             <StackPanel Orientation="Horizontal" Margin="22,0,0,0" VerticalAlignment="Center">
-                <Image Source="Assets/icon.png" Width="18" Height="18" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
+                <Image Source="/Assets/icon.png" Width="18" Height="18" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
                 <TextBlock Text="Aurora Tweaking Utility Setup" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0">
@@ -56,7 +56,7 @@
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,6,0,0">
                 <TextBlock Text="Welcome to" FontSize="15" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0">
-                    <Image Source="Assets/icon.png" Width="72" Height="72" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <Image Source="/Assets/icon.png" Width="72" Height="72" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
                     <TextBlock Text="Aurora" FontSize="44" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}" Foreground="{StaticResource TextBrush}" Margin="16,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
                 <TextBlock x:Name="SubtitleText" Text="Tweaking Utility" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,6,0,0" />
@@ -103,7 +103,7 @@
 
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,4,0,0">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                    <Image Source="Assets/icon.png" Width="48" Height="48" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <Image Source="/Assets/icon.png" Width="48" Height="48" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
                     <TextBlock Text="Aurora" FontSize="32" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}" Foreground="{StaticResource TextBrush}" Margin="12,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
             </StackPanel>
