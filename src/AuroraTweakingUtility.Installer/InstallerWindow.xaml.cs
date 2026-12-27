@@ -44,6 +44,7 @@ public partial class InstallerWindow : Window
                 ? "Aurora Tweaking Utility is already installed. Setup will update it in place."
                 : $"Version {info.ExistingVersion} is installed. Setup will update it to version {InstallService.Version}.";
             PrimaryLabel.Text = "Update";
+            System.Windows.Automation.AutomationProperties.SetName(PrimaryButton, "Update");
         }
         else
         {

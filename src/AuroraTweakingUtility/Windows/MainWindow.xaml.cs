@@ -78,6 +78,11 @@ public partial class MainWindow : Window
         }
 
         _currentPage = page;
+        if (page is HomeView homeView)
+        {
+            homeView.RefreshStats();
+        }
+
         if (!PageHost.Children.Contains(page))
         {
             PageHost.Children.Add(page);

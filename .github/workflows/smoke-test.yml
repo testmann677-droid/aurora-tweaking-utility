@@ -1,0 +1,52 @@
+name: Smoke test
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build app and custom setup
+        shell: pwsh
+        run: ./build-installer.ps1
+
+      - name: Run smoke test on Windows
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/smoke-test.ps1
+
+      - name: Upload smoke test screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-screenshots
+          path: docs/screenshots
+          if-no-files-found: warning
+
+      - name: Commit preview screenshots
+        if: success()
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshots
+          if (git diff --cached --quiet) {
+            Write-Host "No screenshot changes."
+            exit 0
+          }
+          git commit -m "Update preview screenshots from the Windows smoke test"
+          git push

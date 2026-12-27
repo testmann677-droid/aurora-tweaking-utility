@@ -97,7 +97,7 @@ public partial class TweakCardView : UserControl
 
     private void OnMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
-        if (e.ChangedButton == MouseButton.Left)
+        if (e.ChangedButton == MouseButton.Left && !IsInsideToggle(e.OriginalSource as DependencyObject))
         {
             RaiseActivated();
         }
@@ -105,11 +105,33 @@ public partial class TweakCardView : UserControl
 
     private void OnKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key is Key.Enter or Key.Space)
+        if (e.Key is not (Key.Enter or Key.Space) || IsInsideToggle(e.OriginalSource as DependencyObject))
         {
-            RaiseActivated();
-            e.Handled = true;
+            return;
         }
+
+        RaiseActivated();
+        e.Handled = true;
+    }
+
+    private bool IsInsideToggle(DependencyObject? source)
+    {
+        while (source is not null)
+        {
+            if (ReferenceEquals(source, Toggle))
+            {
+                return true;
+            }
+
+            if (ReferenceEquals(source, this))
+            {
+                return false;
+            }
+
+            source = source is Visual ? VisualTreeHelper.GetParent(source) : LogicalTreeHelper.GetParent(source);
+        }
+
+        return false;
     }
 
     private void RaiseActivated() => CardActivated?.Invoke(this, EventArgs.Empty);

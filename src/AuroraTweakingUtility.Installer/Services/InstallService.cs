@@ -184,9 +184,26 @@ public static class InstallService
         var commonStartMenu = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonStartMenu), "Programs");
         var commonDesktop = Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory);
 
-        Directory.CreateDirectory(commonStartMenu);
-        CreateShortcut(Path.Combine(commonStartMenu, AppName + ".lnk"), exePath, installDir);
-        CreateShortcut(Path.Combine(commonDesktop, AppName + ".lnk"), exePath, installDir);
+        TryCreateShortcut(Path.Combine(commonStartMenu, AppName + ".lnk"), exePath, installDir);
+        TryCreateShortcut(Path.Combine(commonDesktop, AppName + ".lnk"), exePath, installDir);
+    }
+
+    private static void TryCreateShortcut(string shortcutPath, string targetPath, string workingDirectory)
+    {
+        try
+        {
+            var directory = Path.GetDirectoryName(shortcutPath);
+            if (!string.IsNullOrEmpty(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            CreateShortcut(shortcutPath, targetPath, workingDirectory);
+        }
+        catch (Exception)
+        {
+            // Shortcut creation is best effort. The app still works without a shortcut.
+        }
     }
 
     private static void CreateShortcut(string shortcutPath, string targetPath, string workingDirectory)

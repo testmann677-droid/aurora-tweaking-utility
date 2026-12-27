@@ -17,6 +17,7 @@ public partial class TweakDetailOverlay : UserControl
     public TweakDetailOverlay()
     {
         InitializeComponent();
+        SizeChanged += (_, _) => FitDialog();
     }
 
     public bool IsOpen => Visibility == Visibility.Visible && !_closing;
@@ -46,6 +47,7 @@ public partial class TweakDetailOverlay : UserControl
         PresetsList.ItemsSource = card.Presets;
 
         _previousFocus = Keyboard.FocusedElement;
+        FitDialog();
         ResetBaseValues();
         Visibility = Visibility.Visible;
         ApplyButton.Focus();
@@ -107,6 +109,16 @@ public partial class TweakDetailOverlay : UserControl
 
         DialogTranslate.BeginAnimation(TranslateTransform.YProperty, null);
         DialogTranslate.Y = 14;
+    }
+
+    private void FitDialog()
+    {
+        if (ActualHeight <= 0)
+        {
+            return;
+        }
+
+        Dialog.MaxHeight = Math.Max(360, Math.Min(670, ActualHeight - 72));
     }
 
     private void OnScrimMouseDown(object sender, MouseButtonEventArgs e) => Close();

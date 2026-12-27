@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Visibility="Collapsed">
     <Grid>
-        <Border x:Name="Scrim" Background="#A6000000" Opacity="0" MouseLeftButtonDown="OnScrimMouseDown" />
+        <Border x:Name="Scrim" Background="#A6111113" Opacity="0" MouseLeftButtonDown="OnScrimMouseDown" />
 
         <Border x:Name="Dialog"
                 Width="552"
@@ -31,7 +31,6 @@
 
                 <ScrollViewer VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled"
-                              MaxHeight="560"
                               Padding="28,26,28,10"
                               Focusable="False">
                     <StackPanel>

@@ -354,6 +354,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type controls:ToggleSwitch}">
                     <Grid Background="Transparent" Width="42" Height="24">
+                        <Border x:Name="FocusRing" CornerRadius="14" BorderBrush="Transparent" BorderThickness="1.5" Margin="-4" IsHitTestVisible="False" />
                         <Border x:Name="Track" CornerRadius="12" Background="#33333B" />
                         <Border x:Name="Knob" Width="18" Height="18" CornerRadius="9" Background="#F5F5F7" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="3,0,0,0">
                             <Border.RenderTransform>
@@ -361,6 +362,11 @@
                             </Border.RenderTransform>
                         </Border>
                     </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="FocusRing" Property="BorderBrush" Value="#6C6C78" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

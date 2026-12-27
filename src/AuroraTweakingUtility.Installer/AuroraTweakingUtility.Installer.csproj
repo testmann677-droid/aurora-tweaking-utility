@@ -29,6 +29,7 @@
 
   <ItemGroup>
     <Resource Include="..\..\assets\aurora.ico" Link="Assets\aurora.ico" />
+    <Resource Include="..\..\assets\icon.png" Link="Assets\icon.png" />
     <EmbeddedResource Include="Payload\payload.zip" LogicalName="payload.zip" />
   </ItemGroup>
 

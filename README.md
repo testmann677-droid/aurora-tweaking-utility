@@ -23,7 +23,8 @@ This is the **new, separate project** for the interface: it is not the older Aur
 - Each card shows an impact meter (1 to 3 bars) and a risk mark: a lock for safe tweaks, a warning triangle for risky tweaks. Hover the warning to read what the tweak breaks; hover the bars to read its impact.
 - Click a card to open a detail dialog with **What it does**, **Good for**, **Keep off if**, a red risk note for risky tweaks and preset values where they apply (Aurora Power Plan, Win32 Priority Separation).
 - Toggles flip visually and stay flipped for the session. Apply shows a toast: "Preview build — no system changes were made."
-- Home shows the quick start steps and zero counts, with no fake data.
+- Home shows the quick start steps and counts the switches you have turned on in this preview. No fake data.
+- The app runs without administrator rights. Only the setup and the uninstaller ask for elevation.
 
 ## Setup
 
@@ -54,6 +55,8 @@ The script:
 
 GitHub Actions runs the same script on `windows-latest` for every push to `main` and publishes the release `v1.0.0` with the setup and checksum attached.
 
+A second workflow, `.github/workflows/smoke-test.yml`, runs `scripts/smoke-test.ps1` on a Windows runner after the build. It opens the app, opens the General page and a detail dialog, runs the setup, installs the app, runs the setup again to check the in-place update, launches the installed app, uninstalls it and saves screenshots to `docs/screenshots`.
+
 ## Layout
 
 ```
@@ -64,11 +67,15 @@ src/AuroraTweakingUtility/             WPF app (net10.0-windows)
   Controls/                            ToggleSwitch, ImpactBars, CardPanel, TweakCardView
   Views/                               Home, category tabs, detail dialog
   Windows/                             MainWindow, UninstallDialog
-  Services/Interop/                    uninstall cleanup, DWM rounded corners
+  Services/Interop/                    error log, uninstall cleanup, DWM rounded corners
 src/AuroraTweakingUtility.Installer/   WPF setup (net10.0-windows)
   InstallerWindow.xaml                 welcome, progress and done pages
   Services/InstallService.cs           payload extraction, shortcuts, registry, update detection
+scripts/smoke-test.ps1                 Windows run-and-check script with screenshots
+tools/make_icon.py                    icon set generator
+docs/screenshots/                      screenshots from the Windows smoke test
 .github/workflows/build-installer.yml  Windows build, artifacts and release
+.github/workflows/smoke-test.yml       Windows run, install, update and uninstall check
 ```
 
 ## Design notes
@@ -77,7 +84,7 @@ src/AuroraTweakingUtility.Installer/   WPF setup (net10.0-windows)
 - **Type:** Segoe UI Variable Display and Text with Segoe UI fallback. Two weights, Medium and SemiBold. No uppercase tracked labels.
 - **One icon set:** 24×24 line icons with a 1.7 stroke and round caps.
 - **Motion:** one easing curve (cubic ease-out). Only opacity and transforms animate, plus brush colors. No loops, bounce or glow.
-- **Icon:** flat dark graphite tile with a white curved "A" mark, drawn as the same mark used in the sidebar, setup and window chrome.
+- **Icon:** round graphite badge with a light ring and a bold rounded white "A", in the style of the EXM utility icon. The same badge is used in the sidebar, the setup and the window icon. Regenerate it with `python tools/make_icon.py`.
 - **No login, account, hardware, resources, support, upgrade or update pages.**
 
 ## Not in this build

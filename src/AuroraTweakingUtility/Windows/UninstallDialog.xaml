@@ -56,8 +56,8 @@
                        Margin="0,10,0,0" />
 
             <StackPanel x:Name="ButtonsRow" Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button x:Name="CancelButton" Content="Cancel" Style="{StaticResource QuietButton}" Height="40" Margin="0,0,8,0" Click="OnCancelClick" />
-                <Button x:Name="UninstallButton" Content="Uninstall" Style="{StaticResource PrimaryButton}" Height="40" Width="112" Padding="0" Click="OnUninstallClick" />
+                <Button x:Name="CancelButton" Content="Cancel" Style="{StaticResource QuietButton}" Height="40" Margin="0,0,8,0" Click="OnCancelClick" AutomationProperties.AutomationId="UninstallCancelButton" />
+                <Button x:Name="UninstallButton" Content="Uninstall" Style="{StaticResource PrimaryButton}" Height="40" Width="112" Padding="0" Click="OnUninstallClick" AutomationProperties.AutomationId="UninstallActionButton" />
             </StackPanel>
         </Grid>
     </Grid>
