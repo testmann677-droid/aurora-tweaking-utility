@@ -161,7 +161,12 @@ public sealed class DiskSpaceScanner
                     }
 
                     var knownSystem = ProtectedFileNames.Contains(name);
-                    if (length < LargeFileBytes && !knownSystem) continue;
+                    if (length < LargeFileBytes && !knownSystem)
+                    {
+                        // Small files are not listed as rows, but their bytes count toward the folder size.
+                        node.SizeBytes += length;
+                        continue;
+                    }
 
                     var path = fileInfo.FullName;
                     var (isProtected, reason) = ClassifyRelative(path, name, isDirectory: false, driveRoot);

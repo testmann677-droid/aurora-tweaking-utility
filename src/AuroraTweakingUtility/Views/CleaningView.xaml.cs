@@ -24,6 +24,7 @@ public partial class CleaningView : UserControl
     private bool _scanning;
     private bool _deleting;
     private DateTime _lastScanLog = DateTime.MinValue;
+    private string _summaryPrefix = string.Empty;
 
     public DialogOverlay? Dialogs { get; set; }
     public event Action? UninstallerRequested;
@@ -71,8 +72,8 @@ public partial class CleaningView : UserControl
     {
         if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
         {
-            ScanStatus.Text = "Folder not found";
-            NotifyRequested?.Invoke("That folder no longer exists.");
+            ScanSummary.Text = "Folder not found. Check the path and try again.";
+            NotifyRequested?.Invoke("That folder or drive was not found.");
             return;
         }
 
@@ -85,8 +86,7 @@ public partial class CleaningView : UserControl
         ChooseFolderButton.IsEnabled = false;
         var label = path.Length <= 3 ? path : Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar));
         if (string.IsNullOrWhiteSpace(label)) label = path;
-        ScanStatus.Text = $"Scanning {label}…";
-        ScanSummary.Text = "Counting folders and large files…";
+        ScanSummary.Text = $"Scanning {label}…";
         TreePanel.Children.Clear();
         _root = null;
         _expanded.Clear();
@@ -97,7 +97,7 @@ public partial class CleaningView : UserControl
         {
             if (ReferenceEquals(_scanCts, cts) && !cts.IsCancellationRequested)
             {
-                ScanStatus.Text = $"Scanning {label}… {p.Folders:N0} folders";
+                ScanSummary.Text = $"Scanning {label}… {p.Folders:N0} folders";
                 if ((DateTime.Now - _lastScanLog).TotalSeconds >= 10)
                 {
                     _lastScanLog = DateTime.Now;
@@ -118,7 +118,7 @@ public partial class CleaningView : UserControl
             _root = result.Root;
             _lastRoot = path;
             var seconds = result.Elapsed.TotalSeconds < 0.1 ? "<0.1" : result.Elapsed.TotalSeconds.ToString("0.#");
-            ScanStatus.Text = $"Scanned {result.FolderCount:N0} folders in {seconds} s";
+            _summaryPrefix = $"Scanned {result.FolderCount:N0} folders in {seconds} s";
             LogScan($"done folders={result.FolderCount} files={result.FileCount} seconds={result.Elapsed.TotalSeconds:0.0}");
             UpdateSummary();
             RenderTree();
@@ -129,8 +129,7 @@ public partial class CleaningView : UserControl
         }
         catch (Exception ex)
         {
-            ScanStatus.Text = "Scan failed";
-            ScanSummary.Text = "Nothing scanned.";
+            ScanSummary.Text = "Scan failed. " + ex.Message;
             LogScan("error " + ex.Message);
             NotifyRequested?.Invoke("Disk scan failed: " + ex.Message);
         }
@@ -152,8 +151,8 @@ public partial class CleaningView : UserControl
             return;
         }
 
-        var name = _root.FullPath.Length <= 3 ? _root.FullPath : _root.FullPath;
-        ScanSummary.Text = $"{name} · {DiskSpaceScanner.FormatSize(_root.SizeBytes)} found · {_result.FolderCount:N0} folders · {_result.FileCount:N0} large files";
+        var prefix = string.IsNullOrEmpty(_summaryPrefix) ? "Scanned" : _summaryPrefix;
+        ScanSummary.Text = $"{prefix} · {DiskSpaceScanner.FormatSize(_root.SizeBytes)} found · {_result.FileCount:N0} large files";
     }
 
     // ------------------------------------------------------------------ tree rows

@@ -577,9 +577,11 @@ public partial class QuickSetupView : UserControl
 
         before /= count;
         after /= count;
-        ScanText.Text = after > before + 0.049
-            ? $"PC score {before:0.0} → {after:0.0} / 10"
-            : $"PC score {before:0.0} / 10";
+        var beforeRounded = Math.Round(before, 1);
+        var afterRounded = Math.Round(after, 1);
+        ScanText.Text = afterRounded > beforeRounded + 0.049
+            ? $"PC score {beforeRounded:0.0} → {afterRounded:0.0} / 10"
+            : $"PC score {beforeRounded:0.0} / 10";
     }
 
     // ------------------------------------------------------------------ scoring

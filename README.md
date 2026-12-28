@@ -60,7 +60,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\smoke-test.ps1
 
 The script publishes the app for `win-x64`, packs the payload, publishes the setup as a single compressed executable and a standalone app exe, and writes `SHA256SUMS.txt`.
 
-GitHub Actions runs `.github/workflows/build-installer.yml` and `.github/workflows/smoke-test.yml` on `windows-latest` for every push to `main`. The smoke test opens the app, creates a restore point from Home, applies and reverts a safe tweak, activates the Aurora Performance Plan, runs Quick Setup Safe on the CPU, opens the Optimize apps dialog and the app uninstaller, scans C:\Program Files on the Cleaning tab and expands an app folder, visits every page with screenshots, installs, updates, uninstalls, and launches the standalone exe. It then packs the screenshots, writes `SHA256SUMS.txt` and publishes all four assets to the `v1.0.0` release.
+GitHub Actions runs `.github/workflows/build-installer.yml` and `.github/workflows/smoke-test.yml` on `windows-latest` for every push to `main`. The smoke test opens the app, creates a restore point from Home, applies and reverts a safe tweak, activates the Aurora Performance Plan, runs Quick Setup Safe on the CPU, opens the Optimize apps dialog and the app uninstaller, scans C:\Windows\System32 on the Cleaning tab and expands a folder, visits every page with screenshots, installs, updates, uninstalls, and launches the standalone exe. It then packs the screenshots, writes `SHA256SUMS.txt` and publishes all four assets to the `v1.0.0` release.
 
 ## Layout
 
