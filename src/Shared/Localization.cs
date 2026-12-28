@@ -186,7 +186,7 @@ public static class Loc
         {
             if (row[0] == key)
             {
-                return row[column];
+                return row[column + 1];
             }
         }
 
