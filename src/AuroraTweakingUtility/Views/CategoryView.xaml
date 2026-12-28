@@ -33,26 +33,13 @@
                             Style="{StaticResource SubtleButton}"
                             Height="34"
                             Padding="12,0"
-                            Margin="0,0,8,0"
+                            Margin="0,0,12,0"
                             Click="OnOptimizeAppsClick"
                             Visibility="Collapsed"
                             AutomationProperties.Name="Optimize apps">
                         <StackPanel Orientation="Horizontal">
                             <Path Data="{StaticResource IconSpark}" Width="14" Height="14" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
                             <TextBlock Text="Optimize apps" FontSize="12.5" FontWeight="Medium" Margin="7,0,0,0" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                    <Button x:Name="UninstallerButton"
-                            Style="{StaticResource SubtleButton}"
-                            Height="34"
-                            Padding="12,0"
-                            Margin="0,0,12,0"
-                            Click="OnUninstallerClick"
-                            Visibility="Collapsed"
-                            AutomationProperties.Name="Uninstaller">
-                        <StackPanel Orientation="Horizontal">
-                            <Path Data="{StaticResource IconTrash}" Width="14" Height="14" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
-                            <TextBlock Text="Uninstaller" FontSize="12.5" FontWeight="Medium" Margin="7,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
                     <TextBlock x:Name="CountText"
@@ -64,31 +51,66 @@
                 </StackPanel>
             </Grid>
 
-            <!-- Boost filter: FPS, latency and ping estimates. Works in every edition. -->
-            <StackPanel x:Name="FilterPanel"
-                        Grid.Row="1"
-                        Orientation="Horizontal"
-                        Margin="0,12,4,0" />
+            <!-- Search on the left, sort filter on the right. -->
+            <Grid Grid.Row="1" Margin="0,14,4,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Background="{StaticResource InsetBrush}"
+                        BorderBrush="{StaticResource CardBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Height="36"
+                        Width="300"
+                        HorizontalAlignment="Left">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Path Data="{StaticResource IconSearch}"
+                              Width="15"
+                              Height="15"
+                              Stretch="Uniform"
+                              Stroke="{StaticResource TextMutedBrush}"
+                              StrokeThickness="1.7"
+                              StrokeLineJoin="Round"
+                              StrokeStartLineCap="Round"
+                              StrokeEndLineCap="Round"
+                              Margin="12,0,0,0"
+                              VerticalAlignment="Center" />
+                        <TextBlock x:Name="SearchHint"
+                                   Grid.Column="1"
+                                   Text="Search tweaks"
+                                   FontSize="13"
+                                   Foreground="{StaticResource TextMutedBrush}"
+                                   Margin="9,0,0,0"
+                                   VerticalAlignment="Center"
+                                   IsHitTestVisible="False" />
+                        <TextBox x:Name="SearchBox"
+                                 Grid.Column="1"
+                                 Style="{StaticResource InputBoxStyle}"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 Height="34"
+                                 Padding="8,0,10,0"
+                                 VerticalContentAlignment="Center"
+                                 TextChanged="OnSearchChanged"
+                                 AutomationProperties.Name="Search tweaks" />
+                    </Grid>
+                </Border>
+                <StackPanel x:Name="SortPanel"
+                            Grid.Column="1"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Center" />
+            </Grid>
 
             <Grid x:Name="TabsHost"
                   Grid.Row="2"
-                  Margin="0,10,4,0"
-                  Height="38"
-                  SizeChanged="OnTabsHostSizeChanged">
-                <StackPanel x:Name="TabsPanel" Orientation="Horizontal" VerticalAlignment="Top" />
-                <Border Height="1" Background="{StaticResource HairlineBrush}" VerticalAlignment="Bottom" />
-                <Border x:Name="TabIndicator"
-                        Height="2"
-                        Width="28"
-                        Background="{StaticResource AccentBrush}"
-                        CornerRadius="1"
-                        VerticalAlignment="Bottom"
-                        HorizontalAlignment="Left"
-                        IsHitTestVisible="False">
-                    <Border.RenderTransform>
-                        <TranslateTransform x:Name="TabIndicatorTransform" />
-                    </Border.RenderTransform>
-                </Border>
+                  Margin="0,12,4,0"
+                  Height="34">
+                <StackPanel x:Name="TabsPanel" Orientation="Horizontal" VerticalAlignment="Center" />
             </Grid>
 
             <ScrollViewer x:Name="Scroller"
@@ -98,9 +120,12 @@
                           Focusable="False"
                           Margin="0,14,0,0">
                 <StackPanel x:Name="CardsRoot" Margin="0,0,8,24">
-                    <StackPanel.RenderTransform>
-                        <TranslateTransform x:Name="CardsTranslate" />
-                    </StackPanel.RenderTransform>
+                    <TextBlock x:Name="EmptyText"
+                               Text="No tweaks here yet."
+                               FontSize="13"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               Margin="2,16,2,16"
+                               Visibility="Collapsed" />
                     <ItemsControl x:Name="CardsItems" Focusable="False">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>

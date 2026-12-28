@@ -71,7 +71,7 @@
                         <Border x:Name="ImpactBadge"
                                 Background="Transparent"
                                 Padding="0,4,4,4"
-                                Cursor="Help"
+                                Cursor="Hand"
                                 ToolTipService.IsEnabled="False"
                                 MouseEnter="OnImpactEnter"
                                 MouseLeave="OnBadgeLeave">
@@ -82,7 +82,7 @@
                                 CornerRadius="6"
                                 Padding="6,3,6,3"
                                 Margin="3,0,0,0"
-                                Cursor="Help"
+                                Cursor="Hand"
                                 ToolTipService.IsEnabled="False"
                                 MouseEnter="OnRiskEnter"
                                 MouseLeave="OnBadgeLeave"

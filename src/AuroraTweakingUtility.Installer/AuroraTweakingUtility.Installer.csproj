@@ -12,7 +12,7 @@
     <RootNamespace>AuroraTweakingUtility.Installer</RootNamespace>
     <ApplicationIcon>..\..\assets\aurora.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <DefineConstants Condition="'$(Edition)' == 'Free'">$(DefineConstants);EDITION_FREE</DefineConstants>
     <DefineConstants Condition="'$(Edition)' == 'Basic'">$(DefineConstants);EDITION_BASIC</DefineConstants>
     <DefineConstants Condition="'$(Edition)' == 'Premium'">$(DefineConstants);EDITION_PREMIUM</DefineConstants>

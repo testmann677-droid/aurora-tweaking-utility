@@ -38,8 +38,6 @@ public partial class QuickSetupView : UserControl
         InitializeComponent();
         TitleText.Text = AuroraShared.Loc.T("nav.quick", "Quick Setup");
         RescanLabel.Text = AuroraShared.Loc.T("common.rescan", "Rescan");
-        EstimateText.Text = AuroraShared.Loc.T("quick.estimates", "Prices and benchmark scores are estimates, as of December 2026.");
-        ValueText.Text = AuroraShared.Loc.F("quick.value", "PC value: {0}€", "—");
 
         if (!AppEdition.QuickSetupAllowed)
         {
@@ -461,30 +459,6 @@ public partial class QuickSetupView : UserControl
                     HorizontalAlignment = HorizontalAlignment.Right,
                     Margin = new Thickness(0, 0, 0, 0),
                 });
-
-                var estimate = HardwareValueTable.Evaluate(component, after);
-                if (estimate.BehavesLike is not null)
-                {
-                    var behave = estimate.BehavesExact
-                        ? AuroraShared.Loc.F("quick.behaves", "behaves like {0}", estimate.BehavesLike)
-                        : AuroraShared.Loc.F("quick.behavesAbout", "behaves like about {0}", estimate.BehavesLike);
-                    if (estimate.SavedEuro > 0)
-                    {
-                        behave += " · " + AuroraShared.Loc.F("quick.saved", "+{0}€ saved", estimate.SavedEuro);
-                    }
-                    panel.Children.Add(new TextBlock
-                    {
-                        Text = behave,
-                        FontSize = 12.5,
-                        FontWeight = FontWeights.Medium,
-                        Foreground = (Brush)FindResource("TextBrush"),
-                        HorizontalAlignment = HorizontalAlignment.Right,
-                        TextAlignment = TextAlignment.Right,
-                        TextWrapping = TextWrapping.Wrap,
-                        MaxWidth = 176,
-                        Margin = new Thickness(0, 2, 0, 0),
-                    });
-                }
             }
             else
             {
@@ -602,7 +576,6 @@ public partial class QuickSetupView : UserControl
 
         double before = 0, after = 0;
         var count = 0;
-        var saved = 0;
         foreach (var component in _report.Components)
         {
             var plan = OptimizationBundles.Find(component.Id);
@@ -613,15 +586,8 @@ public partial class QuickSetupView : UserControl
             var afterScore = ComputeAfterScore(component, plan);
             before += component.Score;
             after += afterScore;
-            saved += HardwareValueTable.Evaluate(component, afterScore).SavedEuro;
             count++;
         }
-
-        var pcValue = HardwareValueTable.PcValue(_report.Components);
-        ValueText.Text = saved > 0
-            ? AuroraShared.Loc.F("quick.value", "PC value: {0}€", pcValue) + "  ·  " +
-              AuroraShared.Loc.F("quick.newValue", "New PC value: {0}€ · saved {1}€", pcValue + saved, saved)
-            : AuroraShared.Loc.F("quick.value", "PC value: {0}€", pcValue);
 
         if (count == 0)
         {

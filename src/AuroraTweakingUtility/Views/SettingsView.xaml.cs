@@ -5,7 +5,7 @@ using AuroraShared;
 
 namespace AuroraTweakingUtility.Views;
 
-/// <summary>Settings tab. For now it only holds the language.</summary>
+/// <summary>Settings tab. Holds the language.</summary>
 public partial class SettingsView : UserControl
 {
     public SettingsView()
@@ -21,11 +21,8 @@ public partial class SettingsView : UserControl
             {
                 Content = name,
                 GroupName = "LanguageChoice",
-                Style = (Style)FindResource("TabButtonStyle"),
-                Height = 36,
+                Style = (Style)FindResource("SettingsRowStyle"),
                 HorizontalAlignment = HorizontalAlignment.Stretch,
-                HorizontalContentAlignment = HorizontalAlignment.Left,
-                FontSize = 13,
                 IsChecked = code == Loc.Code,
             };
             AutomationProperties.SetName(option, "Language " + name);

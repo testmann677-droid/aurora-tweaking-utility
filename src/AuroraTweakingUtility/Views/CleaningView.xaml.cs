@@ -11,7 +11,7 @@ namespace AuroraTweakingUtility.Views;
 
 /// <summary>
 /// Cleaning tab: a Revo-style app uninstaller entry point and a TreeSize-style disk space tree.
-/// Windows system folders and files are red and cannot be deleted from here.
+/// Every folder and file is listed; Windows system items are red and cannot be deleted here.
 /// </summary>
 public partial class CleaningView : UserControl
 {
@@ -23,6 +23,7 @@ public partial class CleaningView : UserControl
     private string _lastRoot;
     private bool _scanning;
     private bool _deleting;
+    private bool _hideCritical;
     private DateTime _lastScanLog = DateTime.MinValue;
     private string _summaryPrefix = string.Empty;
 
@@ -152,10 +153,34 @@ public partial class CleaningView : UserControl
         }
 
         var prefix = string.IsNullOrEmpty(_summaryPrefix) ? "Scanned" : _summaryPrefix;
-        ScanSummary.Text = $"{prefix} · {DiskSpaceScanner.FormatSize(_root.SizeBytes)} found · {_result.FileCount:N0} large files";
+        ScanSummary.Text = $"{prefix} · {DiskSpaceScanner.FormatSize(_root.SizeBytes)} found · {_result.FileCount:N0} files";
+    }
+
+    private void OnHideCriticalClick(object sender, RoutedEventArgs e)
+    {
+        _hideCritical = !_hideCritical;
+        HideCriticalLabel.Text = _hideCritical ? "Show all" : "Hide critical";
+        AutomationProperties.SetName(HideCriticalButton, _hideCritical ? "Show all" : "Hide critical");
+        if (_root is not null)
+        {
+            RenderTree();
+        }
     }
 
     // ------------------------------------------------------------------ tree rows
+
+    /// <summary>A protected item, or anything inside a protected folder, counts as critical.</summary>
+    private static bool IsCritical(DiskNode node)
+    {
+        for (var current = node; current is not null; current = current.Parent)
+        {
+            if (current.IsProtected)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
 
     private void RenderTree()
     {
@@ -165,22 +190,29 @@ public partial class CleaningView : UserControl
             return;
         }
 
-        if (_root.Children.Count == 0)
+        var shown = 0;
+        foreach (var child in _root.Children)
+        {
+            if (_hideCritical && IsCritical(child))
+            {
+                continue;
+            }
+            AddRow(child, 0);
+            shown++;
+        }
+
+        if (shown == 0)
         {
             TreePanel.Children.Add(new TextBlock
             {
-                Text = "No folders or files of 40 MB or more were found here.",
+                Text = _hideCritical
+                    ? "Only Windows system items are here. Choose Show all to see them."
+                    : "Nothing was found here.",
                 FontSize = 13,
                 Foreground = (Brush)FindResource("TextSecondaryBrush"),
                 Margin = new Thickness(10, 12, 10, 12),
                 TextWrapping = TextWrapping.Wrap,
             });
-            return;
-        }
-
-        foreach (var child in _root.Children)
-        {
-            AddRow(child, 0);
         }
     }
 
@@ -191,6 +223,10 @@ public partial class CleaningView : UserControl
         {
             foreach (var child in node.Children)
             {
+                if (_hideCritical && IsCritical(child))
+                {
+                    continue;
+                }
                 AddRow(child, depth + 1);
             }
         }
@@ -198,7 +234,9 @@ public partial class CleaningView : UserControl
 
     private Border BuildRow(DiskNode node, int depth)
     {
-        var protectedNode = node.IsProtected;
+        var criticalNode = IsCritical(node);
+        var canDelete = !criticalNode && node.Parent is not null && node.Parent.Parent is not null;
+        var expandable = node.IsDirectory && node.HasChildren;
         var expanded = _expanded.Contains(node.FullPath);
         var riskBrush = (Brush)FindResource("RiskBrush");
         var riskSoftBrush = (Brush)FindResource("RiskSoftBrush");
@@ -209,58 +247,49 @@ public partial class CleaningView : UserControl
         var row = new Border
         {
             CornerRadius = new CornerRadius(8),
-            MinHeight = 36,
+            MinHeight = 34,
             Padding = new Thickness(8 + depth * 18, 0, 8, 0),
             Margin = new Thickness(0, 0, 0, 1),
-            ToolTip = protectedNode
+            Cursor = expandable ? System.Windows.Input.Cursors.Hand : System.Windows.Input.Cursors.Arrow,
+            ToolTip = node.IsProtected
                 ? $"{node.ProtectedReason} — Aurora will not delete this."
                 : node.FullPath,
         };
         AttachRowHover(row);
 
+        if (expandable)
+        {
+            row.MouseLeftButtonUp += (_, e) =>
+            {
+                e.Handled = true;
+                ToggleExpanded(node);
+            };
+        }
+
         var grid = new Grid();
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(24) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(22) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(90) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(80) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(50) });
 
         // Expand / collapse chevron.
-        if (node.IsDirectory && node.HasChildren)
+        if (expandable)
         {
-            var chevron = new Button
+            var chevron = new System.Windows.Shapes.Path
             {
-                Style = (Style)FindResource("LinkButton"),
-                Width = 24,
-                Height = 28,
-                Padding = new Thickness(0),
+                Data = (Geometry)FindResource(expanded ? "IconChevronDown" : "IconChevronRight"),
+                Width = 12,
+                Height = 12,
+                Stretch = Stretch.Uniform,
+                Stroke = secondaryBrush,
+                StrokeThickness = 1.7,
+                StrokeLineJoin = PenLineJoin.Round,
+                StrokeStartLineCap = PenLineCap.Round,
+                StrokeEndLineCap = PenLineCap.Round,
                 HorizontalAlignment = HorizontalAlignment.Left,
                 VerticalAlignment = VerticalAlignment.Center,
-                ToolTip = expanded ? "Collapse" : "Expand",
-                Content = new System.Windows.Shapes.Path
-                {
-                    Data = (Geometry)FindResource(expanded ? "IconChevronDown" : "IconChevronRight"),
-                    Width = 12,
-                    Height = 12,
-                    Stretch = Stretch.Uniform,
-                    Stroke = secondaryBrush,
-                    StrokeThickness = 1.7,
-                    StrokeLineJoin = PenLineJoin.Round,
-                    StrokeStartLineCap = PenLineCap.Round,
-                    StrokeEndLineCap = PenLineCap.Round,
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center,
-                },
-            };
-            AutomationProperties.SetName(chevron, (expanded ? "Collapse " : "Expand ") + node.Name);
-            chevron.Click += (_, _) =>
-            {
-                if (!_expanded.Remove(node.FullPath))
-                {
-                    _expanded.Add(node.FullPath);
-                }
-                RenderTree();
             };
             grid.Children.Add(chevron);
         }
@@ -272,7 +301,7 @@ public partial class CleaningView : UserControl
             Width = 15,
             Height = 15,
             Stretch = Stretch.Uniform,
-            Stroke = protectedNode ? riskBrush : secondaryBrush,
+            Stroke = criticalNode ? riskBrush : secondaryBrush,
             StrokeThickness = 1.6,
             StrokeLineJoin = PenLineJoin.Round,
             StrokeStartLineCap = PenLineCap.Round,
@@ -295,13 +324,12 @@ public partial class CleaningView : UserControl
         {
             Text = node.Name,
             FontSize = 13,
-            FontWeight = protectedNode ? FontWeights.SemiBold : FontWeights.Medium,
-            Foreground = protectedNode ? riskBrush : textBrush,
-            MaxWidth = 430,
+            FontWeight = criticalNode ? FontWeights.SemiBold : FontWeights.Medium,
+            Foreground = criticalNode ? riskBrush : textBrush,
             TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center,
         });
-        if (protectedNode)
+        if (node.IsProtected)
         {
             namePanel.Children.Add(new System.Windows.Shapes.Path
             {
@@ -329,27 +357,26 @@ public partial class CleaningView : UserControl
         Grid.SetColumn(namePanel, 2);
         grid.Children.Add(namePanel);
 
-        // Share of the parent folder.
+        // Share of the parent folder: a filled bar on the right and the percent beside it.
         var parentSize = node.Parent?.SizeBytes ?? 0;
         var fraction = parentSize > 0 ? Math.Clamp(node.SizeBytes / (double)parentSize, 0.0, 1.0) : 0.0;
         var bar = new Grid
         {
-            Width = 64,
             Height = 4,
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(8, 0, 12, 0),
+            Margin = new Thickness(8, 0, 10, 0),
         };
         bar.Children.Add(new Border
         {
             CornerRadius = new CornerRadius(2),
-            Background = new SolidColorBrush(Color.FromRgb(0x2A, 0x2A, 0x2A)),
+            Background = new SolidColorBrush(Color.FromRgb(0x26, 0x26, 0x26)),
         });
         bar.Children.Add(new Border
         {
             CornerRadius = new CornerRadius(2),
             HorizontalAlignment = HorizontalAlignment.Left,
-            Width = Math.Max(1, 64 * fraction),
-            Background = protectedNode ? riskBrush : new SolidColorBrush(Color.FromRgb(0xE6, 0xE6, 0xE6)),
+            Width = fraction > 0 ? Math.Max(2, 90 * fraction) : 0,
+            Background = criticalNode ? riskBrush : new SolidColorBrush(Color.FromRgb(0xE6, 0xE6, 0xE6)),
         });
         Grid.SetColumn(bar, 3);
         grid.Children.Add(bar);
@@ -358,59 +385,65 @@ public partial class CleaningView : UserControl
         var size = new TextBlock
         {
             Text = DiskSpaceScanner.FormatSize(node.SizeBytes),
-            FontSize = 13,
+            FontSize = 12.5,
             FontWeight = FontWeights.Medium,
-            Foreground = protectedNode ? riskSoftBrush : textBrush,
-            Width = 86,
+            Foreground = criticalNode ? riskSoftBrush : textBrush,
             TextAlignment = TextAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center,
         };
         Grid.SetColumn(size, 4);
         grid.Children.Add(size);
 
-        // Actions.
-        var actions = new StackPanel
+        // Percent of the parent folder.
+        var percent = new TextBlock
         {
-            Orientation = Orientation.Horizontal,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(10, 0, 0, 0),
-        };
-        var open = new Button
-        {
-            Style = (Style)FindResource("LinkButton"),
-            Content = "Open",
+            Text = FormatPercent(fraction),
             FontSize = 12,
-            Height = 28,
-            Padding = new Thickness(7, 0, 7, 0),
-            Foreground = secondaryBrush,
+            Foreground = mutedBrush,
+            TextAlignment = TextAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(8, 0, 2, 0),
         };
-        AutomationProperties.SetName(open, "Open " + node.Name);
-        open.Click += (_, _) => OpenInExplorer(node);
-        actions.Children.Add(open);
-
-        if (!protectedNode && node.Parent is not null && node.Parent.Parent is not null)
-        {
-            var delete = new Button
-            {
-                Style = (Style)FindResource("LinkButton"),
-                Content = "Delete",
-                FontSize = 12,
-                Height = 28,
-                Padding = new Thickness(7, 0, 7, 0),
-                Foreground = riskSoftBrush,
-                Margin = new Thickness(2, 0, 0, 0),
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-            AutomationProperties.SetName(delete, "Delete " + node.Name);
-            delete.Click += async (_, _) => await DeleteNodeAsync(node);
-            actions.Children.Add(delete);
-        }
-        Grid.SetColumn(actions, 5);
-        grid.Children.Add(actions);
+        Grid.SetColumn(percent, 5);
+        grid.Children.Add(percent);
 
         row.Child = grid;
+        row.ContextMenu = BuildMenu(node, canDelete);
         return row;
+    }
+
+    private ContextMenu BuildMenu(DiskNode node, bool canDelete)
+    {
+        var menu = new ContextMenu { Style = (Style)FindResource("ContextMenuStyle") };
+        var go = new MenuItem { Header = "Go to path" };
+        go.Click += (_, _) => OpenInExplorer(node);
+        menu.Items.Add(go);
+        if (canDelete)
+        {
+            var delete = new MenuItem { Header = "Delete" };
+            delete.Click += async (_, _) => await DeleteNodeAsync(node);
+            menu.Items.Add(delete);
+        }
+        return menu;
+    }
+
+    private static string FormatPercent(double fraction)
+    {
+        var value = fraction * 100.0;
+        if (value <= 0)
+        {
+            return "0%";
+        }
+        return value >= 9.95 ? $"{value:0}%" : $"{value:0.0}%";
+    }
+
+    private void ToggleExpanded(DiskNode node)
+    {
+        if (!_expanded.Remove(node.FullPath))
+        {
+            _expanded.Add(node.FullPath);
+        }
+        RenderTree();
     }
 
     private void OpenInExplorer(DiskNode node)
@@ -501,10 +534,10 @@ public partial class CleaningView : UserControl
         row.Background = background;
         row.MouseEnter += (_, _) => background.BeginAnimation(
             SolidColorBrush.ColorProperty,
-            new ColorAnimation(Color.FromRgb(0x1C, 0x1C, 0x1C), Motion.Quick) { EasingFunction = Motion.Ease });
+            new ColorAnimation(Color.FromRgb(0x1C, 0x1C, 0x1C), TimeSpan.FromMilliseconds(100)) { EasingFunction = Motion.Ease });
         row.MouseLeave += (_, _) => background.BeginAnimation(
             SolidColorBrush.ColorProperty,
-            new ColorAnimation(Color.FromArgb(0, 0x1C, 0x1C, 0x1C), Motion.Quick) { EasingFunction = Motion.Ease });
+            new ColorAnimation(Color.FromArgb(0, 0x1C, 0x1C, 0x1C), TimeSpan.FromMilliseconds(100)) { EasingFunction = Motion.Ease });
     }
 
     private void OnUninstallerClick(object sender, RoutedEventArgs e) => UninstallerRequested?.Invoke();

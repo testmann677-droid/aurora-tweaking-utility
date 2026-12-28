@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using AuroraTweaks.Core.Abstractions;
 using AuroraTweaks.Core.Engine;
@@ -8,7 +9,10 @@ using AuroraTweakingUtility.Models;
 
 namespace AuroraTweakingUtility.Services;
 
-public sealed record BulkOutcome(int Applied, int AlreadyOn, int Skipped, int Failed, IReadOnlyList<string> Errors, string? Note);
+public sealed record BulkOutcome(int Applied, int AlreadyOn, int Skipped, int Failed, IReadOnlyList<string> Errors, string? Note, bool Cancelled = false);
+
+/// <summary>One backup entry shown on Home: a restore point or a registry backup.</summary>
+public sealed record BackupEntry(string Name, DateTimeOffset Timestamp, string Kind, string? Path);
 
 /// <summary>
 /// The single owner of the real tweak engine. It applies and reverts tweaks, records their
@@ -22,15 +26,19 @@ public sealed class TweakService
     private readonly Dictionary<string, TweakCard> _cards = new(StringComparer.OrdinalIgnoreCase);
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly HashSet<string> _freeChosen = new(StringComparer.OrdinalIgnoreCase);
+    private readonly string _root;
     private readonly string _freeChosenPath;
+    private readonly string _backupLogPath;
+    private readonly object _backupLogLock = new();
 
     public TweakService()
     {
-        var root = Path.Combine(
+        _root = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "AuroraTweakingUtility");
-        _freeChosenPath = Path.Combine(root, "free-chosen.txt");
-        _runtime = new TweakRuntime(new AppPaths(root));
+        _freeChosenPath = Path.Combine(_root, "free-chosen.txt");
+        _backupLogPath = Path.Combine(_root, "backups-log.txt");
+        _runtime = new TweakRuntime(new AppPaths(_root));
         TweakRuntime.Current = _runtime;
         _tweaks = TweakDiscovery.DiscoverAll().ToDictionary(t => t.Key, StringComparer.OrdinalIgnoreCase);
         _engine = new TweakEngine(_runtime, _tweaks.Values);
@@ -48,6 +56,12 @@ public sealed class TweakService
     public bool FreeLimitReached => AppEdition.IsFree && _freeChosen.Count >= AppEdition.TweakLimit;
     public bool BasicLimitReached => AppEdition.IsBasic && AppliedCount >= AppEdition.TweakLimit;
     public bool AtLimit => FreeLimitReached || BasicLimitReached;
+
+    /// <summary>Every card that is switched on right now, in title order.</summary>
+    public IReadOnlyList<TweakCard> AppliedCards() => _cards.Values
+        .Where(c => c.IsOn)
+        .OrderBy(c => c.Title, StringComparer.OrdinalIgnoreCase)
+        .ToList();
 
     private void LoadFreeChosen()
     {
@@ -234,13 +248,17 @@ public sealed class TweakService
         }
     }
 
-    /// <summary>Applies every card in the list that is not already on. Confirmation is the caller's job.</summary>
-    public async Task<BulkOutcome> ApplyManyAsync(IReadOnlyList<TweakCard> cards, IProgress<string>? progress = null)
+    /// <summary>
+    /// Applies every card in the list that is not already on. Confirmation is the caller's job.
+    /// The caller can cancel between tweaks; the bundle stops and reports what was applied.
+    /// </summary>
+    public async Task<BulkOutcome> ApplyManyAsync(IReadOnlyList<TweakCard> cards, IProgress<string>? progress = null, CancellationToken ct = default)
     {
         var applied = 0;
         var already = 0;
         var skipped = 0;
         var failed = 0;
+        var cancelled = false;
         var errors = new List<string>();
         string? note = null;
         var index = 0;
@@ -248,6 +266,13 @@ public sealed class TweakService
         foreach (var card in cards)
         {
             index++;
+            if (ct.IsCancellationRequested)
+            {
+                cancelled = true;
+                progress?.Report("Cancelling…");
+                break;
+            }
+
             if (card.IsOn)
             {
                 already++;
@@ -268,10 +293,23 @@ public sealed class TweakService
                 break;
             }
 
+            if (AppEdition.IsFree && !_freeChosen.Contains(card.Key) && _freeChosen.Count >= AppEdition.TweakLimit)
+            {
+                skipped++;
+                errors.Add(AuroraShared.Loc.T("edition.freeLimit", "Free tweak limit reached. Your 10 chosen tweaks are yours for good."));
+                break;
+            }
+
             progress?.Report($"Applying {card.Title} ({index}/{cards.Count})");
             await _gate.WaitAsync().ConfigureAwait(true);
             try
             {
+                if (ct.IsCancellationRequested)
+                {
+                    cancelled = true;
+                    break;
+                }
+
                 if (!_tweaks.TryGetValue(card.Key, out var tweak))
                 {
                     failed++;
@@ -279,10 +317,15 @@ public sealed class TweakService
                     continue;
                 }
 
-                var result = await _engine.ApplyAsync(tweak, confirmRisky: true).ConfigureAwait(true);
+                var result = await _engine.ApplyAsync(tweak, confirmRisky: true, ct).ConfigureAwait(true);
                 if (result.Success)
                 {
                     applied++;
+                    if (AppEdition.IsFree && _freeChosen.Count < AppEdition.TweakLimit)
+                    {
+                        _freeChosen.Add(card.Key);
+                        SaveFreeChosen();
+                    }
                     if (result.Message.Contains("restore point limit", StringComparison.OrdinalIgnoreCase))
                     {
                         note = RestorePointService.DailyLimitMessage;
@@ -306,6 +349,11 @@ public sealed class TweakService
                     errors.Add($"{card.Title}: {Short(result.Message)}");
                 }
             }
+            catch (OperationCanceledException)
+            {
+                cancelled = true;
+                break;
+            }
             catch (Exception ex)
             {
                 failed++;
@@ -320,14 +368,23 @@ public sealed class TweakService
 
         RefreshLocks();
         StateChanged?.Invoke();
-        return new BulkOutcome(applied, already, skipped, failed, errors, note);
+        return new BulkOutcome(applied, already, skipped, failed, errors, note, cancelled);
     }
 
-    public async Task<RestorePointResult> CreateRestorePointAsync()
+    public async Task<RestorePointResult> CreateRestorePointAsync(CancellationToken ct = default)
     {
         try
         {
-            return await Task.Run(async () => await _runtime.RestorePoints.CreateRestorePointNowAsync()).ConfigureAwait(true);
+            var result = await Task.Run(async () => await _runtime.RestorePoints.CreateRestorePointNowAsync(ct), ct).ConfigureAwait(true);
+            if (result.Success || result.UsedFallback)
+            {
+                AppendBackupLog(result.UsedFallback ? "Registry backup" : "Restore point", result.BackupDirectory);
+            }
+            return result;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -335,17 +392,100 @@ public sealed class TweakService
         }
     }
 
-    public async Task<int> GetBackupCountAsync()
+    /// <summary>Every restore point and registry backup, newest first. Each entry shows a date and time.</summary>
+    public async Task<IReadOnlyList<BackupEntry>> GetBackupsAsync()
     {
+        var list = ReadBackupLog();
+        var loggedPaths = list.Where(e => !string.IsNullOrEmpty(e.Path)).Select(e => e.Path!).ToHashSet(StringComparer.OrdinalIgnoreCase);
         try
         {
-            var list = await Task.Run(async () => await _runtime.Backups.ListAsync()).ConfigureAwait(true);
-            return list.Count;
+            var stored = await Task.Run(async () => await _runtime.Backups.ListAsync()).ConfigureAwait(true);
+            foreach (var backup in stored)
+            {
+                if (loggedPaths.Contains(backup.Path))
+                {
+                    continue;
+                }
+
+                var timestamp = backup.Timestamp;
+                if (backup.IsDirectory
+                    && backup.Name.StartsWith("restorepoint-fallback-", StringComparison.OrdinalIgnoreCase)
+                    && list.Any(e => Math.Abs((e.Timestamp - timestamp).TotalSeconds) < 6))
+                {
+                    // The folder belongs to a restore point that is already in the list.
+                    continue;
+                }
+
+                list.Add(new BackupEntry(
+                    "Aurora Tweaks Backup - " + FormatBackupDate(timestamp),
+                    timestamp,
+                    backup.IsDirectory ? "Registry backup" : "Registry file",
+                    backup.Path));
+            }
         }
         catch
         {
-            return 0;
+            // Keep whatever the log has.
         }
+
+        return list.OrderByDescending(e => e.Timestamp).ToList();
+    }
+
+    public async Task<int> GetBackupCountAsync() => (await GetBackupsAsync().ConfigureAwait(true)).Count;
+
+    private static string FormatBackupDate(DateTimeOffset timestamp) =>
+        timestamp.ToLocalTime().ToString("dd MMM yyyy, HH:mm", CultureInfo.InvariantCulture);
+
+    private void AppendBackupLog(string kind, string? path)
+    {
+        try
+        {
+            lock (_backupLogLock)
+            {
+                Directory.CreateDirectory(_root);
+                var line = $"{DateTimeOffset.Now:O}|{kind}|{path ?? string.Empty}".Replace("\r", string.Empty).Replace("\n", string.Empty);
+                File.AppendAllText(_backupLogPath, line + Environment.NewLine);
+            }
+        }
+        catch
+        {
+            // The backup itself exists. The list still works from the stored folders.
+        }
+    }
+
+    private List<BackupEntry> ReadBackupLog()
+    {
+        var list = new List<BackupEntry>();
+        try
+        {
+            if (!File.Exists(_backupLogPath))
+            {
+                return list;
+            }
+
+            var lines = File.ReadAllLines(_backupLogPath);
+            foreach (var raw in lines)
+            {
+                var parts = raw.Split('|', 3);
+                if (parts.Length < 2 || !DateTimeOffset.TryParse(parts[0], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var when))
+                {
+                    continue;
+                }
+                var kind = parts[1].Trim();
+                if (kind.Length == 0)
+                {
+                    kind = "Backup";
+                }
+                var path = parts.Length > 2 && parts[2].Length > 0 ? parts[2] : null;
+                list.Add(new BackupEntry("Aurora Tweaks Backup - " + FormatBackupDate(when), when, kind, path));
+            }
+        }
+        catch
+        {
+            // A broken log is ignored.
+        }
+
+        return list;
     }
 
     private async Task<ApplyResult> SetPowerPlanAsync(TweakCard card, bool on, int presetIndex)

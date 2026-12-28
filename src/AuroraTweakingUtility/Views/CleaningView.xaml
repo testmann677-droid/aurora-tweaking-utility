@@ -139,13 +139,22 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock x:Name="ScanSummary"
-                                   Text="No scan yet. Largest folders first; files of 40 MB or more are listed. Type a drive or folder and press Scan drive."
+                                   Text="No scan yet. All folders and files are listed, largest first. Type a drive or folder and press Scan drive."
                                    FontSize="12"
                                    Foreground="{StaticResource TextSecondaryBrush}"
                                    VerticalAlignment="Center"
                                    TextTrimming="CharacterEllipsis"
                                    ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                            <Button x:Name="HideCriticalButton"
+                                    Style="{StaticResource SubtleButton}"
+                                    Height="28"
+                                    Padding="10,0,10,0"
+                                    Margin="0,0,12,0"
+                                    Click="OnHideCriticalClick"
+                                    AutomationProperties.Name="Hide critical">
+                                <TextBlock x:Name="HideCriticalLabel" Text="Hide critical" FontSize="12" FontWeight="Medium" VerticalAlignment="Center" />
+                            </Button>
                             <Ellipse Width="7" Height="7" Fill="{StaticResource RiskBrush}" VerticalAlignment="Center" />
                             <TextBlock Text="Red = Windows system files. Do not remove."
                                        FontSize="12"

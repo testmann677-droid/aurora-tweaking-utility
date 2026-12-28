@@ -51,6 +51,8 @@ public partial class DialogOverlay : UserControl
     private TaskCompletionSource<bool>? _confirmTcs;
     private TaskCompletionSource<int?>? _chooseTcs;
     private TextBlock? _progressText;
+    private Button? _progressCancelButton;
+    private CancellationTokenSource? _progressCts;
     private bool _closing;
     private bool _isProgress;
     private IInputElement? _previousFocus;
@@ -307,13 +309,16 @@ public partial class DialogOverlay : UserControl
         return tcs.Task;
     }
 
-    public async Task<Exception?> RunProgressAsync(string title, string intro, string iconKey, Func<IProgress<string>, Task> work)
+    public async Task<Exception?> RunProgressAsync(string title, string intro, string iconKey, Func<IProgress<string>, CancellationToken, Task> work)
     {
         _confirmTcs?.TrySetResult(false);
         _confirmTcs = null;
         _chooseTcs?.TrySetResult(null);
         _chooseTcs = null;
         _isProgress = true;
+        var cts = new CancellationTokenSource();
+        _progressCts = cts;
+        _progressCancelButton = null;
 
         PrepareHeader(title, intro, iconKey, false);
         BodyPanel.Children.Clear();
@@ -363,13 +368,24 @@ public partial class DialogOverlay : UserControl
         };
         BodyPanel.Children.Add(track);
 
-        ShowAnimated(null);
+        var cancel = new Button
+        {
+            Content = "Cancel",
+            Style = (Style)FindResource("QuietButton"),
+            Height = 38,
+        };
+        AutomationProperties.SetName(cancel, "Cancel");
+        cancel.Click += (_, _) => RequestCancel();
+        _progressCancelButton = cancel;
+        ButtonsPanel.Children.Add(cancel);
+
+        ShowAnimated(cancel);
 
         Exception? error = null;
         try
         {
             var progress = new Progress<string>(text => status.Text = text);
-            await work(progress);
+            await work(progress, cts.Token);
         }
         catch (Exception ex)
         {
@@ -379,17 +395,41 @@ public partial class DialogOverlay : UserControl
         {
             _isProgress = false;
             _progressText = null;
+            _progressCancelButton = null;
+            _progressCts = null;
+            cts.Dispose();
             HideAnimated();
         }
 
         return error;
     }
 
-    /// <summary>Closes the dialog. A confirm resolves to false and a chooser to null.</summary>
+    /// <summary>Asks the running work to stop. The dialog closes when the work returns.</summary>
+    private void RequestCancel()
+    {
+        if (!_isProgress || _progressCts is null || _progressCts.IsCancellationRequested)
+        {
+            return;
+        }
+
+        _progressCts.Cancel();
+        if (_progressText is not null)
+        {
+            _progressText.Text = "Cancelling…";
+        }
+        if (_progressCancelButton is not null)
+        {
+            _progressCancelButton.IsEnabled = false;
+            _progressCancelButton.Content = "Cancelling…";
+        }
+    }
+
+    /// <summary>Closes the dialog. A confirm resolves to false, a chooser to null, and running work is cancelled.</summary>
     public void Close()
     {
         if (_isProgress)
         {
+            RequestCancel();
             return;
         }
         if (_confirmTcs is not null)

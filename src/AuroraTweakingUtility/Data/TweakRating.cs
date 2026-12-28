@@ -119,6 +119,34 @@ internal static class TweakRating
         "ux.disable-recently-added-apps", "perf.disable-background-apps",
     };
 
+    private static readonly HashSet<string> HighPrivacyKeys = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "debloat.cortana", "debloat.copilot", "debloat.recall-feature", "debloat.widgets",
+        "svc.diagtrack.disabled", "task.ceipconsolidator.disabled", "task.usbceip.disabled",
+        "perf.disable-background-apps",
+    };
+
+    /// <summary>Privacy rating for the best privacy sort: 3 high, 2 good, 1 some, 0 none.</summary>
+    public static int Privacy(TweakInfo info)
+    {
+        if (info.Key.StartsWith("privacy.", StringComparison.OrdinalIgnoreCase) || HighPrivacyKeys.Contains(info.Key))
+        {
+            return 3;
+        }
+
+        if (info.Category is TweakCategory.Privacy or TweakCategory.Debloat or TweakCategory.Services or TweakCategory.ScheduledTasks or TweakCategory.UserExperience)
+        {
+            return 2;
+        }
+
+        if (info.Key.StartsWith("task.", StringComparison.OrdinalIgnoreCase) || info.Key.StartsWith("svc.", StringComparison.OrdinalIgnoreCase))
+        {
+            return 2;
+        }
+
+        return 0;
+    }
+
     /// <summary>Tested-style percentage estimate: how much more FPS a tweak can add. 0 means no measured effect.</summary>
     public static int FpsGain(TweakInfo info)
     {

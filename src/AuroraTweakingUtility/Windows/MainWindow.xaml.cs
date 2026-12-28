@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -269,22 +270,8 @@ public partial class MainWindow : Window
         }
 
         page.Visibility = Visibility.Visible;
-        page.Opacity = 0;
-
-        var translate = page.RenderTransform as TranslateTransform;
-        if (translate is null)
-        {
-            translate = new TranslateTransform();
-            page.RenderTransform = translate;
-        }
-
-        translate.BeginAnimation(TranslateTransform.YProperty, null);
-        translate.Y = 12;
-
-        var ease = Motion.Ease;
-        var duration = TimeSpan.FromMilliseconds(240);
-        page.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, duration) { EasingFunction = ease });
-        translate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(12, 0, duration) { EasingFunction = ease });
+        page.BeginAnimation(OpacityProperty, null);
+        page.Opacity = 1;
     }
 
     private FrameworkElement GetOrCreatePage(string key)
@@ -300,6 +287,8 @@ public partial class MainWindow : Window
             _home = new HomeView(_monitor, _tweaks);
             _home.NavigateRequested += NavigateFromHome;
             _home.RestorePointRequested += OnRestorePointRequested;
+            _home.AppliedTweaksRequested += OnAppliedTweaksRequested;
+            _home.BackupsRequested += OnBackupsRequested;
             page = _home;
         }
         else if (key.Equals("quick", StringComparison.OrdinalIgnoreCase))
@@ -335,7 +324,6 @@ public partial class MainWindow : Window
             view.CardActivated += DetailOverlay.Open;
             view.ToggleRequested += OnCardToggle;
             view.OptimizeAppsRequested += () => _ = RunOptimizeFlowAsync(OptimizationBundles.Apps, null);
-            view.UninstallerRequested += () => UninstallerOverlay.Open();
             page = view;
         }
 
@@ -477,6 +465,10 @@ public partial class MainWindow : Window
                 ShowToast($"{card.Title}: {ShortLine(result.Message)}");
             }
             RefreshViews();
+            if (on && result.Success && card.RequiresReboot)
+            {
+                await PromptRestartAsync([card]);
+            }
             return result.Success;
         }
         finally
@@ -618,16 +610,17 @@ public partial class MainWindow : Window
         BulkOutcome? outcome = null;
         var error = await Dialog.RunProgressAsync(
             $"Applying {plan.Title}",
-            $"Installing the {TierLabel(plan, chosen)} set: {chosenCards.Count} tweaks…",
+            $"Installing the {TierLabel(plan, chosen)} set: {chosenCards.Count} tweaks… Cancel stops after the current tweak.",
             "spark",
-            async progress =>
+            async (progress, ct) =>
             {
-                outcome = await _tweaks.ApplyManyAsync(chosenCards, progress);
+                outcome = await _tweaks.ApplyManyAsync(chosenCards, progress, ct);
             });
 
         if (error is not null)
         {
-            ShowToast($"{plan.Title}: {ShortLine(error.Message)}");
+            var cancelled = error is OperationCanceledException;
+            ShowToast(cancelled ? $"{plan.Title}: cancelled." : $"{plan.Title}: {ShortLine(error.Message)}");
             RefreshViews();
             return;
         }
@@ -642,6 +635,10 @@ public partial class MainWindow : Window
         }
         RefreshViews();
         ShowToast(BuildBulkToast(plan, chosen, outcome));
+        if (outcome.Applied > 0 || outcome.AlreadyOn > 0)
+        {
+            await PromptRestartAsync(chosenCards);
+        }
     }
 
     private static string TierLabel(OptimizationPlan plan, OptimizeTier tier) => tier switch
@@ -654,7 +651,9 @@ public partial class MainWindow : Window
 
     private static string BuildBulkToast(OptimizationPlan plan, OptimizeTier tier, BulkOutcome outcome)
     {
-        var text = $"{plan.Title}: {TierLabel(plan, tier)} set done. {outcome.Applied} applied";
+        var text = outcome.Cancelled
+            ? $"{plan.Title}: cancelled. {outcome.Applied} applied"
+            : $"{plan.Title}: {TierLabel(plan, tier)} set done. {outcome.Applied} applied";
         if (outcome.AlreadyOn > 0) text += $", {outcome.AlreadyOn} already on";
         if (outcome.Skipped > 0) text += $", {outcome.Skipped} not for this PC";
         if (outcome.Failed > 0) text += $", {outcome.Failed} failed";
@@ -684,14 +683,18 @@ public partial class MainWindow : Window
             "Creating a restore point",
             "Windows is saving a System Restore point. This can take a moment.",
             "backup",
-            async _ =>
+            async (_, ct) =>
             {
-                result = await _tweaks.CreateRestorePointAsync();
+                result = await _tweaks.CreateRestorePointAsync(ct);
             });
 
         if (error is not null)
         {
-            ShowToast("Restore point failed: " + ShortLine(error.Message));
+            ShowToast(error is OperationCanceledException ? "Restore point cancelled." : "Restore point failed: " + ShortLine(error.Message));
+            if (_home is not null)
+            {
+                await _home.RefreshBackupsAsync();
+            }
             return;
         }
 
@@ -716,6 +719,109 @@ public partial class MainWindow : Window
         if (_home is not null)
         {
             await _home.RefreshBackupsAsync();
+        }
+    }
+
+    // ------------------------------------------------------------------ home lists
+
+    private void OnAppliedTweaksRequested()
+    {
+        Records.Open(
+            "Applied tweaks",
+            "Every tweak that is switched on right now. Restore any of them to undo it.",
+            "sliders",
+            "No tweaks applied yet.",
+            BuildAppliedRows);
+    }
+
+    private IReadOnlyList<OverlayRow> BuildAppliedRows()
+    {
+        var rows = new List<OverlayRow>();
+        foreach (var card in _tweaks.AppliedCards())
+        {
+            var item = card;
+            var subtitle = string.IsNullOrWhiteSpace(item.CategoryName) ? "Applied" : item.CategoryName;
+            if (item.RequiresReboot)
+            {
+                subtitle += " · Restart needed";
+            }
+            rows.Add(new OverlayRow
+            {
+                Title = item.Title,
+                Subtitle = subtitle,
+                IconKey = item.Icon,
+                ActionLabel = "Restore",
+                Action = () => RestoreFromOverlayAsync(item),
+            });
+        }
+        return rows;
+    }
+
+    private async Task RestoreFromOverlayAsync(TweakCard card)
+    {
+        if (card.IsBusy || card.IsLocked)
+        {
+            return;
+        }
+        await RunCardChangeAsync(card, false, null);
+    }
+
+    private async void OnBackupsRequested()
+    {
+        var backups = await _tweaks.GetBackupsAsync();
+        Records.Open(
+            "Backups",
+            "Restore points and registry backups made by Aurora, newest first.",
+            "backup",
+            "No backups yet.",
+            () => backups.Select(entry => new OverlayRow
+            {
+                Title = entry.Name,
+                Subtitle = entry.Kind,
+                IconKey = "backup",
+            }).ToList());
+    }
+
+    // ------------------------------------------------------------------ restart prompt
+
+    private async Task PromptRestartAsync(IEnumerable<TweakCard> cards)
+    {
+        var pending = cards.Where(c => c.IsOn && c.RequiresReboot).ToList();
+        if (pending.Count == 0)
+        {
+            return;
+        }
+
+        var message = pending.Count == 1
+            ? $"\"{pending[0].Title}\" needs a restart to take effect."
+            : $"{pending.Count} tweaks need a restart to take effect.";
+        var ok = await Dialog.ConfirmAsync(new ConfirmRequest
+        {
+            Title = "Restart your PC?",
+            Intro = "You are done applying tweaks. Some of them work only after a restart.",
+            Message = message,
+            IconKey = "refresh",
+            ConfirmLabel = "Restart now",
+            CancelLabel = "Later",
+            FootNote = "Choose Later to restart yourself. Your tweaks stay applied.",
+        });
+        if (!ok)
+        {
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo("shutdown.exe", "/r /t 3 /c \"Aurora Tweaks: restarting to finish your tweaks.\"")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            });
+            ShowToast("Restarting your PC…");
+        }
+        catch (Exception ex)
+        {
+            ShowToast("Restart failed: " + ShortLine(ex.Message));
         }
     }
 
@@ -806,6 +912,11 @@ public partial class MainWindow : Window
         if (Dialog.IsOpen)
         {
             Dialog.Close();
+            e.Handled = true;
+        }
+        else if (Records.IsOpen)
+        {
+            Records.Close();
             e.Handled = true;
         }
         else if (UninstallerOverlay.IsOpen)

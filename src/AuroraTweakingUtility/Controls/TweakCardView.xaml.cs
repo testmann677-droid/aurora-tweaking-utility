@@ -45,7 +45,7 @@ public partial class TweakCardView : UserControl
         Root.BorderBrush = _cardBorder;
         CardIcon.Stroke = _iconBrush;
 
-        _tipTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(220) };
+        _tipTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(90) };
         _tipTimer.Tick += OnTipTimerTick;
 
         // The switch never changes itself. The main window confirms, applies and then updates IsOn.
@@ -225,32 +225,23 @@ public partial class TweakCardView : UserControl
             return;
         }
 
-        var duration = Motion.Quick;
+        var duration = TimeSpan.FromMilliseconds(110);
         var ease = Motion.Ease;
         _cardBg.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(background, duration) { EasingFunction = ease });
         _cardBorder.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(border, duration) { EasingFunction = ease });
         _iconBrush.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(icon, duration) { EasingFunction = ease });
     }
 
-    private void AnimateLift(double target)
-    {
-        RootTranslate.BeginAnimation(
-            TranslateTransform.YProperty,
-            new DoubleAnimation(target, Motion.Quick) { EasingFunction = Motion.Ease });
-    }
-
     private void OnMouseEnter(object sender, MouseEventArgs e)
     {
         _isHovered = true;
         AnimateSurface(true);
-        AnimateLift(-2);
     }
 
     private void OnMouseLeave(object sender, MouseEventArgs e)
     {
         _isHovered = false;
         AnimateSurface(true);
-        AnimateLift(0);
     }
 
     private void OnGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)

@@ -18,7 +18,7 @@ public static class InstallService
 {
     public const string AppName = "Aurora Tweaking Utility";
     public const string AppExeName = "AuroraTweakingUtility.exe";
-    public const string Version = "1.1.0";
+    public const string Version = "1.2.0";
     public const string EditionFileName = "edition.txt";
 
     private const string UninstallKeyPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AuroraTweakingUtility";
@@ -202,6 +202,23 @@ public static class InstallService
 
         TryCreateShortcut(Path.Combine(commonStartMenu, AppName + ".lnk"), exePath, installDir);
         TryCreateShortcut(Path.Combine(commonDesktop, AppName + ".lnk"), exePath, installDir);
+        NotifyShell();
+    }
+
+    [DllImport("shell32.dll")]
+    private static extern void SHChangeNotify(int eventId, uint flags, IntPtr item1, IntPtr item2);
+
+    /// <summary>Tells Explorer that files and icons changed, so the new app icon shows at once.</summary>
+    private static void NotifyShell()
+    {
+        try
+        {
+            SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);
+        }
+        catch
+        {
+            // Icon refresh is best effort.
+        }
     }
 
     private static void TryCreateShortcut(string shortcutPath, string targetPath, string workingDirectory)

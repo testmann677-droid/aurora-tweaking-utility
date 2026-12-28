@@ -304,9 +304,9 @@ function Assert-ProcessAlive {
         throw "$Name exited early with code $($Process.ExitCode)."
     }
 }
-# ------------------------------------------------------------------ 1.9 paths
-$freeExe = Join-Path $repoRoot "artifacts\AuroraTweaks-Free-1.1.0-win-x64.exe"
-$premiumExe = Join-Path $repoRoot "artifacts\AuroraTweaks-Premium-1.1.0-win-x64.exe"
+# ------------------------------------------------------------------ 1.10 paths
+$freeExe = Join-Path $repoRoot "artifacts\AuroraTweaks-Free-1.2.0-win-x64.exe"
+$premiumExe = Join-Path $repoRoot "artifacts\AuroraTweaks-Premium-1.2.0-win-x64.exe"
 $freeSetup = Join-Path $repoRoot "artifacts\AuroraTweaks-Free-Setup.exe"
 $basicSetup = Join-Path $repoRoot "artifacts\AuroraTweaks-Basic-Setup.exe"
 $premiumSetup = Join-Path $repoRoot "artifacts\AuroraTweaks-Premium-Setup.exe"
@@ -349,7 +349,7 @@ function Select-Filter {
 }
 
 # ------------------------------------------------------------------ Free app
-Write-Step "1/7 Aurora Tweaks Free: locked look, progress bar, boost filter, 10 tweak limit, Settings language"
+Write-Step "1/7 Aurora Tweaks Free: locked look, progress bar, GPU tile, sort filter, search, 10 tweak limit, Settings language"
 $free = $null
 try {
     $free = Start-Process -FilePath $freeExe -WorkingDirectory (Split-Path -Parent $freeExe) -PassThru
@@ -360,6 +360,9 @@ try {
     Start-Sleep -Milliseconds 1500
     Move-CursorAway
     Save-WindowShot -Window $win -FileName "free-home.png"
+
+    $gpu = Find-TextContaining -Window $win -Text "GPU" -TimeoutSec 8
+    if ($null -eq $gpu) { throw "The GPU tile was not shown on Home." }
 
     $zero = Find-TextContaining -Window $win -Text "/10 free tweaks applied" -TimeoutSec 6
     if ($null -eq $zero) { throw "The Free progress bar was not shown at the top." }
@@ -372,13 +375,16 @@ try {
     Move-CursorAway
     Save-WindowShot -Window $win -FileName "free-general.png"
 
-    Select-Filter -Window $win -Name "Boost filter FPS boost"
+    $search = Find-ElementByName -Window $win -Name "Search tweaks" -ControlType ([System.Windows.Automation.ControlType]::Edit) -TimeoutSec 8
+    if ($null -eq $search) { throw "The tweak search box was not shown on General." }
+
+    Select-Filter -Window $win -Name "Sort Best performance"
     $boost = Find-TextContaining -Window $win -Text "Est. +" -TimeoutSec 6
-    if ($null -eq $boost) { throw "The FPS boost filter showed no estimated gain labels." }
+    if ($null -eq $boost) { throw "The Best performance sort showed no estimated gain labels." }
     Write-Host "Free boost label: $($boost.Current.Name)"
     Move-CursorAway
-    Save-WindowShot -Window $win -FileName "free-boost-filter.png"
-    Select-Filter -Window $win -Name "Boost filter All tweaks"
+    Save-WindowShot -Window $win -FileName "free-sort-filter.png"
+    Select-Filter -Window $win -Name "Sort Name"
 
     Select-Radio -Window $win -Name "Quick Setup"
     Start-Sleep -Milliseconds 1500
@@ -507,7 +513,7 @@ finally {
 }
 
 # ------------------------------------------------------------------ Premium app
-Write-Step "2/7 Aurora Tweaks Premium: Quick Setup values, behaves-like, PC value and boost filter"
+Write-Step "2/7 Aurora Tweaks Premium: Quick Setup score, restart prompt, applied list, sort filter and background processes"
 $premium = $null
 try {
     $premium = Start-Process -FilePath $premiumExe -WorkingDirectory (Split-Path -Parent $premiumExe) -PassThru
@@ -523,15 +529,11 @@ try {
     Move-CursorAway
     Save-WindowShot -Window $win -FileName "premium-quick-before.png"
 
-    $valueBefore = Find-TextContaining -Window $win -Text "PC value:" -TimeoutSec 6
-    $scoreBefore = Find-TextContaining -Window $win -Text "PC score" -TimeoutSec 6
-    $estimate = Find-TextContaining -Window $win -Text "estimates, as of" -TimeoutSec 5
-    if ($null -eq $valueBefore -or $null -eq $scoreBefore) { throw "PC value or PC score was not shown at the top of Quick Setup." }
-    if ($null -eq $estimate) { throw "The estimates note was not shown." }
-    $topBefore = Find-TextContaining -Window $win -Text "Safe set" -TimeoutSec 2
-    Write-Host "Before value: $($valueBefore.Current.Name)"
+    $scoreBefore = Find-TextContaining -Window $win -Text "PC score" -TimeoutSec 20
+    if ($null -eq $scoreBefore) { Show-AppCrashInfo; throw "PC score was not shown at the top of Quick Setup." }
+    $valueBefore = Find-TextContaining -Window $win -Text "PC value" -TimeoutSec 2
+    if ($null -ne $valueBefore) { throw "The PC value text was still shown in Quick Setup." }
     Write-Host "Before score: $($scoreBefore.Current.Name)"
-    Write-Host "Estimates note: $($estimate.Current.Name)"
 
     Invoke-Element -Element $optimizeCpu
     $chooseSafe = Find-ElementByName -Window $win -Name "Choose Safe" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 10
@@ -540,40 +542,66 @@ try {
     $quickToast = Find-TextContaining -Window $win -Text "Safe set done" -TimeoutSec 120
     if ($null -eq $quickToast) { Show-AppCrashInfo; throw "The Quick Setup Safe bundle did not finish." }
     Write-Host "Premium Quick Setup toast: $($quickToast.Current.Name)"
-    Start-Sleep -Milliseconds 300
+    $later = Find-ElementByName -Window $win -Name "Later" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 30
+    if ($null -eq $later) {
+        Show-AppCrashInfo
+        Save-WindowShot -Window $win -FileName "premium-restart-failed.png"
+        throw "The restart prompt did not appear after Quick Setup."
+    }
+    Start-Sleep -Milliseconds 500
+    Move-CursorAway
+    Save-WindowShot -Window $win -FileName "premium-restart-prompt.png"
+    Invoke-Element -Element $later
+    Start-Sleep -Milliseconds 900
     Move-CursorAway
     Save-WindowShot -Window $win -FileName "premium-quick-values.png"
 
-    $valueAfter = Find-TextContaining -Window $win -Text "New PC value:" -TimeoutSec 8
-    $scoreAfter = Find-TextContaining -Window $win -Text "PC score" -TimeoutSec 6
-    $behave = Find-TextContaining -Window $win -Text "behaves like" -TimeoutSec 8
-    $gainText = Find-TextContaining -Window $win -Text "from tweaks" -TimeoutSec 6
-    if ($null -eq $valueAfter) { throw "The new PC value was not shown after optimizing." }
-    if ($null -eq $behave) { throw "No behaves-like line was shown after optimizing." }
+    $scoreAfter = Find-TextContaining -Window $win -Text "PC score" -TimeoutSec 8
+    $gainText = Find-TextContaining -Window $win -Text "from tweaks" -TimeoutSec 8
+    $behave = Find-TextContaining -Window $win -Text "behaves like" -TimeoutSec 2
+    $valueAfter = Find-TextContaining -Window $win -Text "PC value" -TimeoutSec 2
+    if ($null -eq $scoreAfter) { throw "The PC score was not shown after optimizing." }
     if ($null -eq $gainText) { throw "No improved component score was shown after optimizing." }
-    Write-Host "After value: $($valueAfter.Current.Name)"
+    if ($null -ne $behave -or $null -ne $valueAfter) { throw "The behaves-like or PC value text was still shown after optimizing." }
     Write-Host "After score: $($scoreAfter.Current.Name)"
-    $textCondition = New-Object System.Windows.Automation.PropertyCondition(
-        [System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Text)
-    $allTexts = $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, $textCondition)
-    foreach ($t in $allTexts) {
-        $n = $t.Current.Name
-        if ($n -like "*behaves like*" -or $n -like "*from tweaks*" -or $n -like "*saved*") { Write-Host "Value text: $n" }
-    }
     Scroll-At -X 700 -Y 430 -Delta -240
     Start-Sleep -Milliseconds 700
     Move-CursorAway
     Save-WindowShot -Window $win -FileName "premium-quick-tweaks.png"
 
+    Select-Radio -Window $win -Name "Home"
+    Start-Sleep -Milliseconds 1000
+    $viewApplied = Find-ElementByName -Window $win -Name "View applied tweaks" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 8
+    if ($null -eq $viewApplied) { throw "The View applied tweaks link was not found on Home." }
+    Invoke-Element -Element $viewApplied
+    Start-Sleep -Milliseconds 900
+    $appliedTitle = Find-ElementByName -Window $win -Name "Applied tweaks" -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 8
+    if ($null -eq $appliedTitle) { throw "The applied tweaks list did not open." }
+    Move-CursorAway
+    Save-WindowShot -Window $win -FileName "premium-applied-tweaks.png"
+    $closeList = Find-ElementByName -Window $win -Name "Close list" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 6
+    if ($null -eq $closeList) { throw "The applied tweaks Close button was not found." }
+    Invoke-Element -Element $closeList
+    Start-Sleep -Milliseconds 800
+
     Select-Radio -Window $win -Name "General"
     Start-Sleep -Milliseconds 1200
-    Select-Filter -Window $win -Name "Boost filter FPS boost"
+    Select-Filter -Window $win -Name "Sort Best performance"
     Move-CursorAway
-    Save-WindowShot -Window $win -FileName "premium-boost-filter.png"
+    Save-WindowShot -Window $win -FileName "premium-sort-filter.png"
     $premiumBoost = Find-TextContaining -Window $win -Text "Est. +" -TimeoutSec 5
-    if ($null -eq $premiumBoost) { throw "The Premium FPS boost filter showed no estimated gain labels." }
+    if ($null -eq $premiumBoost) { throw "The Premium Best performance sort showed no estimated gain labels." }
 
-    Select-Filter -Window $win -Name "Boost filter All tweaks"
+    Select-Filter -Window $win -Name "Sort Name"
+    Select-Radio -Window $win -Name "Performance"
+    Start-Sleep -Milliseconds 2200
+    Move-CursorAway
+    Save-WindowShot -Window $win -FileName "premium-performance.png"
+    $background = Find-TextContaining -Window $win -Text "Background processes" -TimeoutSec 8
+    if ($null -eq $background) { throw "The Background processes card was not shown on Performance." }
+    $graphics = Find-TextContaining -Window $win -Text "Graphics" -TimeoutSec 6
+    if ($null -eq $graphics) { throw "The Graphics row was not shown in This PC." }
+
     Select-Radio -Window $win -Name "Cleaning"
     Start-Sleep -Milliseconds 1100
     Move-CursorAway
@@ -734,7 +762,7 @@ finally {
 
 Write-Step "7/7 Uninstall Basic and check the standalone Basic app file"
 Uninstall-InstalledAurora -ShotPrefix $null
-$basicExe = Join-Path $repoRoot "artifacts\AuroraTweaks-Basic-1.1.0-win-x64.exe"
+$basicExe = Join-Path $repoRoot "artifacts\AuroraTweaks-Basic-1.2.0-win-x64.exe"
 if (-not (Test-Path -LiteralPath $basicExe)) { throw "The Basic standalone app is missing." }
 Write-Host "Basic setup installed and uninstalled cleanly. Basic standalone app exists."
 

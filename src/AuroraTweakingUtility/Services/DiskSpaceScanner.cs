@@ -27,10 +27,9 @@ public sealed record DiskScanResult(
     TimeSpan Elapsed);
 
 /// <summary>
-/// Scans a drive or folder like TreeSize: every folder is listed with its real size, and every
-/// file of 40 MB or more is listed as well. The walk runs on several worker threads, skips
-/// junctions and other reparse points, and marks Windows system locations as protected so the
-/// app never offers to delete them.
+/// Scans a drive or folder like TreeSize: every folder and every file is listed with its real
+/// size. The walk runs on several worker threads, skips junctions and other reparse points,
+/// and marks Windows system locations as protected so the app never offers to delete them.
 /// </summary>
 public sealed class DiskSpaceScanner
 {
@@ -160,17 +159,8 @@ public sealed class DiskSpaceScanner
                         continue;
                     }
 
-                    var knownSystem = ProtectedFileNames.Contains(name);
-                    if (length < LargeFileBytes && !knownSystem)
-                    {
-                        // Small files are not listed as rows, but their bytes count toward the folder size.
-                        node.SizeBytes += length;
-                        continue;
-                    }
-
                     var path = fileInfo.FullName;
                     var (isProtected, reason) = ClassifyRelative(path, name, isDirectory: false, driveRoot);
-                    if (length < LargeFileBytes && !isProtected) continue;
 
                     var child = new DiskNode
                     {

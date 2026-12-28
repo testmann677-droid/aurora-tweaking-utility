@@ -61,6 +61,10 @@ public sealed class TweakCard : INotifyPropertyChanged
     public int FpsGain { get; init; }
     public int LatencyGainMs { get; init; }
     public int PingGainMs { get; init; }
+    /// <summary>Privacy score used by the best privacy sort: 3 high, 2 good, 1 some, 0 none.</summary>
+    public int PrivacyScore { get; init; }
+    /// <summary>Overall performance score used by the best performance sort.</summary>
+    public int PerformanceScore => FpsGain * 10 + LatencyGainMs * 3 + PingGainMs * 2 + Impact * 2;
     public int Impact { get; init; } = 2;
     public TweakRisk Risk { get; init; } = TweakRisk.Safe;
     public string Icon { get; init; } = "perf";

@@ -112,24 +112,29 @@ public static class TweakCatalog
             .ThenBy(c => c.Title, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
+        var debloatAll = Sorted(debloatApps
+            .Concat(debloatServices)
+            .Concat(debloatTasks)
+            .Concat(debloatNewUsers)
+            .ToList());
+
         Pages = new[]
         {
             new TweakPage(
                 "general",
                 "General",
-                "Everyday tweaks, privacy and the Aurora Performance Plan.",
+                "Every tweak for everyday Windows: performance, privacy and the Aurora Performance Plan.",
                 new[]
                 {
-                    new TweakTab("Core", Sorted(generalCore)),
-                    new TweakTab("Privacy", Sorted(generalPrivacy)),
-                    new TweakTab("Power plan", Sorted(generalPower)),
+                    new TweakTab("All", Sorted(generalCore.Concat(generalPrivacy).Concat(generalPower).ToList())),
                 }),
             new TweakPage(
                 "debloat",
                 "Debloat",
-                "Remove preinstalled apps, background services and scheduled tasks, or uninstall any installed program.",
+                "Remove preinstalled apps, background services and scheduled tasks.",
                 new[]
                 {
+                    new TweakTab("All", debloatAll),
                     new TweakTab("Apps", Sorted(debloatApps)),
                     new TweakTab("Services", Sorted(debloatServices)),
                     new TweakTab("Tasks", Sorted(debloatTasks)),
@@ -138,11 +143,10 @@ public static class TweakCatalog
             new TweakPage(
                 "network",
                 "Network",
-                "Lower latency, steadier connections and fewer background name lookups.",
+                "Every network tweak: lower latency, steadier connections and fewer background name lookups.",
                 new[]
                 {
-                    new TweakTab("Core", Sorted(networkCore)),
-                    new TweakTab("Advanced", Sorted(networkAdvanced)),
+                    new TweakTab("All", Sorted(networkCore.Concat(networkAdvanced).ToList())),
                 }),
             new TweakPage(
                 "advanced",
@@ -206,6 +210,7 @@ public static class TweakCatalog
             FpsGain = TweakRating.FpsGain(info),
             LatencyGainMs = TweakRating.LatencyGainMs(info),
             PingGainMs = TweakRating.PingGainMs(info),
+            PrivacyScore = TweakRating.Privacy(info),
             Risk = risk,
             Icon = TweakRating.IconFor(info),
             RequiresReboot = info.RequiresReboot,

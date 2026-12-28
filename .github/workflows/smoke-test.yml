@@ -42,7 +42,7 @@ jobs:
           $names = New-Object System.Collections.Generic.List[string]
           foreach ($edition in @('Free', 'Basic', 'Premium')) {
             $names.Add("AuroraTweaks-$edition-Setup.exe")
-            $names.Add("AuroraTweaks-$edition-1.1.0-win-x64.exe")
+            $names.Add("AuroraTweaks-$edition-1.2.0-win-x64.exe")
           }
           $names.Add('AuroraTweaks-shots.zip')
           $lines = foreach ($name in $names) {
@@ -87,10 +87,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = 'v1.1.0'
-          $title = 'Aurora Tweaks 1.1.0'
+          $tag = 'v1.2.0'
+          $title = 'Aurora Tweaks 1.2.0'
           $notes = @'
-          Aurora Tweaks 1.1.0 for Windows 10 (1809 or newer) and Windows 11, x64. Three editions, same code base and design.
+          Aurora Tweaks 1.2.0 for Windows 10 (1809 or newer) and Windows 11, x64. Three editions, same code base and design.
 
           **Editions**
 
@@ -100,26 +100,29 @@ jobs:
           - Running the Basic or Premium setup over Free shows "Congratulations on acquiring Aurora Tweaks Basic" (or Premium), then updates in place. Applied tweaks stay.
           - Tweaks that are locked in your edition stay visible, blurred and not clickable, with a small lock badge.
 
-          **Quick Setup values**
+          **What is new in 1.2.0**
 
-          - Bigger before and after scores. The real 0-10 measurement stays, and each optimize tier adds its tested gain: Safe 5%, Moderate 10%, Maximum 16%, capped at 10.
-          - "Behaves like" line next to the score, for example "behaves like GeForce RTX 4060 Ti" or "behaves like about ...". It uses an offline table of stock CPU and GPU benchmark scores (Cinebench and 3DMark scale). A part within 0.3 points is shown directly; otherwise the nearest part is shown with "about".
-          - PC value block at the top: "PC value: ..." before tweaks and "New PC value: ..., saved ..." after tweaks. It uses an offline used-market price table for CPU, GPU, RAM and storage. Prices and benchmark scores are estimates, as of December 2026.
-
-          **Boost filter and plain words**
-
-          - Every edition has a boost filter on tweak pages: All tweaks, FPS boost, Latency or Ping. Each matching tweak shows its estimated gain, for example "Est. +3% FPS" or "Est. −4 ms latency".
-          - Technical details are hidden in all editions: no registry paths, no manual regedit steps and no explanation of what exactly is changed. Cards use plain words; hover still tells you what a tweak breaks.
+          - **Home and Performance**: CPU, Memory and GPU tiles with live GPU readings. The Disk and Network tiles are gone. Performance adds a Background processes card and a Graphics card row.
+          - **Tweak pages**: a search bar and a sort filter on the right: Name, Best performance, Best privacy, Best latency. Best performance shows the estimated gain on each card, for example "Est. +3% FPS".
+          - **Calmer look**: tabs are simple filled pills with no underline. Hover and tab switches are smooth and quick, and card badges no longer show a question-mark cursor.
+          - **Tweak organization**: General is one list of all general tweaks. Debloat has All, Apps, Services, Tasks and New users. Network collects the network tweaks. Advanced keeps System, Gaming, GPU and Security. The app uninstaller moved to Cleaning, and the Debloat and Cleaning icons are swapped.
+          - **Disk space like TreeSize**: every folder and file is listed, largest first. Right-click a row for "Go to path" or "Delete" in the app style. Each row shows a share bar and the percent of its parent on the right. "Hide critical" hides all red Windows items and leaves only safe items. Row buttons are gone.
+          - **Cancel while applying**: the progress dialog has a Cancel button. It stops after the current tweak and keeps the tweaks already applied.
+          - **Restart prompt**: after tweaks that need a restart, Aurora asks "Restart your PC?" with Restart now or Later.
+          - **Applied tweaks and backups on Home**: "View" next to Tweaks applied opens the list of applied tweaks, each with a Restore button. Backups lists every backup as "Aurora Tweaks Backup - date and time", including those made with Create restore point.
+          - **Quick Setup**: the PC value, "behaves like" line and saved euro text are removed. The PC score stays.
+          - **Settings**: rebuilt with the same row and card style as the rest of the app.
+          - **App icon**: the new rounded tile with the bold "A".
 
           **Languages and Settings**
 
           - German, French, Italian, Spanish, English and Russian. The setup asks for the language first.
-          - A new Settings tab holds the language and changes it at any time.
+          - Settings holds the language and changes it at any time.
 
           **Downloads**
 
           - `AuroraTweaks-Free-Setup.exe`, `AuroraTweaks-Basic-Setup.exe`, `AuroraTweaks-Premium-Setup.exe` — the installers. Run the setup again at any time to update or upgrade in place.
-          - `AuroraTweaks-Free-1.1.0-win-x64.exe`, `AuroraTweaks-Basic-1.1.0-win-x64.exe`, `AuroraTweaks-Premium-1.1.0-win-x64.exe` — standalone single-file apps. No install needed.
+          - `AuroraTweaks-Free-1.2.0-win-x64.exe`, `AuroraTweaks-Basic-1.2.0-win-x64.exe`, `AuroraTweaks-Premium-1.2.0-win-x64.exe` — standalone single-file apps. No install needed.
           - `AuroraTweaks-shots.zip` — screenshots captured by the Windows smoke test for this build (Free and Premium).
           - `SHA256SUMS.txt` — SHA-256 checksums for all six exes and the screenshots zip.
 
@@ -142,7 +145,7 @@ jobs:
           $files = New-Object System.Collections.Generic.List[hashtable]
           foreach ($edition in @('Free', 'Basic', 'Premium')) {
             $files.Add(@{ Name = "AuroraTweaks-$edition-Setup.exe"; Path = "artifacts/AuroraTweaks-$edition-Setup.exe" })
-            $files.Add(@{ Name = "AuroraTweaks-$edition-1.1.0-win-x64.exe"; Path = "artifacts/AuroraTweaks-$edition-1.1.0-win-x64.exe" })
+            $files.Add(@{ Name = "AuroraTweaks-$edition-1.2.0-win-x64.exe"; Path = "artifacts/AuroraTweaks-$edition-1.2.0-win-x64.exe" })
           }
           $files.Add(@{ Name = 'AuroraTweaks-shots.zip'; Path = 'artifacts/AuroraTweaks-shots.zip' })
           $files.Add(@{ Name = 'SHA256SUMS.txt'; Path = 'SHA256SUMS.txt' })
