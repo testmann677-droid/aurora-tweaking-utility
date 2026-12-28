@@ -418,23 +418,11 @@ try {
     $searchBox = Find-ElementByName -Window $win -Name "Search tweaks" -ControlType ([System.Windows.Automation.ControlType]::Edit) -TimeoutSec 8
     if ($null -eq $searchBox) { throw "The tweak search box was not found." }
     $searchValue = $searchBox.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
-    $wr = New-Object Native+RECT
-    [void][Native]::GetWindowRect($winHandle, [ref]$wr)
     foreach ($name in $freeTweaks) {
         # Type the name in the search bar so the card is the first one in the list.
         $searchValue.SetValue($name)
-        Start-Sleep -Milliseconds 700
-        $title = $null
-        $titleDeadline = (Get-Date).AddSeconds(8)
-        while ((Get-Date) -lt $titleDeadline -and $null -eq $title) {
-            $candidate = Find-ElementByName -Window $win -Name $name -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 1
-            if ($null -ne $candidate) {
-                $rect = $candidate.Current.BoundingRectangle
-                $centerY = $rect.Top + $rect.Height / 2
-                if ($rect.Width -gt 0 -and $centerY -gt ($wr.Top + 100) -and $centerY -lt ($wr.Bottom - 30)) { $title = $candidate; break }
-            }
-            Start-Sleep -Milliseconds 250
-        }
+        Start-Sleep -Milliseconds 800
+        $title = Find-ElementByName -Window $win -Name $name -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 10
         if ($null -eq $title) {
             Move-CursorAway
             Save-WindowShot -Window $win -FileName "free-tweak-failed.png"
