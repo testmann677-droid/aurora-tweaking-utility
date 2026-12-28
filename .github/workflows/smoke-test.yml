@@ -132,6 +132,10 @@ jobs:
           - **Quick Setup**: the PC value, "behaves like" line and saved euro text are removed. The PC score stays.
           - **Settings**: rebuilt with the same row and card style as the rest of the app.
           - **App icon**: the new rounded tile with the bold "A".
+          - **Rixsm Tweaks**: a new tab under Advanced with Risxm's tweak scripts as one-click Aurora cards, with credits to Risxm. Aurora duplicates that Rixsm replaces are hidden, and NVIDIA and AMD cards only show on the matching graphics card.
+          - **Disk space fix**: only core Windows items are red now. "Hide critical" hides them and keeps every safe file and folder. Program Files and user folders are never critical.
+          - **Search box fix**: the placeholder no longer sits behind the text cursor.
+          - **Steadier tweaks**: a failed tweak apply shows a message instead of closing the app.
 
           **Languages and Settings**
 
