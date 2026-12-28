@@ -431,7 +431,7 @@ try {
             if ($null -ne $candidate) {
                 $rect = $candidate.Current.BoundingRectangle
                 $centerY = $rect.Top + $rect.Height / 2
-                if ($rect.Width -gt 0 -and $centerY -gt ($wr.Top + 180) -and $centerY -lt ($wr.Bottom - 60)) { $title = $candidate; break }
+                if ($rect.Width -gt 0 -and $centerY -gt ($wr.Top + 100) -and $centerY -lt ($wr.Bottom - 30)) { $title = $candidate; break }
             }
             Start-Sleep -Milliseconds 250
         }
