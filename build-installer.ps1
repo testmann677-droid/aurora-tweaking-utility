@@ -73,7 +73,7 @@ foreach ($edition in $editions) {
         -p:EnableCompressionInSingleFile=true -p:DebugType=none -p:DebugSymbols=false -o $setupOut
     if ($LASTEXITCODE -ne 0) { throw "dotnet publish of the setup ($edition) failed with exit code $LASTEXITCODE." }
 
-    $setupBuilt = Join-Path $setupOut "AuroraTweakingUtility.exe"
+    $setupBuilt = Join-Path $setupOut "AuroraTweakingUtility-Setup.exe"
     if (-not (Test-Path -LiteralPath $setupBuilt)) { throw "Setup was not produced for $edition at: $setupBuilt" }
     $setupName = "AuroraTweaks-$edition-Setup.exe"
     $setupFinal = Join-Path $artifacts $setupName
