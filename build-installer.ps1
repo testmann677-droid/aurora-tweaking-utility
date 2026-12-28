@@ -1,39 +1,23 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Builds Aurora Tweaking Utility and its custom setup.
+    Builds Aurora Tweaks in three editions: Free, Basic and Premium.
 
 .DESCRIPTION
-    Publishes the WPF app for win-x64, packs it into a zip payload, then publishes the
-    WPF setup with that payload embedded as a single self-contained executable.
-    Also publishes a standalone single-file app executable with the version in its name.
-    Writes:
-      artifacts\AuroraTweakingUtility-Setup.exe
-      artifacts\AuroraTweakingUtility-<version>-win-x64.exe
+    For each edition the script publishes the WPF app for win-x64, packs it into the setup
+    payload, publishes the custom setup with that payload embedded, and publishes a standalone
+    single-file app. Outputs in artifacts:
+      AuroraTweaks-Free-Setup.exe, AuroraTweaks-Basic-Setup.exe, AuroraTweaks-Premium-Setup.exe
+      AuroraTweaks-Free-<version>-win-x64.exe, AuroraTweaks-Basic-<version>-win-x64.exe,
+      AuroraTweaks-Premium-<version>-win-x64.exe
       SHA256SUMS.txt
     The screenshots zip is added by the smoke-test workflow after the Windows run.
-
-.PARAMETER Configuration
-    Build configuration. Default: Release.
-
-.PARAMETER Runtime
-    Target runtime identifier. Default: win-x64.
-
-.PARAMETER Dotnet
-    Path to the dotnet command. Default: dotnet.
-
-.PARAMETER SkipAppPublish
-    Reuse the existing artifacts\app folder instead of publishing the app again.
-
-.EXAMPLE
-    .\build-installer.ps1
 #>
 [CmdletBinding()]
 param(
     [string]$Configuration = "Release",
     [string]$Runtime = "win-x64",
-    [string]$Dotnet = "dotnet",
-    [switch]$SkipAppPublish
+    [string]$Dotnet = "dotnet"
 )
 
 $ErrorActionPreference = "Stop"
@@ -41,121 +25,86 @@ $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
 $appProject = Join-Path $root "src\AuroraTweakingUtility\AuroraTweakingUtility.csproj"
 $setupProject = Join-Path $root "src\AuroraTweakingUtility.Installer\AuroraTweakingUtility.Installer.csproj"
-$appPublish = Join-Path $root "artifacts\app"
 $payload = Join-Path $root "src\AuroraTweakingUtility.Installer\Payload\payload.zip"
-$setupOut = Join-Path $root "artifacts\setup"
-$setupExe = Join-Path $setupOut "AuroraTweakingUtility-Setup.exe"
-$finalExe = Join-Path $root "artifacts\AuroraTweakingUtility-Setup.exe"
-$appSingleOut = Join-Path $root "artifacts\app-single"
+$artifacts = Join-Path $root "artifacts"
 $checksumFile = Join-Path $root "SHA256SUMS.txt"
+$editions = @("Free", "Basic", "Premium")
 
-if (-not (Test-Path -LiteralPath $appProject)) {
-    throw "App project was not found at: $appProject"
-}
+if (-not (Test-Path -LiteralPath $appProject)) { throw "App project was not found at: $appProject" }
+if (-not (Test-Path -LiteralPath $setupProject)) { throw "Setup project was not found at: $setupProject" }
 
-if (-not (Test-Path -LiteralPath $setupProject)) {
-    throw "Setup project was not found at: $setupProject"
-}
-
-# Read the product version from the app project so the standalone exe carries it in its name.
 $appVersion = ([xml](Get-Content -LiteralPath $appProject -Raw)).Project.PropertyGroup |
     ForEach-Object { $_.Version } |
     Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
     Select-Object -First 1
-if ([string]::IsNullOrWhiteSpace($appVersion)) {
-    $appVersion = "1.0.0"
-}
-$appAssetName = "AuroraTweakingUtility-$appVersion-$Runtime.exe"
-$appAsset = Join-Path $root "artifacts\$appAssetName"
+if ([string]::IsNullOrWhiteSpace($appVersion)) { $appVersion = "1.1.0" }
 
-if (-not $SkipAppPublish) {
-    if (Test-Path -LiteralPath $appPublish) {
-        Remove-Item -LiteralPath $appPublish -Recurse -Force
-    }
+New-Item -ItemType Directory -Path $artifacts -Force | Out-Null
+New-Item -ItemType Directory -Path (Split-Path -Parent $payload) -Force | Out-Null
+$checksumLines = New-Object System.Collections.Generic.List[string]
+
+foreach ($edition in $editions) {
+    Write-Host ""
+    Write-Host "=== Building Aurora Tweaks $edition ===" -ForegroundColor Cyan
+
+    $appPublish = Join-Path $artifacts "app-$edition"
+    if (Test-Path -LiteralPath $appPublish) { Remove-Item -LiteralPath $appPublish -Recurse -Force }
     New-Item -ItemType Directory -Path $appPublish -Force | Out-Null
 
-    Write-Host "Publishing Aurora Tweaking Utility ($Configuration, $Runtime)..."
+    Write-Host "Publishing the app payload ($edition, $Configuration, $Runtime)..."
     & $Dotnet publish $appProject -c $Configuration -r $Runtime --self-contained true `
-        -p:DebugType=none -p:DebugSymbols=false -o $appPublish
-    if ($LASTEXITCODE -ne 0) {
-        throw "dotnet publish failed with exit code $LASTEXITCODE."
+        -p:Edition=$edition -p:DebugType=none -p:DebugSymbols=false -o $appPublish
+    if ($LASTEXITCODE -ne 0) { throw "dotnet publish of the app ($edition) failed with exit code $LASTEXITCODE." }
+    if (-not (Test-Path -LiteralPath (Join-Path $appPublish "AuroraTweakingUtility.exe"))) {
+        throw "Publish output for $edition is incomplete."
     }
+
+    Get-ChildItem -LiteralPath $appPublish -Filter "*.pdb" -Recurse -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+
+    if (Test-Path -LiteralPath $payload) { Remove-Item -LiteralPath $payload -Force }
+    Compress-Archive -Path (Join-Path $appPublish "*") -DestinationPath $payload -CompressionLevel Optimal -Force
+
+    $setupOut = Join-Path $artifacts "setup-$edition"
+    if (Test-Path -LiteralPath $setupOut) { Remove-Item -LiteralPath $setupOut -Recurse -Force }
+
+    Write-Host "Publishing the setup ($edition)..."
+    & $Dotnet publish $setupProject -c $Configuration -r $Runtime --self-contained true `
+        -p:Edition=$edition -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+        -p:EnableCompressionInSingleFile=true -p:DebugType=none -p:DebugSymbols=false -o $setupOut
+    if ($LASTEXITCODE -ne 0) { throw "dotnet publish of the setup ($edition) failed with exit code $LASTEXITCODE." }
+
+    $setupBuilt = Join-Path $setupOut "AuroraTweakingUtility.exe"
+    if (-not (Test-Path -LiteralPath $setupBuilt)) { throw "Setup was not produced for $edition at: $setupBuilt" }
+    $setupName = "AuroraTweaks-$edition-Setup.exe"
+    $setupFinal = Join-Path $artifacts $setupName
+    Copy-Item -LiteralPath $setupBuilt -Destination $setupFinal -Force
+
+    $singleOut = Join-Path $artifacts "app-single-$edition"
+    if (Test-Path -LiteralPath $singleOut) { Remove-Item -LiteralPath $singleOut -Recurse -Force }
+    Write-Host "Publishing the standalone app executable ($edition)..."
+    & $Dotnet publish $appProject -c $Configuration -r $Runtime --self-contained true `
+        -p:Edition=$edition -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+        -p:EnableCompressionInSingleFile=true -p:DebugType=none -p:DebugSymbols=false -o $singleOut
+    if ($LASTEXITCODE -ne 0) { throw "dotnet publish of the standalone app ($edition) failed with exit code $LASTEXITCODE." }
+
+    $singleBuilt = Join-Path $singleOut "AuroraTweakingUtility.exe"
+    if (-not (Test-Path -LiteralPath $singleBuilt)) { throw "The standalone app executable was not produced for $edition." }
+    $appName = "AuroraTweaks-$edition-$appVersion-$Runtime.exe"
+    $appFinal = Join-Path $artifacts $appName
+    Copy-Item -LiteralPath $singleBuilt -Destination $appFinal -Force
+
+    $setupHash = (Get-FileHash -LiteralPath $setupFinal -Algorithm SHA256).Hash.ToLowerInvariant()
+    $appHash = (Get-FileHash -LiteralPath $appFinal -Algorithm SHA256).Hash.ToLowerInvariant()
+    $checksumLines.Add("$setupHash  $setupName")
+    $checksumLines.Add("$appHash  $appName")
+
+    $setupSizeMb = [math]::Round((Get-Item -LiteralPath $setupFinal).Length / 1MB, 1)
+    $appSizeMb = [math]::Round((Get-Item -LiteralPath $appFinal).Length / 1MB, 1)
+    Write-Host "Setup created: $setupFinal ($setupSizeMb MB)"
+    Write-Host "Standalone app created: $appFinal ($appSizeMb MB)"
 }
 
-$appExe = Join-Path $appPublish "AuroraTweakingUtility.exe"
-if (-not (Test-Path -LiteralPath $appExe)) {
-    throw "Publish output is incomplete. Missing: $appExe"
-}
-
-Get-ChildItem -LiteralPath $appPublish -Filter "*.pdb" -Recurse -ErrorAction SilentlyContinue |
-    Remove-Item -Force -ErrorAction SilentlyContinue
-
-$payloadDir = Split-Path -Parent $payload
-New-Item -ItemType Directory -Path $payloadDir -Force | Out-Null
-if (Test-Path -LiteralPath $payload) {
-    Remove-Item -LiteralPath $payload -Force
-}
-
-Write-Host "Packing the app payload..."
-Compress-Archive -Path (Join-Path $appPublish "*") -DestinationPath $payload -CompressionLevel Optimal -Force
-if (-not (Test-Path -LiteralPath $payload)) {
-    throw "Failed to create the payload at: $payload"
-}
-
-if (Test-Path -LiteralPath $setupOut) {
-    Remove-Item -LiteralPath $setupOut -Recurse -Force
-}
-
-Write-Host "Publishing Aurora Tweaking Utility Setup ($Configuration, $Runtime)..."
-& $Dotnet publish $setupProject -c $Configuration -r $Runtime --self-contained true `
-    -p:PublishSingleFile=true `
-    -p:IncludeNativeLibrariesForSelfExtract=true `
-    -p:EnableCompressionInSingleFile=true `
-    -p:DebugType=none -p:DebugSymbols=false -o $setupOut
-if ($LASTEXITCODE -ne 0) {
-    throw "dotnet publish of the setup failed with exit code $LASTEXITCODE."
-}
-
-if (-not (Test-Path -LiteralPath $setupExe)) {
-    throw "Setup was not produced at: $setupExe"
-}
-
-Copy-Item -LiteralPath $setupExe -Destination $finalExe -Force
-
-# Standalone single-file app executable, published separately from the setup payload.
-Write-Host "Publishing the standalone app executable ($Configuration, $Runtime)..."
-if (Test-Path -LiteralPath $appSingleOut) {
-    Remove-Item -LiteralPath $appSingleOut -Recurse -Force
-}
-& $Dotnet publish $appProject -c $Configuration -r $Runtime --self-contained true `
-    -p:PublishSingleFile=true `
-    -p:IncludeNativeLibrariesForSelfExtract=true `
-    -p:EnableCompressionInSingleFile=true `
-    -p:DebugType=none -p:DebugSymbols=false -o $appSingleOut
-if ($LASTEXITCODE -ne 0) {
-    throw "dotnet publish of the standalone app failed with exit code $LASTEXITCODE."
-}
-
-$singleExe = Join-Path $appSingleOut "AuroraTweakingUtility.exe"
-if (-not (Test-Path -LiteralPath $singleExe)) {
-    throw "The standalone app executable was not produced at: $singleExe"
-}
-
-if (Test-Path -LiteralPath $appAsset) {
-    Remove-Item -LiteralPath $appAsset -Force
-}
-Copy-Item -LiteralPath $singleExe -Destination $appAsset -Force
-
-$setupHash = (Get-FileHash -LiteralPath $finalExe -Algorithm SHA256).Hash.ToLowerInvariant()
-$appHash = (Get-FileHash -LiteralPath $appAsset -Algorithm SHA256).Hash.ToLowerInvariant()
-@(
-    "$setupHash  AuroraTweakingUtility-Setup.exe"
-    "$appHash  $appAssetName"
-) | Out-File -LiteralPath $checksumFile -Encoding ascii
-
-$setupSizeMb = [math]::Round((Get-Item -LiteralPath $finalExe).Length / 1MB, 1)
-$appSizeMb = [math]::Round((Get-Item -LiteralPath $appAsset).Length / 1MB, 1)
-Write-Host "Setup created: $finalExe ($setupSizeMb MB)"
-Write-Host "Setup SHA-256: $setupHash"
-Write-Host "Standalone app created: $appAsset ($appSizeMb MB)"
-Write-Host "Standalone app SHA-256: $appHash"
+$checksumLines | Out-File -LiteralPath $checksumFile -Encoding ascii
+Write-Host ""
+Write-Host "All three editions are built."
+Write-Host "Checksums written to: $checksumFile"

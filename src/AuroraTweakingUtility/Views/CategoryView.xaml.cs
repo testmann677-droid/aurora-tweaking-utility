@@ -21,8 +21,10 @@ public partial class CategoryView : UserControl
 
     private readonly TweakPage _page;
     private readonly List<RadioButton> _tabs = new();
+    private readonly List<RadioButton> _filters = new();
     private int _activeTab = -1;
     private int _transition;
+    private int _filter;
 
     public event Action<TweakCard>? CardActivated;
     public event Action<TweakCard>? ToggleRequested;
@@ -34,13 +36,25 @@ public partial class CategoryView : UserControl
         _page = page;
         InitializeComponent();
 
-        PageTitle.Text = page.Title;
+        PageTitle.Text = AuroraShared.Loc.T("nav." + page.Key, page.Title);
         PageSubtitle.Text = page.Subtitle;
 
         if (page.Key.Equals("debloat", StringComparison.OrdinalIgnoreCase))
         {
             OptimizeAppsButton.Visibility = Visibility.Visible;
             UninstallerButton.Visibility = Visibility.Visible;
+        }
+
+        BuildFilterRow();
+
+        if (!AppEdition.DebloatAllowed && page.Key.Equals("debloat", StringComparison.OrdinalIgnoreCase))
+        {
+            ContentRoot.Effect = new System.Windows.Media.Effects.BlurEffect { Radius = 10, KernelType = System.Windows.Media.Effects.KernelType.Gaussian };
+            ContentRoot.Opacity = 0.65;
+            ContentRoot.IsHitTestVisible = false;
+            LockOverlay.Visibility = Visibility.Visible;
+            LockTitle.Text = AuroraShared.Loc.T("lock.debloat", "Debloat is locked");
+            LockBody.Text = AuroraShared.Loc.T("lock.debloatBody", "Debloat comes with Basic and Premium.");
         }
 
         for (var i = 0; i < page.Tabs.Count; i++)
@@ -175,10 +189,92 @@ public partial class CategoryView : UserControl
             new DoubleAnimation(outY, -6, SwapOut) { EasingFunction = ease });
     }
 
+    private void BuildFilterRow()
+    {
+        var labels = new[]
+        {
+            AuroraShared.Loc.T("filter.all", "All tweaks"),
+            AuroraShared.Loc.T("filter.fps", "FPS boost"),
+            AuroraShared.Loc.T("filter.latency", "Latency"),
+            AuroraShared.Loc.T("filter.ping", "Ping"),
+        };
+        for (var i = 0; i < labels.Length; i++)
+        {
+            var index = i;
+            var button = new RadioButton
+            {
+                Content = labels[i],
+                Style = (Style)FindResource("TabButtonStyle"),
+                GroupName = _page.Key + "-boost",
+                Margin = new Thickness(0, 0, 2, 0),
+                FontSize = 12.5,
+                IsChecked = i == 0,
+                Focusable = true,
+            };
+            button.Foreground = new SolidColorBrush(i == 0 ? TabActive : TabIdle);
+            System.Windows.Automation.AutomationProperties.SetName(button, "Boost filter " + labels[i]);
+            button.Checked += (_, _) =>
+            {
+                _filter = index;
+                foreach (var other in _filters)
+                {
+                    other.Foreground = new SolidColorBrush(Equals(other, button) ? TabActive : TabIdle);
+                }
+                ApplyBoostFilter();
+                if (_activeTab >= 0 && _activeTab < _page.Tabs.Count)
+                {
+                    ApplyTab(_page.Tabs[_activeTab]);
+                    AnimateCardsIn();
+                }
+            };
+            _filters.Add(button);
+            FilterPanel.Children.Add(button);
+        }
+    }
+
+    private void ApplyBoostFilter()
+    {
+        foreach (var card in _page.Tabs.SelectMany(t => t.Cards))
+        {
+            card.BoostText = _filter switch
+            {
+                1 when card.FpsGain > 0 => AuroraShared.Loc.F("boost.fps", "Est. +{0}% FPS", card.FpsGain),
+                2 when card.LatencyGainMs > 0 => AuroraShared.Loc.F("boost.latency", "Est. −{0} ms latency", card.LatencyGainMs),
+                3 when card.PingGainMs > 0 => AuroraShared.Loc.F("boost.ping", "Est. −{0} ms ping", card.PingGainMs),
+                _ => string.Empty,
+            };
+        }
+    }
+
+    private IReadOnlyList<TweakCard> VisibleCards(TweakTab tab)
+    {
+        if (_filter == 0)
+        {
+            return tab.Cards;
+        }
+
+        return tab.Cards
+            .Where(c => _filter switch
+            {
+                1 => c.FpsGain > 0,
+                2 => c.LatencyGainMs > 0,
+                _ => c.PingGainMs > 0,
+            })
+            .OrderByDescending(c => _filter switch
+            {
+                1 => c.FpsGain,
+                2 => c.LatencyGainMs,
+                _ => c.PingGainMs,
+            })
+            .ThenBy(c => c.Title, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
     private void ApplyTab(TweakTab tab)
     {
-        CardsItems.ItemsSource = tab.Cards;
-        CountText.Text = tab.Cards.Count == 1 ? "1 tweak" : $"{tab.Cards.Count} tweaks";
+        var list = VisibleCards(tab);
+        CardsItems.ItemsSource = list;
+        CountText.Text = list.Count == 1 ? "1 tweak" : $"{list.Count} tweaks";
         Scroller.ScrollToTop();
         CardsRoot.IsHitTestVisible = true;
     }

@@ -141,7 +141,7 @@ public partial class TweakCardView : UserControl
 
     private void OnModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(TweakCard.IsOn) or nameof(TweakCard.IsBusy))
+        if (e.PropertyName is nameof(TweakCard.IsOn) or nameof(TweakCard.IsBusy) or nameof(TweakCard.IsLocked) or nameof(TweakCard.BoostText) or nameof(TweakCard.LockReason))
         {
             RefreshCard();
             AnimateSurface(true);
@@ -156,8 +156,27 @@ public partial class TweakCardView : UserControl
         }
 
         Toggle.IsChecked = card.IsOn;
-        Toggle.IsEnabled = !card.IsBusy;
+        Toggle.IsEnabled = !card.IsBusy && !card.IsLocked;
         AutomationProperties.SetName(Toggle, card.Title);
+
+        if (card.IsLocked)
+        {
+            Root.Effect = new System.Windows.Media.Effects.BlurEffect { Radius = 6, KernelType = System.Windows.Media.Effects.KernelType.Gaussian };
+            Root.Opacity = 0.6;
+            LockBadge.Visibility = Visibility.Visible;
+            LockText.Text = card.LockReason;
+            Cursor = Cursors.Arrow;
+        }
+        else
+        {
+            Root.Effect = null;
+            Root.Opacity = 1;
+            LockBadge.Visibility = Visibility.Collapsed;
+            Cursor = Cursors.Hand;
+        }
+
+        BoostLabel.Text = card.BoostText;
+        BoostLabel.Visibility = card.BoostVisibility;
 
         if (card.HasRisk)
         {
@@ -248,6 +267,11 @@ public partial class TweakCardView : UserControl
 
     private void OnMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
+        if (Model?.IsLocked == true)
+        {
+            return;
+        }
+
         if (e.ChangedButton == MouseButton.Left && !IsInsideToggle(e.OriginalSource as DependencyObject))
         {
             RaiseActivated();
@@ -256,7 +280,7 @@ public partial class TweakCardView : UserControl
 
     private void OnKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key is not (Key.Enter or Key.Space) || IsInsideToggle(e.OriginalSource as DependencyObject))
+        if (Model?.IsLocked == true || e.Key is not (Key.Enter or Key.Space) || IsInsideToggle(e.OriginalSource as DependencyObject))
         {
             return;
         }
@@ -295,7 +319,7 @@ public partial class TweakCardView : UserControl
         }
 
         Toggle.IsChecked = card.IsOn;
-        if (card.IsBusy)
+        if (card.IsBusy || card.IsLocked)
         {
             return;
         }

@@ -46,7 +46,7 @@ public partial class MainWindow : Window
             HideToast();
         };
 
-        foreach (var button in new[] { NavHome, NavQuick, NavGeneral, NavDebloat, NavCleaning, NavNetwork, NavAdvanced, NavPerformance })
+        foreach (var button in new[] { NavHome, NavQuick, NavGeneral, NavDebloat, NavCleaning, NavNetwork, NavAdvanced, NavPerformance, NavSettings })
         {
             _navButtons[(string)button.Tag] = button;
             button.Checked += OnNavChecked;
@@ -55,17 +55,23 @@ public partial class MainWindow : Window
         DetailOverlay.ApplyRequested += OnDetailApplyRequested;
         UninstallerOverlay.Dialogs = Dialog;
         _tweaks.StateChanged += OnTweakStateChanged;
+        AuroraShared.Loc.Changed += OnLanguageChanged;
+        ApplyLanguageTexts();
+        UpdateEditionBar();
 
         Loaded += OnLoaded;
         Closed += (_, _) =>
         {
             _monitor.Stop();
             _tweaks.StateChanged -= OnTweakStateChanged;
+            AuroraShared.Loc.Changed -= OnLanguageChanged;
         };
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
+        ApplyLanguageTexts();
+        UpdateEditionBar();
         NavHome.IsChecked = true;
         Dispatcher.BeginInvoke(new Action(() => UpdateNavHighlight(false)), DispatcherPriority.Loaded);
         _monitor.Start();
@@ -102,12 +108,112 @@ public partial class MainWindow : Window
     {
         _home?.RefreshStats();
         _quick?.RefreshFromCards();
+        UpdateEditionBar();
     }
 
     private void RefreshViews()
     {
         _home?.RefreshStats();
         _quick?.RefreshFromCards();
+        UpdateEditionBar();
+    }
+
+    // ------------------------------------------------------------------ edition bar + language
+
+    private void UpdateEditionBar()
+    {
+        if (EditionBar is null)
+        {
+            return;
+        }
+
+        if (!AppEdition.HasProgressBar)
+        {
+            EditionBar.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        EditionBar.Visibility = Visibility.Visible;
+        var applied = _tweaks.AppliedCount;
+        var limit = _tweaks.Limit;
+        ProgressText.Text = AppEdition.IsFree
+            ? AuroraShared.Loc.F("edition.freeProgress", "{0}/{1} free tweaks applied", applied, limit)
+            : AuroraShared.Loc.F("edition.progress", "{0}/{1} tweaks applied", applied, limit);
+        LimitNote.Visibility = AppEdition.IsFree ? Visibility.Visible : Visibility.Collapsed;
+        if (AppEdition.IsFree)
+        {
+            LimitNote.Text = AuroraShared.Loc.T("edition.freePermanent", "Your first 10 tweaks are yours for good. You cannot swap them for others.");
+        }
+        UpdateProgressFill();
+    }
+
+    private void UpdateProgressFill()
+    {
+        if (ProgressTrack is null || ProgressFill is null || ProgressTrack.ActualWidth <= 0)
+        {
+            return;
+        }
+
+        var fraction = Math.Clamp((double)_tweaks.AppliedCount / Math.Max(1, _tweaks.Limit), 0, 1);
+        ProgressFill.Width = ProgressTrack.ActualWidth * fraction;
+    }
+
+    private void OnProgressTrackSizeChanged(object sender, SizeChangedEventArgs e) => UpdateProgressFill();
+
+    private void ApplyLanguageTexts()
+    {
+        foreach (var pair in _navButtons)
+        {
+            if (FindFirstText(pair.Value) is { } text)
+            {
+                text.Text = AuroraShared.Loc.T("nav." + pair.Key, text.Text);
+            }
+        }
+
+        SectionOptimizations.Text = AuroraShared.Loc.T("section.optimizations", "Optimizations");
+        SectionMonitoring.Text = AuroraShared.Loc.T("section.monitoring", "Monitoring");
+        SectionApp.Text = AuroraShared.Loc.T("section.app", "App");
+    }
+
+    private static TextBlock? FindFirstText(DependencyObject root)
+    {
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is TextBlock block)
+            {
+                return block;
+            }
+            if (FindFirstText(child) is { } nested)
+            {
+                return nested;
+            }
+        }
+        return null;
+    }
+
+    private void OnLanguageChanged()
+    {
+        ApplyLanguageTexts();
+        var key = string.IsNullOrEmpty(_currentKey) ? "home" : _currentKey;
+        if (DetailOverlay.IsOpen)
+        {
+            DetailOverlay.Close();
+        }
+        if (_currentPage is not null)
+        {
+            PageHost.Children.Remove(_currentPage);
+        }
+        _currentPage = null;
+        _pages.Clear();
+        _quick = null;
+        _home = null;
+        _cleaning = null;
+        _currentKey = string.Empty;
+        Navigate(key);
+        UpdateNavHighlight(false);
+        UpdateEditionBar();
     }
 
     // ------------------------------------------------------------------ navigation
@@ -217,6 +323,10 @@ public partial class MainWindow : Window
         {
             page = new PerformanceView(_monitor);
         }
+        else if (key.Equals("settings", StringComparison.OrdinalIgnoreCase))
+        {
+            page = new SettingsView();
+        }
         else
         {
             var data = TweakCatalog.Pages.FirstOrDefault(p => p.Key.Equals(key, StringComparison.OrdinalIgnoreCase))
@@ -281,7 +391,7 @@ public partial class MainWindow : Window
 
     private async Task ToggleCardAsync(TweakCard card)
     {
-        if (card.IsBusy)
+        if (card.IsBusy || card.IsLocked)
         {
             return;
         }
@@ -317,7 +427,7 @@ public partial class MainWindow : Window
 
     private async void OnDetailApplyRequested(TweakCard card, int? presetIndex)
     {
-        if (card.IsBusy)
+        if (card.IsBusy || card.IsLocked)
         {
             return;
         }
@@ -536,6 +646,7 @@ public partial class MainWindow : Window
 
     private static string TierLabel(OptimizationPlan plan, OptimizeTier tier) => tier switch
     {
+
         OptimizeTier.Safe => plan.SafeName,
         OptimizeTier.Moderate => plan.ModerateName,
         _ => plan.MaximumName,

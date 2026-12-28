@@ -22,7 +22,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Build app and custom setup
+      - name: Build app and custom setups for three editions
         shell: pwsh
         run: ./build-installer.ps1
 
@@ -30,20 +30,27 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $setup = 'artifacts/AuroraTweakingUtility-Setup.exe'
-          if (-not (Test-Path -LiteralPath $setup)) { throw "Missing setup: $setup" }
-          $apps = @(Get-ChildItem -LiteralPath 'artifacts' -File -Filter 'AuroraTweakingUtility-*-win-x64.exe')
-          if ($apps.Count -ne 1) { throw "Expected one standalone app exe in artifacts, found $($apps.Count)." }
+          foreach ($edition in @('Free', 'Basic', 'Premium')) {
+            $setup = "artifacts/AuroraTweaks-$edition-Setup.exe"
+            $app = "artifacts/AuroraTweaks-$edition-1.1.0-win-x64.exe"
+            if (-not (Test-Path -LiteralPath $setup)) { throw "Missing setup: $setup" }
+            if (-not (Test-Path -LiteralPath $app)) { throw "Missing app: $app" }
+          }
+          $lines = @(Get-Content -LiteralPath 'SHA256SUMS.txt' | Where-Object { $_.Trim() -ne '' })
+          if ($lines.Count -ne 6) { throw "Expected 6 checksum lines, found $($lines.Count)." }
           Get-Content -LiteralPath 'SHA256SUMS.txt'
-          Get-Item -LiteralPath $setup | Select-Object FullName, Length
-          $apps | Select-Object FullName, Length
+          Get-ChildItem -LiteralPath 'artifacts' -File | Select-Object Name, Length
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AuroraTweakingUtility-Setup
+          name: AuroraTweaks-1.1.0
           path: |
-            artifacts/AuroraTweakingUtility-Setup.exe
-            artifacts/AuroraTweakingUtility-*-win-x64.exe
+            artifacts/AuroraTweaks-Free-Setup.exe
+            artifacts/AuroraTweaks-Basic-Setup.exe
+            artifacts/AuroraTweaks-Premium-Setup.exe
+            artifacts/AuroraTweaks-Free-1.1.0-win-x64.exe
+            artifacts/AuroraTweaks-Basic-1.1.0-win-x64.exe
+            artifacts/AuroraTweaks-Premium-1.1.0-win-x64.exe
             SHA256SUMS.txt
           if-no-files-found: error

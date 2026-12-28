@@ -36,19 +36,36 @@ public partial class QuickSetupView : UserControl
     {
         _tweaks = tweaks;
         InitializeComponent();
+        TitleText.Text = AuroraShared.Loc.T("nav.quick", "Quick Setup");
+        RescanLabel.Text = AuroraShared.Loc.T("common.rescan", "Rescan");
+        EstimateText.Text = AuroraShared.Loc.T("quick.estimates", "Prices and benchmark scores are estimates, as of December 2026.");
+        ValueText.Text = AuroraShared.Loc.F("quick.value", "PC value: {0}€", "—");
+
+        if (!AppEdition.QuickSetupAllowed)
+        {
+            ContentRoot.Effect = new System.Windows.Media.Effects.BlurEffect { Radius = 10, KernelType = System.Windows.Media.Effects.KernelType.Gaussian };
+            ContentRoot.Opacity = 0.65;
+            ContentRoot.IsHitTestVisible = false;
+            LockOverlay.Visibility = Visibility.Visible;
+            LockTitle.Text = AuroraShared.Loc.T("lock.quick", "Quick Setup is locked");
+            LockBody.Text = AuroraShared.Loc.T("lock.quickBody", "Quick Setup comes with Basic and Premium.");
+            ScanText.Text = string.Empty;
+            return;
+        }
+
         Render();
     }
 
     public async Task RescanAsync()
     {
-        if (_scanning)
+        if (_scanning || !AppEdition.QuickSetupAllowed)
         {
             return;
         }
 
         _scanning = true;
         RescanButton.IsEnabled = false;
-        ScanText.Text = "Scanning your PC…";
+        ScanText.Text = AuroraShared.Loc.T("quick.scanning", "Scanning your PC…");
         Render();
 
         try
@@ -278,7 +295,7 @@ public partial class QuickSetupView : UserControl
         {
             texts.Children.Add(new TextBlock
             {
-                Text = $"{TierName(bundle.Plan, tierValue)} set · {onCount} of {cards.Count} tweaks on",
+                Text = AuroraShared.Loc.F("quick.set", "{0} set · {1} of {2} tweaks on", TierName(bundle.Plan, tierValue), onCount, cards.Count),
                 FontSize = 12,
                 Foreground = (Brush)FindResource("TextBrush"),
                 Margin = new Thickness(0, 7, 0, 0),
@@ -303,15 +320,17 @@ public partial class QuickSetupView : UserControl
             Height = 34,
             Padding = new Thickness(12, 0, 12, 0),
             HorizontalAlignment = HorizontalAlignment.Stretch,
-            Content = MakeButtonContent("spark", "Optimize"),
+            Content = MakeButtonContent("spark", AuroraShared.Loc.T("common.optimize", "Optimize")),
         };
         AutomationProperties.SetName(optimize, $"Optimize {bundle.Title}");
         optimize.Click += (_, _) => OptimizeRequested?.Invoke(bundle.Plan, bundle.Component);
         buttons.Children.Add(optimize);
 
         var showLabel = expanded
-            ? "Hide tweaks"
-            : tier is null ? "Show tweaks" : $"Show tweaks ({cards.Count})";
+            ? AuroraShared.Loc.T("common.hideTweaks", "Hide tweaks")
+            : tier is null
+                ? AuroraShared.Loc.T("common.showTweaks", "Show tweaks")
+                : $"{AuroraShared.Loc.T("common.showTweaks", "Show tweaks")} ({cards.Count})";
         var toggle = new Button
         {
             Style = (Style)FindResource("LinkButton"),
@@ -388,7 +407,7 @@ public partial class QuickSetupView : UserControl
         {
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Right,
-            MinWidth = 108,
+            MinWidth = 164,
         };
 
         if (bundle.Component is { } component)
@@ -402,24 +421,24 @@ public partial class QuickSetupView : UserControl
                 row.Children.Add(new TextBlock
                 {
                     Text = $"{component.Score:0.0}",
-                    FontSize = 15,
+                    FontSize = 18,
                     Foreground = (Brush)FindResource("TextMutedBrush"),
                     TextDecorations = TextDecorations.Strikethrough,
                     VerticalAlignment = VerticalAlignment.Center,
-                    Margin = new Thickness(0, 8, 0, 0),
+                    Margin = new Thickness(0, 12, 0, 0),
                 });
                 row.Children.Add(new TextBlock
                 {
                     Text = "→",
-                    FontSize = 14,
+                    FontSize = 17,
                     Foreground = (Brush)FindResource("TextMutedBrush"),
                     VerticalAlignment = VerticalAlignment.Center,
-                    Margin = new Thickness(6, 8, 6, 0),
+                    Margin = new Thickness(7, 12, 7, 0),
                 });
                 row.Children.Add(new TextBlock
                 {
                     Text = $"{after:0.0}",
-                    FontSize = 30,
+                    FontSize = 42,
                     FontWeight = FontWeights.SemiBold,
                     FontFamily = (FontFamily)FindResource("DisplayFont"),
                     Foreground = (Brush)FindResource("TextBrush"),
@@ -428,27 +447,51 @@ public partial class QuickSetupView : UserControl
                 row.Children.Add(new TextBlock
                 {
                     Text = "/10",
-                    FontSize = 12,
+                    FontSize = 13,
                     Foreground = (Brush)FindResource("TextMutedBrush"),
                     VerticalAlignment = VerticalAlignment.Bottom,
-                    Margin = new Thickness(2, 0, 0, 6),
+                    Margin = new Thickness(3, 0, 0, 8),
                 });
                 panel.Children.Add(row);
                 panel.Children.Add(new TextBlock
                 {
-                    Text = $"+{after - component.Score:0.0} from tweaks",
+                    Text = AuroraShared.Loc.F("quick.fromTweaks", "+{0} from tweaks", $"{after - component.Score:0.0}"),
                     FontSize = 12,
                     Foreground = (Brush)FindResource("TextSecondaryBrush"),
                     HorizontalAlignment = HorizontalAlignment.Right,
-                    Margin = new Thickness(0, 2, 0, 0),
+                    Margin = new Thickness(0, 0, 0, 0),
                 });
+
+                var estimate = HardwareValueTable.Evaluate(component, after);
+                if (estimate.BehavesLike is not null)
+                {
+                    var behave = estimate.BehavesExact
+                        ? AuroraShared.Loc.F("quick.behaves", "behaves like {0}", estimate.BehavesLike)
+                        : AuroraShared.Loc.F("quick.behavesAbout", "behaves like about {0}", estimate.BehavesLike);
+                    if (estimate.SavedEuro > 0)
+                    {
+                        behave += " · " + AuroraShared.Loc.F("quick.saved", "+{0}€ saved", estimate.SavedEuro);
+                    }
+                    panel.Children.Add(new TextBlock
+                    {
+                        Text = behave,
+                        FontSize = 12.5,
+                        FontWeight = FontWeights.Medium,
+                        Foreground = (Brush)FindResource("TextBrush"),
+                        HorizontalAlignment = HorizontalAlignment.Right,
+                        TextAlignment = TextAlignment.Right,
+                        TextWrapping = TextWrapping.Wrap,
+                        MaxWidth = 176,
+                        Margin = new Thickness(0, 2, 0, 0),
+                    });
+                }
             }
             else
             {
                 row.Children.Add(new TextBlock
                 {
                     Text = $"{component.Score:0.0}",
-                    FontSize = 30,
+                    FontSize = 42,
                     FontWeight = FontWeights.SemiBold,
                     FontFamily = (FontFamily)FindResource("DisplayFont"),
                     Foreground = (Brush)FindResource("TextBrush"),
@@ -457,10 +500,10 @@ public partial class QuickSetupView : UserControl
                 row.Children.Add(new TextBlock
                 {
                     Text = "/10",
-                    FontSize = 12,
+                    FontSize = 13,
                     Foreground = (Brush)FindResource("TextMutedBrush"),
                     VerticalAlignment = VerticalAlignment.Bottom,
-                    Margin = new Thickness(2, 0, 0, 6),
+                    Margin = new Thickness(3, 0, 0, 8),
                 });
                 panel.Children.Add(row);
                 panel.Children.Add(new TextBlock
@@ -489,7 +532,9 @@ public partial class QuickSetupView : UserControl
             });
             panel.Children.Add(new TextBlock
             {
-                Text = tier is null ? "tweaks on" : $"of {totalCount} on",
+                Text = tier is null
+                    ? AuroraShared.Loc.T("quick.tweaksOn", "{0} tweaks on").Replace("{0}", onCount.ToString())
+                    : AuroraShared.Loc.F("quick.ofOn", "of {0} on", totalCount),
                 FontSize = 12,
                 Foreground = (Brush)FindResource("TextSecondaryBrush"),
                 HorizontalAlignment = HorizontalAlignment.Right,
@@ -545,18 +590,19 @@ public partial class QuickSetupView : UserControl
 
         if (_scanning)
         {
-            ScanText.Text = "Scanning your PC…";
+            ScanText.Text = AuroraShared.Loc.T("quick.scanning", "Scanning your PC…");
             return;
         }
 
         if (_report is null)
         {
-            ScanText.Text = "Scan failed. Try Rescan.";
+            ScanText.Text = AuroraShared.Loc.T("quick.scanFailed", "Scan failed. Try Rescan.");
             return;
         }
 
         double before = 0, after = 0;
         var count = 0;
+        var saved = 0;
         foreach (var component in _report.Components)
         {
             var plan = OptimizationBundles.Find(component.Id);
@@ -564,10 +610,18 @@ public partial class QuickSetupView : UserControl
             {
                 continue;
             }
+            var afterScore = ComputeAfterScore(component, plan);
             before += component.Score;
-            after += ComputeAfterScore(component, plan);
+            after += afterScore;
+            saved += HardwareValueTable.Evaluate(component, afterScore).SavedEuro;
             count++;
         }
+
+        var pcValue = HardwareValueTable.PcValue(_report.Components);
+        ValueText.Text = saved > 0
+            ? AuroraShared.Loc.F("quick.value", "PC value: {0}€", pcValue) + "  ·  " +
+              AuroraShared.Loc.F("quick.newValue", "New PC value: {0}€ · saved {1}€", pcValue + saved, saved)
+            : AuroraShared.Loc.F("quick.value", "PC value: {0}€", pcValue);
 
         if (count == 0)
         {
@@ -580,45 +634,45 @@ public partial class QuickSetupView : UserControl
         var beforeRounded = Math.Round(before, 1);
         var afterRounded = Math.Round(after, 1);
         ScanText.Text = afterRounded > beforeRounded + 0.049
-            ? $"PC score {beforeRounded:0.0} → {afterRounded:0.0} / 10"
-            : $"PC score {beforeRounded:0.0} / 10";
+            ? AuroraShared.Loc.F("quick.score", "PC score {0} → {1} / 10", $"{beforeRounded:0.0}", $"{afterRounded:0.0}")
+            : AuroraShared.Loc.F("quick.scoreOnly", "PC score {0} / 10", $"{beforeRounded:0.0}");
     }
 
     // ------------------------------------------------------------------ scoring
 
+    /// <summary>
+    /// Real measured score plus the tested gain of the applied tier: Safe 5%, Moderate 10%, Maximum 16%, capped at 10.
+    /// No tier applied means no gain, so the score stays tied to the real measurement.
+    /// </summary>
     private double ComputeAfterScore(DetectedComponent component, OptimizationPlan plan)
     {
-        var safeKeys = OptimizationBundles.KeysFor(plan, OptimizeTier.Safe, component.Vendor);
-        var moderateKeys = OptimizationBundles.KeysFor(plan, OptimizeTier.Moderate, component.Vendor)
-            .Except(safeKeys, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-        var maximumKeys = OptimizationBundles.KeysFor(plan, OptimizeTier.Maximum, component.Vendor)
-            .Except(safeKeys.Concat(moderateKeys), StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        int Active(IEnumerable<string> keys) => keys.Count(key => _tweaks.FindCard(key)?.IsOn == true);
-
-        var gain = Math.Min(0.20, Active(safeKeys) * 0.05)
-                   + Math.Min(0.30, Active(moderateKeys) * 0.035)
-                   + Math.Min(0.30, Active(maximumKeys) * 0.075);
-        if (gain <= 0)
+        if (!_tiers.TryGetValue(plan.Id, out var tier))
         {
             return component.Score;
         }
 
-        var after = Math.Min(9.9, Math.Round(component.Score + gain, 1));
-        if (after <= component.Score && component.Score < 9.9)
+        var percent = tier switch
         {
-            after = Math.Min(9.9, Math.Round(component.Score + 0.1, 1));
+            OptimizeTier.Safe => 0.05,
+            OptimizeTier.Moderate => 0.10,
+            _ => 0.16,
+        };
+
+        var keys = OptimizationBundles.KeysFor(plan, tier, component.Vendor);
+        var anyOn = keys.Any(key => _tweaks.FindCard(key)?.IsOn == true);
+        if (!anyOn)
+        {
+            return component.Score;
         }
-        return after;
+
+        return Math.Min(10.0, Math.Round(component.Score * (1 + percent), 1));
     }
 
     private static string TierName(OptimizationPlan plan, OptimizeTier tier) => tier switch
     {
-        OptimizeTier.Safe => plan.SafeName,
-        OptimizeTier.Moderate => plan.ModerateName,
-        _ => plan.MaximumName,
+        OptimizeTier.Safe => AuroraShared.Loc.T("quick.safe", plan.SafeName),
+        OptimizeTier.Moderate => AuroraShared.Loc.T("quick.moderate", plan.ModerateName),
+        _ => AuroraShared.Loc.T("quick.maximum", plan.MaximumName),
     };
 
     // ------------------------------------------------------------------ plans for Misc and QoL

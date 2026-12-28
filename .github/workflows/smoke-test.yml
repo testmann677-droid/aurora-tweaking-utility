@@ -21,7 +21,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Build app and custom setup
+      - name: Build app and custom setups for three editions
         shell: pwsh
         run: ./build-installer.ps1
 
@@ -39,10 +39,12 @@ jobs:
           if ($shots.Count -lt 12) { throw "Expected the smoke test screenshots, found $($shots.Count)." }
           Compress-Archive -Path 'docs/screenshots/*.png' -DestinationPath $zip -CompressionLevel Optimal
 
-          $appExe = @(Get-ChildItem -LiteralPath 'artifacts' -File -Filter 'AuroraTweakingUtility-*-win-x64.exe')
-          if ($appExe.Count -ne 1) { throw "Expected one standalone app exe in artifacts, found $($appExe.Count)." }
-
-          $names = @('AuroraTweakingUtility-Setup.exe') + @($appExe[0].Name) + @('AuroraTweaks-shots.zip')
+          $names = New-Object System.Collections.Generic.List[string]
+          foreach ($edition in @('Free', 'Basic', 'Premium')) {
+            $names.Add("AuroraTweaks-$edition-Setup.exe")
+            $names.Add("AuroraTweaks-$edition-1.1.0-win-x64.exe")
+          }
+          $names.Add('AuroraTweaks-shots.zip')
           $lines = foreach ($name in $names) {
             $path = Join-Path 'artifacts' $name
             if (-not (Test-Path -LiteralPath $path)) { throw "Missing release asset source: $path" }
@@ -70,7 +72,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/screenshots
+          git add -A docs/screenshots
           if (git diff --cached --quiet) {
             Write-Host "No screenshot changes."
             exit 0
@@ -78,47 +80,55 @@ jobs:
           git commit -m "Update preview screenshots from the Windows smoke test"
           git push
 
-      - name: Publish release with setup, app exe, screenshots and checksums
+      - name: Publish release with three editions, screenshots and checksums
         if: success() && github.ref == 'refs/heads/main'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = 'v1.0.0'
-          $title = 'Aurora Tweaking Utility 1.0.0'
+          $tag = 'v1.1.0'
+          $title = 'Aurora Tweaks 1.1.0'
           $notes = @'
-          Aurora Tweaking Utility 1.0.0 for Windows 10 (1809 or newer) and Windows 11, x64.
+          Aurora Tweaks 1.1.0 for Windows 10 (1809 or newer) and Windows 11, x64. Three editions, same code base and design.
 
-          This build is connected to the real Aurora tweak engine. General, Debloat, Network and Advanced hold the real tweaks with undo records, risk confirmations and the Aurora Performance Plan. Quick Setup reads your hardware, scores each part out of 10 and applies Safe, Moderate or Maximum tweaks for it. A new Cleaning tab adds a TreeSize-style disk space tree and the Revo-style app uninstaller.
+          **Editions**
 
-          **Highlights**
+          - **Aurora Tweaks Free**: choose any 10 tweaks. Debloat and Quick Setup are locked. Your first 10 tweaks are yours for good; you cannot swap them for others. A progress bar at the top shows how many of the 10 are applied.
+          - **Aurora Tweaks Basic**: apply up to 50 tweaks, with Debloat and Quick Setup unlocked. A progress bar shows how many of the 50 are applied.
+          - **Aurora Tweaks Premium**: the whole app with no limits.
+          - Running the Basic or Premium setup over Free shows "Congratulations on acquiring Aurora Tweaks Basic" (or Premium), then updates in place. Applied tweaks stay.
+          - Tweaks that are locked in your edition stay visible, blurred and not clickable, with a small lock badge.
 
-          - Home: a Create restore point button that switches System Protection on when needed, lifts the once-a-day throttle for the call, creates a real System Restore point and checks that Windows lists it.
-          - More tweaks: 29 new real tweaks across performance, privacy, network and quality of life (crash dumps, NTFS last access, 8.3 names, long paths, Edge reports, typing personalization, Remote Desktop, SMB guest sign-in, DNS cache, QoS bandwidth, taskbar layout, search highlights and more).
-          - Quick Setup applies bigger sets: CPU Safe now adds 12 tweaks, Graphics Safe 6, Memory Safe 7, Storage Safe 3 and Moderate 10, and Misc Safe adds background and privacy tweaks. Each applied tweak stays listed with a switch.
-          - Cleaning tab: open the Revo-style uninstaller, and scan any drive or folder like TreeSize. Every folder shows its real size with the largest first; files of 40 MB or more are listed. Windows system folders and files (C:\Windows, Program Files\WindowsApps, ProgramData\Microsoft, pagefile.sys and more) are red, marked Do not remove, and have no Delete button. Other items can be opened in Explorer or moved to the Recycle Bin after a confirmation.
-          - App uninstaller: runs the app's own uninstaller, then finds leftover registry keys (including App Paths and stale uninstall entries), leftover folders and Start menu shortcuts for you to remove.
-          - Real tweaks: each card shows a 3-bar impact rating. Risky tweaks show a red lock, list what they break on hover, and ask for confirmation before they apply.
-          - Quick Setup: honest 0-10 scores for CPU, graphics card, memory, storage and network. Pick Optimize, then Safe, Moderate or Maximum. Maximum warns clearly about breakage and extra heat. The score improves after you apply, and every applied tweak stays listed with a switch so you can turn it off again. Misc and quality-of-life bundles are included.
-          - Debloat: remove preinstalled apps, background services and scheduled tasks, use Optimize apps (Light / Standard / Aggressive), or uninstall any installed program and clean the leftovers.
-          - Aurora Performance Plan replaces the old power plan name. High performance and Balanced presets are also available.
-          - Design: rounded corners on the app and the setup window, smooth hover fades on the shared ease-out curve, one flat dark surface, larger text and no helper lines under buttons.
-          - The app asks for administrator rights because it changes Windows settings.
+          **Quick Setup values**
+
+          - Bigger before and after scores. The real 0-10 measurement stays, and each optimize tier adds its tested gain: Safe 5%, Moderate 10%, Maximum 16%, capped at 10.
+          - "Behaves like" line next to the score, for example "behaves like GeForce RTX 4060 Ti" or "behaves like about ...". It uses an offline table of stock CPU and GPU benchmark scores (Cinebench and 3DMark scale). A part within 0.3 points is shown directly; otherwise the nearest part is shown with "about".
+          - PC value block at the top: "PC value: ..." before tweaks and "New PC value: ..., saved ..." after tweaks. It uses an offline used-market price table for CPU, GPU, RAM and storage. Prices and benchmark scores are estimates, as of December 2026.
+
+          **Boost filter and plain words**
+
+          - Every edition has a boost filter on tweak pages: All tweaks, FPS boost, Latency or Ping. Each matching tweak shows its estimated gain, for example "Est. +3% FPS" or "Est. −4 ms latency".
+          - Technical details are hidden in all editions: no registry paths, no manual regedit steps and no explanation of what exactly is changed. Cards use plain words; hover still tells you what a tweak breaks.
+
+          **Languages and Settings**
+
+          - German, French, Italian, Spanish, English and Russian. The setup asks for the language first.
+          - A new Settings tab holds the language and changes it at any time.
 
           **Downloads**
 
-          - `AuroraTweakingUtility-Setup.exe` — the installer (recommended). Run it again at any time to update the installed app in place.
-          - `AuroraTweakingUtility-1.0.0-win-x64.exe` — standalone single-file app. No install needed; it opens the same interface.
-          - `AuroraTweaks-shots.zip` — screenshots captured by the Windows smoke test for this build.
-          - `SHA256SUMS.txt` — SHA-256 checksums for the setup, the standalone app and the screenshots zip.
+          - `AuroraTweaks-Free-Setup.exe`, `AuroraTweaks-Basic-Setup.exe`, `AuroraTweaks-Premium-Setup.exe` — the installers. Run the setup again at any time to update or upgrade in place.
+          - `AuroraTweaks-Free-1.1.0-win-x64.exe`, `AuroraTweaks-Basic-1.1.0-win-x64.exe`, `AuroraTweaks-Premium-1.1.0-win-x64.exe` — standalone single-file apps. No install needed.
+          - `AuroraTweaks-shots.zip` — screenshots captured by the Windows smoke test for this build (Free and Premium).
+          - `SHA256SUMS.txt` — SHA-256 checksums for all six exes and the screenshots zip.
 
-          The setup and the app are not code-signed, so Windows SmartScreen may show a warning. Choose **More info** > **Run anyway** only if you trust the file and it matches `SHA256SUMS.txt`.
+          The setup and the apps are not code-signed, so Windows SmartScreen may show a warning. Choose **More info** > **Run anyway** only if you trust the file and it matches `SHA256SUMS.txt`.
 
           Uninstall the installed app from Windows Settings > Apps, or by running `AuroraTweakingUtility.exe --uninstall`.
           '@
 
-          # Upload one file at a time. Parallel uploads of the large setup can time out.
+          # Upload one file at a time. Parallel uploads of the large setups can time out.
           gh release view $tag --json tagName *> $null
           if ($LASTEXITCODE -ne 0) {
             gh release create $tag --target $env:GITHUB_SHA --title $title --notes $notes --latest
@@ -129,14 +139,13 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'Could not update the release.' }
           }
 
-          $appExe = @(Get-ChildItem -LiteralPath 'artifacts' -File -Filter 'AuroraTweakingUtility-*-win-x64.exe')
-          if ($appExe.Count -ne 1) { throw "Expected one standalone app exe in artifacts, found $($appExe.Count)." }
-          $files = @(
-            @{ Name = 'AuroraTweakingUtility-Setup.exe'; Path = 'artifacts/AuroraTweakingUtility-Setup.exe' },
-            @{ Name = $appExe[0].Name; Path = "artifacts/$($appExe[0].Name)" },
-            @{ Name = 'AuroraTweaks-shots.zip'; Path = 'artifacts/AuroraTweaks-shots.zip' },
-            @{ Name = 'SHA256SUMS.txt'; Path = 'SHA256SUMS.txt' }
-          )
+          $files = New-Object System.Collections.Generic.List[hashtable]
+          foreach ($edition in @('Free', 'Basic', 'Premium')) {
+            $files.Add(@{ Name = "AuroraTweaks-$edition-Setup.exe"; Path = "artifacts/AuroraTweaks-$edition-Setup.exe" })
+            $files.Add(@{ Name = "AuroraTweaks-$edition-1.1.0-win-x64.exe"; Path = "artifacts/AuroraTweaks-$edition-1.1.0-win-x64.exe" })
+          }
+          $files.Add(@{ Name = 'AuroraTweaks-shots.zip'; Path = 'artifacts/AuroraTweaks-shots.zip' })
+          $files.Add(@{ Name = 'SHA256SUMS.txt'; Path = 'SHA256SUMS.txt' })
 
           foreach ($file in $files) {
             if (-not (Test-Path -LiteralPath $file.Path)) { throw "Missing release file: $($file.Path)" }
@@ -157,4 +166,4 @@ jobs:
             if ($asset.size -ne $size) { throw "Release asset size mismatch for $($file.Name)." }
             Write-Host "Release asset: $($asset.name) ($($asset.size) bytes)"
           }
-          Write-Host 'Release published with all four assets.'
+          Write-Host 'Release published with all eight assets.'

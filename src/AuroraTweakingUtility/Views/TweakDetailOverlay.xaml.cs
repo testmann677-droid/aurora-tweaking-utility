@@ -35,7 +35,6 @@ public partial class TweakDetailOverlay : UserControl
         TitleText.Text = card.Title;
         MetaText.Text = card.MetaText;
         SummaryText.Text = card.Summary;
-        DoesText.Text = card.Details;
 
         ConditionSection.Visibility = string.IsNullOrWhiteSpace(card.ConditionNote) ? Visibility.Collapsed : Visibility.Visible;
         ConditionText.Text = card.ConditionNote ?? string.Empty;

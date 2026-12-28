@@ -117,10 +117,7 @@
                         </Border>
 
                         <StackPanel Margin="0,20,0,4">
-                            <TextBlock Text="What it does" Style="{StaticResource SectionLabel}" />
-                            <TextBlock x:Name="DoesText" Style="{StaticResource BodyText}" />
-
-                            <StackPanel x:Name="ConditionSection" Margin="0,16,0,0" Visibility="Collapsed">
+                            <StackPanel x:Name="ConditionSection" Margin="0,0,0,0" Visibility="Collapsed">
                                 <TextBlock Text="Works only when" Style="{StaticResource SectionLabel}" />
                                 <TextBlock x:Name="ConditionText" Style="{StaticResource BodyText}" />
                             </StackPanel>

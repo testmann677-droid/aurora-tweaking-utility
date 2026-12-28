@@ -18,7 +18,8 @@ public static class InstallService
 {
     public const string AppName = "Aurora Tweaking Utility";
     public const string AppExeName = "AuroraTweakingUtility.exe";
-    public const string Version = "1.0.0";
+    public const string Version = "1.1.0";
+    public const string EditionFileName = "edition.txt";
 
     private const string UninstallKeyPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AuroraTweakingUtility";
     private const string PayloadResourceName = "payload.zip";
@@ -42,6 +43,20 @@ public static class InstallService
         }
 
         return new InstallInfo(false, null, defaultDir);
+    }
+
+    /// <summary>Reads which edition was installed before this setup runs. Null when unknown (older 1.0.0 installs).</summary>
+    public static string? DetectInstalledEdition(string installDir)
+    {
+        try
+        {
+            var path = Path.Combine(installDir, EditionFileName);
+            return File.Exists(path) ? File.ReadAllText(path).Trim() : null;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     public static Task InstallAsync(string installDir, IProgress<InstallStatus> progress, CancellationToken cancellationToken = default) =>
@@ -94,6 +109,7 @@ public static class InstallService
 
             cancellationToken.ThrowIfCancellationRequested();
             ExtractPayload(zipPath, installDir, progress, cancellationToken);
+            File.WriteAllText(Path.Combine(installDir, EditionFileName), SetupEdition.NameCurrent);
 
             progress.Report(new InstallStatus(94, "Creating shortcuts..."));
             CreateShortcuts(installDir);

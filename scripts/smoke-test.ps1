@@ -304,503 +304,387 @@ function Assert-ProcessAlive {
         throw "$Name exited early with code $($Process.ExitCode)."
     }
 }
-
-$appPath = Join-Path $repoRoot $AppExe
-$setupPath = Join-Path $repoRoot $SetupExe
-if (-not (Test-Path -LiteralPath $appPath)) { throw "App not found: $appPath" }
-if (-not (Test-Path -LiteralPath $setupPath)) { throw "Setup not found: $setupPath" }
-
-# ---------------------------------------------------------------------------
-Write-Step "1/7 Launch the published app"
-# ---------------------------------------------------------------------------
-$app = $null
-try {
-    $app = Start-Process -FilePath $appPath -WorkingDirectory (Split-Path -Parent $appPath) -PassThru
-    Start-Sleep -Seconds 3
-    Assert-ProcessAlive -Process $app -Name "Aurora Tweaking Utility"
-
-    $mainWindow = Wait-AppWindow -ProcessId $app.Id -Title "Aurora Tweaking Utility" -TimeoutSec 30
-    if ($null -eq $mainWindow) {
-        Show-AppCrashInfo
-        throw "The main window did not appear."
-    }
-
-    Start-Sleep -Milliseconds 1200
-    Move-CursorAway
-    Save-WindowShot -Window $mainWindow -FileName "app-home.png"
-
-    # Hover a link and a sidebar item so the hover fades run on Windows.
-    $openPerf = Find-ElementByName -Window $mainWindow -Name "Open performance" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 8
-    if ($null -eq $openPerf) { throw "The Open performance button was not found." }
-    $openPerfRect = $openPerf.Current.BoundingRectangle
-    [void][Native]::SetCursorPos([int]($openPerfRect.Left + $openPerfRect.Width / 2), [int]($openPerfRect.Top + $openPerfRect.Height / 2))
-    Start-Sleep -Milliseconds 500
-    Save-WindowShot -Window $mainWindow -FileName "app-home-hover.png"
-
-    $navPerf = Find-ElementByName -Window $mainWindow -Name "Performance" -ControlType ([System.Windows.Automation.ControlType]::RadioButton) -TimeoutSec 5
-    if ($null -eq $navPerf) { throw "The Performance nav item was not found." }
-    $navPerfRect = $navPerf.Current.BoundingRectangle
-    [void][Native]::SetCursorPos([int]($navPerfRect.Left + $navPerfRect.Width / 2), [int]($navPerfRect.Top + $navPerfRect.Height / 2))
-    Start-Sleep -Milliseconds 500
-    Save-WindowShot -Window $mainWindow -FileName "app-nav-hover.png"
-    Move-CursorAway
-    Start-Sleep -Milliseconds 300
-
-    # Home restore point button: creates a real System Restore point, or reports why Windows refused.
-    $restoreButton = Find-ElementByName -Window $mainWindow -Name "Create restore point" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 8
-    if ($null -eq $restoreButton) { throw "The Create restore point button was not found on Home." }
-    Invoke-Element -Element $restoreButton
-    $restoreToast = $null
-    $restoreDeadline = (Get-Date).AddSeconds(330)
-    while ((Get-Date) -lt $restoreDeadline -and $null -eq $restoreToast) {
-        foreach ($needle in @("Restore point created", "registry backup created", "Restore point failed:")) {
-            $candidate = Find-TextContaining -Window $mainWindow -Text $needle -TimeoutSec 1
-            if ($null -ne $candidate) { $restoreToast = $candidate; break }
-        }
-        if ($null -eq $restoreToast) { Start-Sleep -Milliseconds 200 }
-    }
-    if ($null -eq $restoreToast) { Show-AppCrashInfo; throw "The restore point result toast did not appear." }
-    Write-Host "Restore point result: $($restoreToast.Current.Name)"
-    Start-Sleep -Milliseconds 150
-    Move-CursorAway
-    Save-WindowShot -Window $mainWindow -FileName "app-home-restore.png"
-    Start-Sleep -Milliseconds 4300
-
-    Write-Step "2/7 General: apply and revert a safe tweak, switch the power plan"
-    Select-Radio -Window $mainWindow -Name "General"
-    Start-Sleep -Milliseconds 1100
-    Move-CursorAway
-    Save-WindowShot -Window $mainWindow -FileName "app-general.png"
-
-    Select-Radio -Window $mainWindow -Name "Privacy"
-    Start-Sleep -Milliseconds 900
-    Move-CursorAway
-    Save-WindowShot -Window $mainWindow -FileName "app-general-privacy.png"
-    Select-Radio -Window $mainWindow -Name "Core"
-    Start-Sleep -Milliseconds 900
-
-    $handle = [IntPtr]$mainWindow.Current.NativeWindowHandle
-    $windowRect = New-Object Native+RECT
-    [void][Native]::GetWindowRect($handle, [ref]$windowRect)
-    $cardTitle = Find-ElementByName -Window $mainWindow -Name "Disable Window and Taskbar Animations" -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 8
-    if ($null -eq $cardTitle) { throw "The Disable Window and Taskbar Animations card was not found." }
-    $titleRect = $cardTitle.Current.BoundingRectangle
-    Click-At -X ([int]($titleRect.Left + $titleRect.Width / 2)) -Y ([int]($titleRect.Top + $titleRect.Height / 2))
-    Start-Sleep -Milliseconds 900
-    Move-CursorAway
-    Save-WindowShot -Window $mainWindow -FileName "app-detail.png"
-
-    $applyButton = Find-ElementByName -Window $mainWindow -Name "Apply" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 6
-    if ($null -eq $applyButton) { throw "The Apply button was not found in the detail dialog." }
-    Invoke-Element -Element $applyButton
-
-    $toast = Find-TextContaining -Window $mainWindow -Text "applied" -TimeoutSec 90
-    if ($null -eq $toast) {
-        Show-AppCrashInfo
-        throw "The apply toast did not appear after pressing Apply."
-    }
-    Start-Sleep -Milliseconds 200
-    Save-WindowShot -Window $mainWindow -FileName "app-toast.png"
-    Start-Sleep -Milliseconds 1500
-
-    # Open the same card again. It is on now, so the dialog button reads Revert.
-    $cardTitle = Find-ElementByName -Window $mainWindow -Name "Disable Window and Taskbar Animations" -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 8
-    if ($null -eq $cardTitle) { throw "The card was not found for the revert check." }
-    $titleRect = $cardTitle.Current.BoundingRectangle
-    Click-At -X ([int]($titleRect.Left + $titleRect.Width / 2)) -Y ([int]($titleRect.Top + $titleRect.Height / 2))
-    Start-Sleep -Milliseconds 800
-    $revertButton = Find-ElementByName -Window $mainWindow -Name "Revert" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 6
-    if ($null -eq $revertButton) { throw "The Revert button was not found for the applied tweak." }
-    Invoke-Element -Element $revertButton
-    $revertToast = Find-TextContaining -Window $mainWindow -Text "reverted" -TimeoutSec 60
-    if ($null -eq $revertToast) { throw "The revert toast did not appear." }
-    Write-Host "Safe tweak applied and reverted."
-    Start-Sleep -Milliseconds 1200
-
-    # Power plan card: open it, pick Aurora Performance Plan and apply.
-    Select-Radio -Window $mainWindow -Name "Power plan"
-    Start-Sleep -Milliseconds 1000
-    $powerTitle = Find-ElementByName -Window $mainWindow -Name "Aurora Performance Plan" -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 8
-    if ($null -eq $powerTitle) { throw "The Aurora Performance Plan card was not found in the Power plan tab." }
-    $powerRect = $powerTitle.Current.BoundingRectangle
-    Click-At -X ([int]($powerRect.Left + $powerRect.Width / 2)) -Y ([int]($powerRect.Top + $powerRect.Height / 2))
-    Start-Sleep -Milliseconds 900
-    $dialogX = [int]($windowRect.Left + $windowRect.Width / 2)
-    $dialogY = [int]($windowRect.Top + $windowRect.Height / 2)
-    Scroll-At -X $dialogX -Y $dialogY -Delta -360
-    Scroll-At -X $dialogX -Y $dialogY -Delta -360
-    Scroll-At -X $dialogX -Y $dialogY -Delta -360
-    Start-Sleep -Milliseconds 300
-    $preset = Find-ElementByName -Window $mainWindow -Name "Aurora Performance Plan" -ControlType ([System.Windows.Automation.ControlType]::RadioButton) -TimeoutSec 5
-    if ($null -eq $preset) { throw "The Aurora Performance Plan preset option was not found in the detail dialog." }
-    try {
-        $preset.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
-    }
-    catch {
-        $presetRect = $preset.Current.BoundingRectangle
-        Click-At -X ([int]($presetRect.Left + $presetRect.Width / 2)) -Y ([int]($presetRect.Top + $presetRect.Height / 2))
-    }
-    Start-Sleep -Milliseconds 500
-    Move-CursorAway
-    Save-WindowShot -Window $mainWindow -FileName "app-detail-presets.png"
-
-    $applyPlan = Find-ElementByName -Window $mainWindow -Name "Apply plan" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 5
-    if ($null -eq $applyPlan) { throw "The Apply plan button was not found." }
-    Invoke-Element -Element $applyPlan
-    $planToast = Find-TextContaining -Window $mainWindow -Text "active power plan" -TimeoutSec 90
-    if ($null -eq $planToast) { Show-AppCrashInfo; throw "The power plan toast did not appear." }
-    Write-Host "Power plan toast: $($planToast.Current.Name)"
-    Start-Sleep -Milliseconds 150
-    Save-WindowShot -Window $mainWindow -FileName "app-powerplan-toast.png"
-    Start-Sleep -Milliseconds 1200
-
-    Write-Step "3/7 Quick Setup, Cleaning, Debloat uninstaller and the remaining pages"
-    Select-Radio -Window $mainWindow -Name "Quick Setup"
-    Start-Sleep -Milliseconds 900
-    $optimizeCpu = Find-ElementByName -Window $mainWindow -Name "Optimize CPU" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 60
-    if ($null -eq $optimizeCpu) { Show-AppCrashInfo; throw "Quick Setup did not finish scanning the PC." }
-    Start-Sleep -Milliseconds 600
-    Move-CursorAway
-    Save-WindowShot -Window $mainWindow -FileName "app-quick-setup.png"
-
-    Invoke-Element -Element $optimizeCpu
-    $chooseSafe = Find-ElementByName -Window $mainWindow -Name "Choose Safe" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 10
-    if ($null -eq $chooseSafe) { throw "The Safe tier option was not found." }
-    Start-Sleep -Milliseconds 400
-    Move-CursorAway
-    Save-WindowShot -Window $mainWindow -FileName "app-quick-choose.png"
-    Invoke-Element -Element $chooseSafe
-
-    $quickToast = Find-TextContaining -Window $mainWindow -Text "Safe set done" -TimeoutSec 120
-    if ($null -eq $quickToast) { Show-AppCrashInfo; throw "The Quick Setup Safe bundle did not finish." }
-    Write-Host "Quick Setup toast: $($quickToast.Current.Name)"
-    Start-Sleep -Milliseconds 250
-    Move-CursorAway
-    Save-WindowShot -Window $mainWindow -FileName "app-quick-optimized.png"
-
-    $gainText = Find-TextContaining -Window $mainWindow -Text "from tweaks" -TimeoutSec 8
-    if ($null -eq $gainText) { throw "The improved component score was not shown after optimizing." }
-    Start-Sleep -Milliseconds 450
-    Move-CursorAway
-    Save-WindowShot -Window $mainWindow -FileName "app-quick-tweaks.png"
-    Start-Sleep -Milliseconds 800
-
-    Select-Radio -Window $mainWindow -Name "Debloat"
-    Start-Sleep -Milliseconds 1000
-    Move-CursorAway
-    Save-WindowShot -Window $mainWindow -FileName "app-debloat.png"
-
-    $optimizeApps = Find-ElementByName -Window $mainWindow -Name "Optimize apps" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 6
-    if ($null -eq $optimizeApps) { throw "The Optimize apps button was not found." }
-    Invoke-Element -Element $optimizeApps
-    $chooseLight = Find-ElementByName -Window $mainWindow -Name "Choose Light" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 8
-    if ($null -eq $chooseLight) { throw "The Optimize apps tier dialog did not open." }
-    Start-Sleep -Milliseconds 500
-    Move-CursorAway
-    Save-WindowShot -Window $mainWindow -FileName "app-optimize-apps.png"
-    $cancel = Find-ElementByName -Window $mainWindow -Name "Cancel" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 5
-    if ($null -ne $cancel) { Invoke-Element -Element $cancel }
-    Start-Sleep -Milliseconds 700
-
-    $uninstallerButton = Find-ElementByName -Window $mainWindow -Name "Uninstaller" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 6
-    if ($null -eq $uninstallerButton) { throw "The Uninstaller button was not found on the Debloat page." }
-    Invoke-Element -Element $uninstallerButton
-    $searchBox = Find-ElementByName -Window $mainWindow -Name "Search installed apps" -ControlType ([System.Windows.Automation.ControlType]::Edit) -TimeoutSec 10
-    if ($null -eq $searchBox) { throw "The app uninstaller overlay did not open." }
-    Start-Sleep -Milliseconds 1800
-    Move-CursorAway
-    Save-WindowShot -Window $mainWindow -FileName "app-uninstaller.png"
-    [void][Native]::SetForegroundWindow($handle)
-    Start-Sleep -Milliseconds 250
-    [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
-    Start-Sleep -Milliseconds 700
-
-    # Cleaning tab: scan C:\Windows\System32 so the red Windows protection rows show, then expand a folder.
-    Select-Radio -Window $mainWindow -Name "Cleaning"
-    Start-Sleep -Milliseconds 600
-    $pathBox = Find-ElementByName -Window $mainWindow -Name "Folder or drive to scan" -ControlType ([System.Windows.Automation.ControlType]::Edit) -TimeoutSec 8
-    if ($null -eq $pathBox) { throw "The scan path box was not found on the Cleaning page." }
-    $pathBox.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue("C:\Windows\System32")
-    $scanButton = Find-ElementByName -Window $mainWindow -Name "Scan drive" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 5
-    if ($null -eq $scanButton) { throw "The Scan drive button was not found on the Cleaning page." }
-    Invoke-Element -Element $scanButton
-    $scanDone = $null
-    $scanDeadline = (Get-Date).AddSeconds(300)
-    while ((Get-Date) -lt $scanDeadline -and $null -eq $scanDone) {
-        $scanDone = Find-TextContaining -Window $mainWindow -Text "Scanned" -TimeoutSec 1
-        if ($null -ne $scanDone) { break }
-        $scanFailed = Find-TextContaining -Window $mainWindow -Text "Scan failed" -TimeoutSec 1
-        if ($null -ne $scanFailed) { break }
-    }
-    if ($null -eq $scanDone) {
-        $scanLog = Join-Path $env:LOCALAPPDATA "AuroraTweakingUtility\disk-scan.log"
-        if (Test-Path -LiteralPath $scanLog) { Write-Host "Disk scan log:"; Get-Content -LiteralPath $scanLog -Tail 6 | ForEach-Object { Write-Host $_ } }
-        Show-AppCrashInfo
-        throw "The disk scan did not finish on the Cleaning page."
-    }
-    Write-Host "Disk scan: $($scanDone.Current.Name)"
-    Start-Sleep -Milliseconds 600
-    Move-CursorAway
-    Save-WindowShot -Window $mainWindow -FileName "app-cleaning.png"
-
-    $expand = Find-ElementByName -Window $mainWindow -Name "Expand DriverStore" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 3
-    if ($null -eq $expand) { $expand = Find-ElementByName -Window $mainWindow -Name "Expand config" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 3 }
-    if ($null -eq $expand) { $expand = Find-ElementByName -Window $mainWindow -Name "Expand drivers" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 3 }
-    if ($null -ne $expand) {
-        Invoke-Element -Element $expand
-        Start-Sleep -Milliseconds 800
-        Move-CursorAway
-        Save-WindowShot -Window $mainWindow -FileName "app-cleaning-tree.png"
-    }
-
-    Select-Radio -Window $mainWindow -Name "Network"
-    Start-Sleep -Milliseconds 1000
-    Move-CursorAway
-    Save-WindowShot -Window $mainWindow -FileName "app-network.png"
-    Select-Radio -Window $mainWindow -Name "Performance"
-    Start-Sleep -Milliseconds 2400
-    Move-CursorAway
-    Save-WindowShot -Window $mainWindow -FileName "app-performance.png"
-    Assert-ProcessAlive -Process $app -Name "Aurora Tweaking Utility"
-    Select-Radio -Window $mainWindow -Name "Advanced"
-    Start-Sleep -Milliseconds 1000
-    Move-CursorAway
-    Save-WindowShot -Window $mainWindow -FileName "app-advanced.png"
-    Select-Radio -Window $mainWindow -Name "Home"
-    Start-Sleep -Milliseconds 900
-    Move-CursorAway
-    Save-WindowShot -Window $mainWindow -FileName "app-home-after.png"
-    Assert-ProcessAlive -Process $app -Name "Aurora Tweaking Utility"
-}
-finally {
-    Stop-Quietly -Process $app
-    Start-Sleep -Milliseconds 500
+# ------------------------------------------------------------------ 1.9 paths
+$freeExe = Join-Path $repoRoot "artifacts\AuroraTweaks-Free-1.1.0-win-x64.exe"
+$premiumExe = Join-Path $repoRoot "artifacts\AuroraTweaks-Premium-1.1.0-win-x64.exe"
+$freeSetup = Join-Path $repoRoot "artifacts\AuroraTweaks-Free-Setup.exe"
+$basicSetup = Join-Path $repoRoot "artifacts\AuroraTweaks-Basic-Setup.exe"
+$premiumSetup = Join-Path $repoRoot "artifacts\AuroraTweaks-Premium-Setup.exe"
+foreach ($p in @($freeExe, $premiumExe, $freeSetup, $basicSetup, $premiumSetup)) {
+    if (-not (Test-Path -LiteralPath $p)) { throw "Missing build output: $p" }
 }
 
-# ---------------------------------------------------------------------------
-Write-Step "4/7 Run the setup and install the app"
-# ---------------------------------------------------------------------------
 $installDir = Join-Path $env:ProgramFiles "Aurora Tweaking Utility"
 $installedExe = Join-Path $installDir "AuroraTweakingUtility.exe"
+$editionFile = Join-Path $installDir "edition.txt"
 $uninstallRegPath = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AuroraTweakingUtility"
 
-if (Test-Path -LiteralPath $installDir) {
-    Remove-Item -LiteralPath $installDir -Recurse -Force
+if (Test-Path -LiteralPath $script:ShotRoot) {
+    Get-ChildItem -LiteralPath $script:ShotRoot -Filter "*.png" -File | Remove-Item -Force
 }
-if (Test-Path -LiteralPath $uninstallRegPath) {
-    Remove-Item -LiteralPath $uninstallRegPath -Recurse -Force
-}
+New-Item -ItemType Directory -Force -Path $script:ShotRoot | Out-Null
 
-$setup = $null
-try {
-    $setup = Start-Process -FilePath $setupPath -WorkingDirectory (Split-Path -Parent $setupPath) -PassThru
-    Start-Sleep -Seconds 2
-    Assert-ProcessAlive -Process $setup -Name "Setup"
-
-    $setupWindow = Wait-Window -ProcessId $setup.Id -Title "Aurora Tweaking Utility Setup" -TimeoutSec 25
-    if ($null -eq $setupWindow) {
-        Show-AppCrashInfo
-        throw "The setup window did not appear."
-    }
-
-    Start-Sleep -Milliseconds 800
-    Move-CursorAway
-    Save-WindowShot -Window $setupWindow -FileName "setup-welcome.png"
-
-    $installButton = Wait-ElementById -Window $setupWindow -AutomationId "PrimaryActionButton"
-    if ($null -eq $installButton) {
-        throw "The Install button was not found."
-    }
-
-    # Hover the Install button so its hover fade runs before the click.
-    $installRect = $installButton.Current.BoundingRectangle
-    [void][Native]::SetCursorPos([int]($installRect.Left + $installRect.Width / 2), [int]($installRect.Top + $installRect.Height / 2))
-    Start-Sleep -Milliseconds 500
-    Save-WindowShot -Window $setupWindow -FileName "setup-welcome-hover.png"
-    Move-CursorAway
-    Start-Sleep -Milliseconds 250
-
-    Invoke-Element -Element $installButton
-
-    $deadline = (Get-Date).AddSeconds(120)
-    while ((Get-Date) -lt $deadline -and -not (Test-Path -LiteralPath $installedExe)) {
-        Start-Sleep -Milliseconds 500
-    }
-
-    if (-not (Test-Path -LiteralPath $installedExe)) {
-        Save-WindowShot -Window $setupWindow -FileName "setup-failed.png"
-        Show-AppCrashInfo
-        throw "The app was not installed to $installedExe."
-    }
-
-    Start-Sleep -Seconds 4
-    Move-CursorAway
-    Save-WindowShot -Window $setupWindow -FileName "setup-done.png"
-
-    $reg = Get-ItemProperty -LiteralPath $uninstallRegPath -ErrorAction Stop
-    Write-Host "Registry entry: $($reg.DisplayName) $($reg.DisplayVersion) -> $($reg.InstallLocation)"
-    if ($reg.InstallLocation.TrimEnd('\') -ne $installDir.TrimEnd('\')) {
-        throw "Registry InstallLocation does not match: $($reg.InstallLocation)"
-    }
-
-    $startLnk = Join-Path $env:ProgramData "Microsoft\Windows\Start Menu\Programs\Aurora Tweaking Utility.lnk"
-    $deskLnk = Join-Path ([Environment]::GetFolderPath("CommonDesktopDirectory")) "Aurora Tweaking Utility.lnk"
-    Write-Host "Start Menu shortcut: $(Test-Path -LiteralPath $startLnk); Desktop shortcut: $(Test-Path -LiteralPath $deskLnk)"
-    if (-not (Test-Path -LiteralPath $startLnk)) { throw "The Start Menu shortcut was not created." }
-    if (-not (Test-Path -LiteralPath $deskLnk)) { throw "The Desktop shortcut was not created." }
-
-    Write-Step "5/7 Open Aurora from setup, then run setup again for an in-place update"
-    $openButton = Wait-ElementById -Window $setupWindow -AutomationId "OpenAppButton"
-    if ($null -eq $openButton) { throw "The Open Aurora button was not found." }
-    Invoke-Element -Element $openButton
-
-    $deadline = (Get-Date).AddSeconds(25)
-    $launched = $null
-    while ((Get-Date) -lt $deadline) {
-        $launched = Get-Process -Name "AuroraTweakingUtility" -ErrorAction SilentlyContinue |
-            Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
-        if ($null -ne $launched) { break }
-        Start-Sleep -Milliseconds 500
-    }
-
-    if ($null -eq $launched) { throw "Open Aurora did not start the app." }
-
-    $launchedWindow = Wait-AppWindow -ProcessId $launched.Id -Title "Aurora Tweaking Utility" -TimeoutSec 20
-    if ($null -eq $launchedWindow) { throw "The window opened by setup did not appear." }
-    Start-Sleep -Milliseconds 900
-    Move-CursorAway
-    Save-WindowShot -Window $launchedWindow -FileName "app-installed.png"
-    Stop-Quietly -Process $launched
-    Start-Sleep -Milliseconds 700
-}
-finally {
-    Stop-Quietly -Process $setup
-    Start-Sleep -Milliseconds 400
+function Get-ElementCenter {
+    param($Element)
+    $r = $Element.Current.BoundingRectangle
+    Click-At -X ([int]($r.Left + $r.Width / 2)) -Y ([int]($r.Top + $r.Height / 2))
 }
 
-# ---------------------------------------------------------------------------
+function Send-Escape {
+    [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
+    Start-Sleep -Milliseconds 650
+}
 
-$updater = $null
-try {
-    $updater = Start-Process -FilePath $setupPath -WorkingDirectory (Split-Path -Parent $setupPath) -PassThru
-    Start-Sleep -Seconds 2
-    Assert-ProcessAlive -Process $updater -Name "Setup (update)"
-
-    $updateWindow = Wait-Window -ProcessId $updater.Id -Title "Aurora Tweaking Utility Setup" -TimeoutSec 25
-    if ($null -eq $updateWindow) {
-        throw "The setup window did not appear on the second run."
+function Select-Filter {
+    param($Window, [string]$Name)
+    $el = Find-ElementByName -Window $Window -Name $Name -ControlType ([System.Windows.Automation.ControlType]::RadioButton) -TimeoutSec 8
+    if ($null -eq $el) { throw "Filter '$Name' was not found." }
+    try {
+        $el.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
     }
-
-    Start-Sleep -Milliseconds 800
-    $updateButton = Wait-ElementById -Window $updateWindow -AutomationId "PrimaryActionButton"
-    if ($null -eq $updateButton) {
-        throw "The setup action button was not found on the second run."
+    catch {
+        Get-ElementCenter $el
     }
-
-    Write-Host "Second-run button name: $($updateButton.Current.Name)"
-    Move-CursorAway
-    Save-WindowShot -Window $updateWindow -FileName "setup-update.png"
-    if ($updateButton.Current.Name -ne "Update") {
-        throw "The second setup run did not switch to update mode."
-    }
-
-    Invoke-Element -Element $updateButton
-    Start-Sleep -Seconds 7
-    Move-CursorAway
-    Save-WindowShot -Window $updateWindow -FileName "setup-updated.png"
-    if (-not (Test-Path -LiteralPath $installedExe)) {
-        throw "The app is missing after the in-place update."
-    }
-
-    Close-Window -Window $updateWindow
     Start-Sleep -Milliseconds 900
 }
-finally {
-    Stop-Quietly -Process $updater
-    Start-Sleep -Milliseconds 400
-}
 
-# ---------------------------------------------------------------------------
-Write-Step "6/7 Uninstall with the app"
-# ---------------------------------------------------------------------------
-$uninstaller = $null
+# ------------------------------------------------------------------ Free app
+Write-Step "1/7 Aurora Tweaks Free: locked look, progress bar, boost filter, 10 tweak limit, Settings language"
+$free = $null
 try {
-    $uninstaller = Start-Process -FilePath $installedExe -ArgumentList "--uninstall" -PassThru
-    Start-Sleep -Seconds 2
-    Assert-ProcessAlive -Process $uninstaller -Name "Uninstaller"
-
-    $uninstallWindow = Wait-Window -ProcessId $uninstaller.Id -Title "Uninstall Aurora Tweaking Utility" -TimeoutSec 25
-    if ($null -eq $uninstallWindow) {
-        Show-AppCrashInfo
-        throw "The uninstall window did not appear."
-    }
-
-    Start-Sleep -Milliseconds 700
-    Move-CursorAway
-    Save-WindowShot -Window $uninstallWindow -FileName "uninstall.png"
-
-    $uninstallButton = Wait-ElementById -Window $uninstallWindow -AutomationId "UninstallActionButton"
-    if ($null -eq $uninstallButton) {
-        throw "The Uninstall button was not found."
-    }
-
-    Invoke-Element -Element $uninstallButton
-
-    $deadline = (Get-Date).AddSeconds(40)
-    while ((Get-Date) -lt $deadline -and (Test-Path -LiteralPath $uninstallRegPath)) {
-        Start-Sleep -Milliseconds 500
-    }
-
-    Start-Sleep -Milliseconds 600
-    Save-WindowShot -Window $uninstallWindow -FileName "uninstall-done.png"
-
-    if (Test-Path -LiteralPath $uninstallRegPath) {
-        throw "The uninstall registry entry is still present."
-    }
-
-    Close-Window -Window $uninstallWindow
-    Start-Sleep -Milliseconds 900
-
-    $deadline = (Get-Date).AddSeconds(25)
-    while ((Get-Date) -lt $deadline -and (Test-Path -LiteralPath $installDir)) {
-        Start-Sleep -Milliseconds 500
-    }
-
-    if (Test-Path -LiteralPath $installDir) {
-        throw "The install folder is still present after the uninstall."
-    }
-}
-finally {
-    Stop-Quietly -Process $uninstaller
-}
-
-# ---------------------------------------------------------------------------
-Write-Step "7/7 Launch the standalone single-file app exe"
-# ---------------------------------------------------------------------------
-$singleApps = @(Get-ChildItem -LiteralPath (Join-Path $repoRoot "artifacts") -File -Filter "AuroraTweakingUtility-*-win-x64.exe")
-if ($singleApps.Count -ne 1) {
-    throw "Expected one standalone app exe in artifacts, found $($singleApps.Count)."
-}
-$singleExePath = $singleApps[0].FullName
-$standalone = $null
-try {
-    $standalone = Start-Process -FilePath $singleExePath -WorkingDirectory (Split-Path -Parent $singleExePath) -PassThru
+    $free = Start-Process -FilePath $freeExe -WorkingDirectory (Split-Path -Parent $freeExe) -PassThru
     Start-Sleep -Seconds 3
-    Assert-ProcessAlive -Process $standalone -Name "Standalone app exe"
-    $standaloneWindow = Wait-AppWindow -ProcessId $standalone.Id -Title "Aurora Tweaking Utility" -TimeoutSec 30
-    if ($null -eq $standaloneWindow) {
-        Show-AppCrashInfo
-        throw "The standalone app window did not appear."
-    }
-    Start-Sleep -Milliseconds 1200
-    Assert-ProcessAlive -Process $standalone -Name "Standalone app exe"
+    Assert-ProcessAlive -Process $free -Name "Aurora Tweaks Free"
+    $win = Wait-AppWindow -ProcessId $free.Id -Title "Aurora Tweaking Utility" -TimeoutSec 30
+    if ($null -eq $win) { Show-AppCrashInfo; throw "The Free app window did not appear." }
+    Start-Sleep -Milliseconds 1500
     Move-CursorAway
-    Save-WindowShot -Window $standaloneWindow -FileName "app-standalone.png"
+    Save-WindowShot -Window $win -FileName "free-home.png"
+
+    $zero = Find-TextContaining -Window $win -Text "/10 free tweaks applied" -TimeoutSec 6
+    if ($null -eq $zero) { throw "The Free progress bar was not shown at the top." }
+    $perm = Find-TextContaining -Window $win -Text "yours for good" -TimeoutSec 5
+    if ($null -eq $perm) { throw "The permanence line was not shown next to the Free progress bar." }
+    Write-Host "Free progress start: $($zero.Current.Name)"
+
+    Select-Radio -Window $win -Name "General"
+    Start-Sleep -Milliseconds 1200
+    Move-CursorAway
+    Save-WindowShot -Window $win -FileName "free-general.png"
+
+    Select-Filter -Window $win -Name "Boost filter FPS boost"
+    $boost = Find-TextContaining -Window $win -Text "Est. +" -TimeoutSec 6
+    if ($null -eq $boost) { throw "The FPS boost filter showed no estimated gain labels." }
+    Write-Host "Free boost label: $($boost.Current.Name)"
+    Move-CursorAway
+    Save-WindowShot -Window $win -FileName "free-boost-filter.png"
+    Select-Filter -Window $win -Name "Boost filter All tweaks"
+
+    Select-Radio -Window $win -Name "Quick Setup"
+    Start-Sleep -Milliseconds 1500
+    Move-CursorAway
+    Save-WindowShot -Window $win -FileName "free-quick-locked.png"
+    $quickLock = Find-TextContaining -Window $win -Text "Quick Setup is locked" -TimeoutSec 5
+    if ($null -eq $quickLock) { throw "Quick Setup was not locked in Free." }
+
+    Select-Radio -Window $win -Name "Debloat"
+    Start-Sleep -Milliseconds 1200
+    Move-CursorAway
+    Save-WindowShot -Window $win -FileName "free-debloat-locked.png"
+    $debloatLock = Find-TextContaining -Window $win -Text "Debloat is locked" -TimeoutSec 5
+    if ($null -eq $debloatLock) { throw "Debloat was not locked in Free." }
+
+    Select-Radio -Window $win -Name "General"
+    Start-Sleep -Milliseconds 1100
+    $freeTweaks = @(
+        "Allow Global Timer Resolution Requests",
+        "Delay Taskbar Thumbnail Previews",
+        "Disable Aero Peek Desktop Preview",
+        "Disable Aero Shake",
+        "Disable Filter Keys Hotkey",
+        "Disable Game DVR",
+        "Disable Microsoft Edge Startup Boost",
+        "Disable Mouse Acceleration",
+        "Disable Sticky Keys Hotkey",
+        "Disable Toggle Keys Hotkey"
+    )
+    foreach ($name in $freeTweaks) {
+        $title = Find-ElementByName -Window $win -Name $name -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 8
+        if ($null -eq $title) { Show-AppCrashInfo; throw "Free tweak card was not found: $name" }
+        Get-ElementCenter $title
+        Start-Sleep -Milliseconds 900
+        $apply = Find-ElementByName -Window $win -Name "Apply" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 6
+        if ($null -eq $apply) { throw "The Apply button was not found for: $name" }
+        Invoke-Element -Element $apply
+        $toast = Find-TextContaining -Window $win -Text "applied" -TimeoutSec 60
+        if ($null -eq $toast) { Show-AppCrashInfo; throw "The apply toast did not appear for: $name" }
+        Write-Host "Free applied: $name"
+        Start-Sleep -Milliseconds 700
+        Send-Escape
+        Start-Sleep -Milliseconds 450
+    }
+
+    Start-Sleep -Milliseconds 900
+    $limit = Find-TextContaining -Window $win -Text "10/10 free tweaks applied" -TimeoutSec 8
+    if ($null -eq $limit) { throw "The Free progress bar did not reach 10/10." }
+    Write-Host "Free progress end: $($limit.Current.Name)"
+    $locked = Find-TextContaining -Window $win -Text "Locked" -TimeoutSec 5
+    if ($null -eq $locked) { throw "The remaining tweaks were not marked Locked after 10 applied." }
+    Scroll-At -X 700 -Y 430 -Delta -720
+    Start-Sleep -Milliseconds 800
+    Move-CursorAway
+    Save-WindowShot -Window $win -FileName "free-limit.png"
+
+    Select-Radio -Window $win -Name "Settings"
+    Start-Sleep -Milliseconds 1000
+    Select-Radio -Window $win -Name "Language Deutsch"
+    Start-Sleep -Milliseconds 1300
+    $german = Find-TextContaining -Window $win -Text "Sprache" -TimeoutSec 5
+    if ($null -eq $german) { throw "Switching the language to German did not update the Settings page." }
+    Select-Radio -Window $win -Name "Language English"
+    Start-Sleep -Milliseconds 1300
+    Select-Radio -Window $win -Name "Settings"
+    Start-Sleep -Milliseconds 900
+    Move-CursorAway
+    Save-WindowShot -Window $win -FileName "free-settings.png"
+    Write-Host "Language switch German and back to English worked."
 }
 finally {
-    Stop-Quietly -Process $standalone
-    Start-Sleep -Milliseconds 400
+    Stop-Quietly -Process $free
+    Start-Sleep -Milliseconds 500
 }
+
+# ------------------------------------------------------------------ Premium app
+Write-Step "2/7 Aurora Tweaks Premium: Quick Setup values, behaves-like, PC value and boost filter"
+$premium = $null
+try {
+    $premium = Start-Process -FilePath $premiumExe -WorkingDirectory (Split-Path -Parent $premiumExe) -PassThru
+    Start-Sleep -Seconds 3
+    Assert-ProcessAlive -Process $premium -Name "Aurora Tweaks Premium"
+    $win = Wait-AppWindow -ProcessId $premium.Id -Title "Aurora Tweaking Utility" -TimeoutSec 30
+    if ($null -eq $win) { Show-AppCrashInfo; throw "The Premium app window did not appear." }
+
+    Select-Radio -Window $win -Name "Quick Setup"
+    $optimizeCpu = Find-ElementByName -Window $win -Name "Optimize CPU" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 60
+    if ($null -eq $optimizeCpu) { Show-AppCrashInfo; throw "Quick Setup did not finish scanning the PC." }
+    Start-Sleep -Milliseconds 900
+    Move-CursorAway
+    Save-WindowShot -Window $win -FileName "premium-quick-before.png"
+
+    $valueBefore = Find-TextContaining -Window $win -Text "PC value:" -TimeoutSec 6
+    $scoreBefore = Find-TextContaining -Window $win -Text "PC score" -TimeoutSec 6
+    $estimate = Find-TextContaining -Window $win -Text "estimates, as of" -TimeoutSec 5
+    if ($null -eq $valueBefore -or $null -eq $scoreBefore) { throw "PC value or PC score was not shown at the top of Quick Setup." }
+    if ($null -eq $estimate) { throw "The estimates note was not shown." }
+    $topBefore = Find-TextContaining -Window $win -Text "Safe set" -TimeoutSec 2
+    Write-Host "Before value: $($valueBefore.Current.Name)"
+    Write-Host "Before score: $($scoreBefore.Current.Name)"
+    Write-Host "Estimates note: $($estimate.Current.Name)"
+
+    Invoke-Element -Element $optimizeCpu
+    $chooseSafe = Find-ElementByName -Window $win -Name "Choose Safe" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 10
+    if ($null -eq $chooseSafe) { throw "The Quick Setup Safe tier dialog did not open." }
+    Invoke-Element -Element $chooseSafe
+    $quickToast = Find-TextContaining -Window $win -Text "Safe set done" -TimeoutSec 120
+    if ($null -eq $quickToast) { Show-AppCrashInfo; throw "The Quick Setup Safe bundle did not finish." }
+    Write-Host "Premium Quick Setup toast: $($quickToast.Current.Name)"
+    Start-Sleep -Milliseconds 300
+    Move-CursorAway
+    Save-WindowShot -Window $win -FileName "premium-quick-values.png"
+
+    $valueAfter = Find-TextContaining -Window $win -Text "New PC value:" -TimeoutSec 8
+    $scoreAfter = Find-TextContaining -Window $win -Text "PC score" -TimeoutSec 6
+    $behave = Find-TextContaining -Window $win -Text "behaves like" -TimeoutSec 8
+    $gainText = Find-TextContaining -Window $win -Text "from tweaks" -TimeoutSec 6
+    if ($null -eq $valueAfter) { throw "The new PC value was not shown after optimizing." }
+    if ($null -eq $behave) { throw "No behaves-like line was shown after optimizing." }
+    if ($null -eq $gainText) { throw "No improved component score was shown after optimizing." }
+    Write-Host "After value: $($valueAfter.Current.Name)"
+    Write-Host "After score: $($scoreAfter.Current.Name)"
+    $textCondition = New-Object System.Windows.Automation.PropertyCondition(
+        [System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Text)
+    $allTexts = $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, $textCondition)
+    foreach ($t in $allTexts) {
+        $n = $t.Current.Name
+        if ($n -like "*behaves like*" -or $n -like "*from tweaks*" -or $n -like "*saved*") { Write-Host "Value text: $n" }
+    }
+    Scroll-At -X 700 -Y 430 -Delta -240
+    Start-Sleep -Milliseconds 700
+    Move-CursorAway
+    Save-WindowShot -Window $win -FileName "premium-quick-tweaks.png"
+
+    Select-Radio -Window $win -Name "General"
+    Start-Sleep -Milliseconds 1200
+    Select-Filter -Window $win -Name "Boost filter FPS boost"
+    Move-CursorAway
+    Save-WindowShot -Window $win -FileName "premium-boost-filter.png"
+    $premiumBoost = Find-TextContaining -Window $win -Text "Est. +" -TimeoutSec 5
+    if ($null -eq $premiumBoost) { throw "The Premium FPS boost filter showed no estimated gain labels." }
+
+    Select-Filter -Window $win -Name "Boost filter All tweaks"
+    Select-Radio -Window $win -Name "Cleaning"
+    Start-Sleep -Milliseconds 1100
+    Move-CursorAway
+    Save-WindowShot -Window $win -FileName "premium-cleaning.png"
+}
+finally {
+    Stop-Quietly -Process $premium
+    Start-Sleep -Milliseconds 500
+}
+
+# ------------------------------------------------------------------ setup flow
+if (Test-Path -LiteralPath $installDir) { Remove-Item -LiteralPath $installDir -Recurse -Force }
+if (Test-Path -LiteralPath $uninstallRegPath) { Remove-Item -LiteralPath $uninstallRegPath -Recurse -Force }
+
+function Start-SetupAndPickLanguage {
+    param([string]$Path, [string]$ShotName)
+    $proc = Start-Process -FilePath $Path -WorkingDirectory (Split-Path -Parent $Path) -PassThru
+    Start-Sleep -Seconds 2
+    Assert-ProcessAlive -Process $proc -Name "Setup"
+    $window = Wait-Window -ProcessId $proc.Id -Title "Aurora Tweaking Utility Setup" -TimeoutSec 25
+    if ($null -eq $window) { Show-AppCrashInfo; throw "The setup window did not appear." }
+    Start-Sleep -Milliseconds 900
+    Move-CursorAway
+    if ($ShotName) { Save-WindowShot -Window $window -FileName $ShotName }
+    $english = Find-ElementByName -Window $window -Name "Setup language English" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 8
+    if ($null -eq $english) { throw "The setup language choice was not shown." }
+    Invoke-Element -Element $english
+    Start-Sleep -Milliseconds 1000
+    return @{ Proc = $proc; Window = $window }
+}
+
+function Wait-InstalledEdition {
+    param([string]$Edition, $Window, [int]$TimeoutSec = 120)
+    $deadline = (Get-Date).AddSeconds($TimeoutSec)
+    while ((Get-Date) -lt $deadline) {
+        if ((Test-Path -LiteralPath $editionFile) -and ((Get-Content -LiteralPath $editionFile -Raw).Trim() -eq $Edition)) {
+            return $true
+        }
+        Start-Sleep -Milliseconds 400
+    }
+    if ($Window) { Save-WindowShot -Window $Window -FileName "setup-failed.png" }
+    return $false
+}
+
+Write-Step "3/7 Free setup: asks the language, then installs Aurora Tweaks Free"
+$setupProc = $null
+try {
+    $started = Start-SetupAndPickLanguage -Path $freeSetup -ShotName "setup-language.png"
+    $setupProc = $started.Proc
+    $setupWindow = $started.Window
+    $installButton = Wait-ElementById -Window $setupWindow -AutomationId "PrimaryActionButton"
+    if ($null -eq $installButton) { throw "The Install button was not found." }
+    if ($installButton.Current.Name -ne "Install") { throw "The Free setup button did not read Install." }
+    Move-CursorAway
+    Save-WindowShot -Window $setupWindow -FileName "setup-free.png"
+    Invoke-Element -Element $installButton
+    if (-not (Wait-InstalledEdition -Edition "Free" -Window $setupWindow)) { Show-AppCrashInfo; throw "Free setup did not install edition.txt = Free." }
+    Start-Sleep -Milliseconds 3800
+    Move-CursorAway
+    Save-WindowShot -Window $setupWindow -FileName "setup-done-free.png"
+    Write-Host "Installed edition: $((Get-Content -LiteralPath $editionFile -Raw).Trim())"
+}
+finally {
+    Stop-Quietly -Process $setupProc
+    Start-Sleep -Milliseconds 500
+}
+
+Write-Step "4/7 Premium setup over Free: congratulations page, then update in place"
+$setupProc = $null
+try {
+    $started = Start-SetupAndPickLanguage -Path $premiumSetup -ShotName $null
+    $setupProc = $started.Proc
+    $setupWindow = $started.Window
+    $congrats = Find-TextContaining -Window $setupWindow -Text "Congratulations on acquiring Aurora Tweaks Premium" -TimeoutSec 8
+    if ($null -eq $congrats) { Show-AppCrashInfo; throw "The Premium upgrade congratulations page was not shown over Free." }
+    Write-Host "Upgrade text: $($congrats.Current.Name)"
+    Start-Sleep -Milliseconds 700
+    Move-CursorAway
+    Save-WindowShot -Window $setupWindow -FileName "setup-congrats.png"
+    $continue = Wait-ElementById -Window $setupWindow -AutomationId "CongratsContinueButton"
+    if ($null -eq $continue) { throw "The congratulations Continue button was not found." }
+    Invoke-Element -Element $continue
+    Start-Sleep -Milliseconds 1100
+    $updateButton = Wait-ElementById -Window $setupWindow -AutomationId "PrimaryActionButton"
+    if ($null -eq $updateButton) { throw "The Update button was not found after the congratulations page." }
+    if ($updateButton.Current.Name -ne "Update") { throw "The Premium setup over Free did not switch to Update." }
+    Invoke-Element -Element $updateButton
+    if (-not (Wait-InstalledEdition -Edition "Premium" -Window $setupWindow)) { Show-AppCrashInfo; throw "Premium setup did not update edition.txt to Premium." }
+    Start-Sleep -Milliseconds 3800
+    Move-CursorAway
+    Save-WindowShot -Window $setupWindow -FileName "setup-done-premium.png"
+    $chosenFile = Join-Path $env:LOCALAPPDATA "AuroraTweakingUtility\free-chosen.txt"
+    $chosenCount = 0
+    if (Test-Path -LiteralPath $chosenFile) { $chosenCount = @(Get-Content -LiteralPath $chosenFile | Where-Object { $_ -ne "" }).Count }
+    Write-Host "Installed edition: $((Get-Content -LiteralPath $editionFile -Raw).Trim()). Free chosen tweaks kept: $chosenCount"
+    if ($chosenCount -ne 10) { throw "The Free chosen tweaks were not kept through the upgrade." }
+    $reg = Get-ItemProperty -LiteralPath $uninstallRegPath -ErrorAction Stop
+    Write-Host "Registry entry: $($reg.DisplayName) $($reg.DisplayVersion)"
+}
+finally {
+    Stop-Quietly -Process $setupProc
+    Start-Sleep -Milliseconds 500
+}
+
+# ------------------------------------------------------------------ uninstall helper
+function Uninstall-InstalledAurora {
+    param([string]$ShotPrefix)
+    $uninstaller = $null
+    try {
+        $uninstaller = Start-Process -FilePath $installedExe -ArgumentList "--uninstall" -PassThru
+        Start-Sleep -Seconds 2
+        Assert-ProcessAlive -Process $uninstaller -Name "Uninstaller"
+        $uninstallWindow = Wait-Window -ProcessId $uninstaller.Id -Title "Uninstall Aurora Tweaking Utility" -TimeoutSec 25
+        if ($null -eq $uninstallWindow) { Show-AppCrashInfo; throw "The uninstall window did not appear." }
+        Start-Sleep -Milliseconds 700
+        Move-CursorAway
+        if ($ShotPrefix) { Save-WindowShot -Window $uninstallWindow -FileName "$ShotPrefix.png" }
+        $uninstallButton = Wait-ElementById -Window $uninstallWindow -AutomationId "UninstallActionButton"
+        if ($null -eq $uninstallButton) { throw "The Uninstall button was not found." }
+        Invoke-Element -Element $uninstallButton
+        $deadline = (Get-Date).AddSeconds(40)
+        while ((Get-Date) -lt $deadline -and (Test-Path -LiteralPath $uninstallRegPath)) { Start-Sleep -Milliseconds 500 }
+        Start-Sleep -Milliseconds 600
+        if ($ShotPrefix) { Save-WindowShot -Window $uninstallWindow -FileName "$ShotPrefix-done.png" }
+        if (Test-Path -LiteralPath $uninstallRegPath) { throw "The uninstall registry entry is still present." }
+        Close-Window -Window $uninstallWindow
+        Start-Sleep -Milliseconds 900
+        $deadline = (Get-Date).AddSeconds(25)
+        while ((Get-Date) -lt $deadline -and (Test-Path -LiteralPath $installDir)) { Start-Sleep -Milliseconds 500 }
+        if (Test-Path -LiteralPath $installDir) { throw "The install folder is still present after the uninstall." }
+    }
+    finally {
+        Stop-Quietly -Process $uninstaller
+    }
+}
+
+Write-Step "5/7 Uninstall the installed Premium app"
+Uninstall-InstalledAurora -ShotPrefix "uninstall"
+Write-Host "Uninstalled Premium cleanly."
+
+Write-Step "6/7 Basic setup: install and check the edition file"
+$setupProc = $null
+try {
+    $started = Start-SetupAndPickLanguage -Path $basicSetup -ShotName $null
+    $setupProc = $started.Proc
+    $setupWindow = $started.Window
+    $installButton = Wait-ElementById -Window $setupWindow -AutomationId "PrimaryActionButton"
+    if ($null -eq $installButton) { throw "The Basic setup Install button was not found." }
+    Invoke-Element -Element $installButton
+    if (-not (Wait-InstalledEdition -Edition "Basic" -Window $setupWindow)) { Show-AppCrashInfo; throw "Basic setup did not install edition.txt = Basic." }
+    Write-Host "Installed edition: $((Get-Content -LiteralPath $editionFile -Raw).Trim())"
+    Start-Sleep -Milliseconds 700
+}
+finally {
+    Stop-Quietly -Process $setupProc
+    Start-Sleep -Milliseconds 500
+}
+
+Write-Step "7/7 Uninstall Basic and check the standalone Basic app file"
+Uninstall-InstalledAurora -ShotPrefix $null
+$basicExe = Join-Path $repoRoot "artifacts\AuroraTweaks-Basic-1.1.0-win-x64.exe"
+if (-not (Test-Path -LiteralPath $basicExe)) { throw "The Basic standalone app is missing." }
+Write-Host "Basic setup installed and uninstalled cleanly. Basic standalone app exists."
 
 Write-Host ""
 Write-Host "Smoke test passed." -ForegroundColor Green

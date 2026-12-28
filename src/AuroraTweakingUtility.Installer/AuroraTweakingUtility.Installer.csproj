@@ -12,7 +12,10 @@
     <RootNamespace>AuroraTweakingUtility.Installer</RootNamespace>
     <ApplicationIcon>..\..\assets\aurora.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
+    <DefineConstants Condition="'$(Edition)' == 'Free'">$(DefineConstants);EDITION_FREE</DefineConstants>
+    <DefineConstants Condition="'$(Edition)' == 'Basic'">$(DefineConstants);EDITION_BASIC</DefineConstants>
+    <DefineConstants Condition="'$(Edition)' == 'Premium'">$(DefineConstants);EDITION_PREMIUM</DefineConstants>
     <Authors>Aurora</Authors>
     <Company>Aurora</Company>
     <Product>Aurora Tweaking Utility</Product>
@@ -31,6 +34,7 @@
     <Resource Include="..\..\assets\aurora.ico" Link="Assets\aurora.ico" />
     <Resource Include="..\..\assets\icon.png" Link="Assets\icon.png" />
     <Compile Include="..\Shared\AuroraMark.cs" Link="Branding\AuroraMark.cs" />
+    <Compile Include="..\Shared\Localization.cs" Link="Shared\Localization.cs" />
     <EmbeddedResource Include="Payload\payload.zip" LogicalName="payload.zip" />
   </ItemGroup>
 

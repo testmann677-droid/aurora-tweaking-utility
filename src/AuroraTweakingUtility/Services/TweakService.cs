@@ -21,12 +21,15 @@ public sealed class TweakService
     private readonly Dictionary<string, IOptimization> _tweaks;
     private readonly Dictionary<string, TweakCard> _cards = new(StringComparer.OrdinalIgnoreCase);
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly HashSet<string> _freeChosen = new(StringComparer.OrdinalIgnoreCase);
+    private readonly string _freeChosenPath;
 
     public TweakService()
     {
         var root = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "AuroraTweakingUtility");
+        _freeChosenPath = Path.Combine(root, "free-chosen.txt");
         _runtime = new TweakRuntime(new AppPaths(root));
         TweakRuntime.Current = _runtime;
         _tweaks = TweakDiscovery.DiscoverAll().ToDictionary(t => t.Key, StringComparer.OrdinalIgnoreCase);
@@ -41,6 +44,69 @@ public sealed class TweakService
 
     public int AppliedCount => _cards.Values.Count(c => c.IsOn);
     public int TotalCount => _cards.Count;
+    public int Limit => AppEdition.TweakLimit;
+    public bool FreeLimitReached => AppEdition.IsFree && _freeChosen.Count >= AppEdition.TweakLimit;
+    public bool BasicLimitReached => AppEdition.IsBasic && AppliedCount >= AppEdition.TweakLimit;
+    public bool AtLimit => FreeLimitReached || BasicLimitReached;
+
+    private void LoadFreeChosen()
+    {
+        _freeChosen.Clear();
+        try
+        {
+            if (File.Exists(_freeChosenPath))
+            {
+                foreach (var line in File.ReadAllLines(_freeChosenPath))
+                {
+                    if (!string.IsNullOrWhiteSpace(line) && _freeChosen.Count < 10)
+                    {
+                        _freeChosen.Add(line.Trim());
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // A broken file must not stop the app.
+        }
+    }
+
+    private void SaveFreeChosen()
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(_freeChosenPath)!);
+            File.WriteAllLines(_freeChosenPath, _freeChosen.OrderBy(k => k, StringComparer.OrdinalIgnoreCase));
+        }
+        catch
+        {
+            // Best effort; the choice still holds for this session.
+        }
+    }
+
+    /// <summary>Applies the edition lock look: locked cards stay visible but blurred and not clickable.</summary>
+    public void RefreshLocks()
+    {
+        foreach (var card in _cards.Values)
+        {
+            bool locked;
+            if (AppEdition.IsFree)
+            {
+                locked = !card.IsOn && _freeChosen.Count >= AppEdition.TweakLimit && !_freeChosen.Contains(card.Key);
+            }
+            else if (AppEdition.IsBasic)
+            {
+                locked = !card.IsOn && AppliedCount >= AppEdition.TweakLimit;
+            }
+            else
+            {
+                locked = false;
+            }
+
+            card.IsLocked = locked;
+            card.LockReason = AuroraShared.Loc.T("lock.locked", "Locked");
+        }
+    }
 
     public void RegisterCards(IEnumerable<TweakCard> cards)
     {
@@ -87,6 +153,21 @@ public sealed class TweakService
             card.StatusText = on ? "Applied" : "Not applied";
         }
 
+        if (AppEdition.IsFree)
+        {
+            LoadFreeChosen();
+            foreach (var onCard in _cards.Values.Where(c => c.IsOn))
+            {
+                if (_freeChosen.Count >= AppEdition.TweakLimit)
+                {
+                    break;
+                }
+                _freeChosen.Add(onCard.Key);
+            }
+            SaveFreeChosen();
+        }
+
+        RefreshLocks();
         StatesLoaded = true;
         StateChanged?.Invoke();
     }
@@ -96,6 +177,18 @@ public sealed class TweakService
         await _gate.WaitAsync().ConfigureAwait(true);
         try
         {
+            if (on && !card.IsOn)
+            {
+                if (AppEdition.IsFree && !_freeChosen.Contains(card.Key) && _freeChosen.Count >= AppEdition.TweakLimit)
+                {
+                    return ApplyResult.Fail(AuroraShared.Loc.T("edition.freeLimit", "Free tweak limit reached. Your 10 chosen tweaks are yours for good."));
+                }
+                if (AppEdition.IsBasic && AppliedCount >= AppEdition.TweakLimit)
+                {
+                    return ApplyResult.Fail(AuroraShared.Loc.T("edition.basicLimit", "Basic limit reached. Revert a tweak before you apply another."));
+                }
+            }
+
             ApplyResult result;
             if (card.IsPowerPlanGroup)
             {
@@ -113,6 +206,12 @@ public sealed class TweakService
             }
 
             await SyncCardAsync(card).ConfigureAwait(true);
+            if (on && result.Success && AppEdition.IsFree && _freeChosen.Count < AppEdition.TweakLimit)
+            {
+                _freeChosen.Add(card.Key);
+                SaveFreeChosen();
+            }
+            RefreshLocks();
             StateChanged?.Invoke();
             return result;
         }
@@ -160,6 +259,13 @@ public sealed class TweakService
             {
                 already++;
                 continue;
+            }
+
+            if (AppEdition.IsBasic && AppliedCount >= AppEdition.TweakLimit)
+            {
+                skipped++;
+                errors.Add(AuroraShared.Loc.T("edition.basicLimit", "Basic limit reached. Revert a tweak before you apply another."));
+                break;
             }
 
             progress?.Report($"Applying {card.Title} ({index}/{cards.Count})");
@@ -212,6 +318,7 @@ public sealed class TweakService
             }
         }
 
+        RefreshLocks();
         StateChanged?.Invoke();
         return new BulkOutcome(applied, already, skipped, failed, errors, note);
     }

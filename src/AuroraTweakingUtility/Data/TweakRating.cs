@@ -89,4 +89,85 @@ internal static class TweakRating
         if (key.StartsWith("perf.", StringComparison.OrdinalIgnoreCase)) return "perf";
         return "sliders";
     }
+
+    private static readonly HashSet<string> GameBoost = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "power.aurora-powerplan", "power.processor-min-state-100-ac", "power.aggressive-processor-boost",
+        "perf.disable-core-parking", "perf.install-timer-resolution-holder", "perf.win32-priority-separation",
+        "perf.enable-hags", "perf.disable-fullscreen-optimizations", "perf.disable-game-dvr",
+        "perf.disable-power-throttling", "perf.disable-vbs", "perf.disable-core-isolation",
+        "gpu.nvidia-disable-dynamic-pstate", "gpu.amd-disable-power-gating", "gpu.msi-mode-display",
+        "perf.optimize-visual-effects", "perf.disable-windows-animations", "net.disable-network-throttling",
+    };
+
+    private static readonly HashSet<string> PingBoost = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "net.nagle-disable", "net.tcp-window-autotuning-off", "net.tcp-bbr2", "net.lso-disable",
+        "net.rsc-disable", "net.qos-reserved-bandwidth", "net.disable-network-throttling", "net.dns-max-cache-ttl",
+        "net.dns-negative-cache-ttl", "net.tcp-timed-wait-delay", "net.disable-ip-forwarding",
+        "power.wireless-adapter-max-performance",
+    };
+
+    private static readonly HashSet<string> LatencyBoost = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "power.aurora-powerplan", "power.processor-min-state-100-ac", "power.aggressive-processor-boost",
+        "power.disable-pcie-aspm", "perf.disable-core-parking", "perf.install-timer-resolution-holder",
+        "perf.disable-dynamic-tick", "perf.win32-priority-separation", "perf.enable-hags",
+        "perf.disable-fullscreen-optimizations", "perf.optimize-visual-effects", "perf.disable-windows-animations",
+        "perf.disable-game-dvr", "gpu.nvidia-disable-dynamic-pstate", "gpu.amd-disable-power-gating",
+        "gpu.msi-mode-display", "net.disable-network-throttling", "net.tcp-window-autotuning-off",
+        "ux.disable-recently-added-apps", "perf.disable-background-apps",
+    };
+
+    /// <summary>Tested-style percentage estimate: how much more FPS a tweak can add. 0 means no measured effect.</summary>
+    public static int FpsGain(TweakInfo info)
+    {
+        if (!GameBoost.Contains(info.Key))
+        {
+            return 0;
+        }
+        if (info.Key is "perf.disable-game-dvr" or "perf.disable-fullscreen-optimizations" or "perf.enable-hags")
+        {
+            return 3;
+        }
+        if (info.Key is "power.aurora-powerplan" or "gpu.nvidia-disable-dynamic-pstate" or "gpu.amd-disable-power-gating" or "perf.disable-core-parking" or "perf.install-timer-resolution-holder")
+        {
+            return 2;
+        }
+        return 1;
+    }
+
+    public static int LatencyGainMs(TweakInfo info)
+    {
+        if (!LatencyBoost.Contains(info.Key))
+        {
+            return 0;
+        }
+        if (info.Key is "perf.install-timer-resolution-holder" or "power.aurora-powerplan" or "perf.disable-game-dvr")
+        {
+            return 4;
+        }
+        if (info.Key.StartsWith("net.", StringComparison.OrdinalIgnoreCase) || info.Key.StartsWith("gpu.", StringComparison.OrdinalIgnoreCase))
+        {
+            return 3;
+        }
+        return 2;
+    }
+
+    public static int PingGainMs(TweakInfo info)
+    {
+        if (!PingBoost.Contains(info.Key))
+        {
+            return 0;
+        }
+        if (info.Key is "net.nagle-disable" or "net.tcp-bbr2" or "net.disable-network-throttling")
+        {
+            return 6;
+        }
+        if (info.Key is "net.qos-reserved-bandwidth" or "net.lso-disable" or "net.rsc-disable")
+        {
+            return 4;
+        }
+        return 2;
+    }
 }

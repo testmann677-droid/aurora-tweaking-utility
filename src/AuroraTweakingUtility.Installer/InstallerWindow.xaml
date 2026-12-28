@@ -35,7 +35,7 @@
         <Grid Background="Transparent">
             <StackPanel Orientation="Horizontal" Margin="22,0,0,0" VerticalAlignment="Center">
                 <brand:AuroraMark Width="18" VerticalAlignment="Center" />
-                <TextBlock Text="Aurora Tweaking Utility Setup" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                <TextBlock x:Name="TitleBarText" Text="Aurora Tweaking Utility Setup" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0">
                 <Button Style="{StaticResource WindowButton}" Click="OnMinimizeClick" shell:WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Minimize">
@@ -47,8 +47,27 @@
             </StackPanel>
         </Grid>
 
+        <!-- Page 0: Language -->
+        <Grid x:Name="LanguagePage" Grid.Row="1">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,18">
+                <brand:AuroraMark Mode="Stacked" Width="118" HorizontalAlignment="Center" AutomationProperties.Name="Aurora Tweaks" />
+                <TextBlock x:Name="LangTitle" Text="Choose your language" FontSize="19" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}" Foreground="{StaticResource TextBrush}" HorizontalAlignment="Center" Margin="0,20,0,0" />
+                <WrapPanel x:Name="LanguagePanel" Width="388" HorizontalAlignment="Center" Margin="0,18,0,0" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Congrats page shown when a higher edition setup runs over a lower one -->
+        <Grid x:Name="CongratsPage" Grid.Row="1" Visibility="Collapsed">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="44,0">
+                <brand:AuroraMark Mode="Stacked" Width="118" HorizontalAlignment="Center" AutomationProperties.Name="Aurora Tweaks" />
+                <TextBlock x:Name="CongratsTitle" FontSize="23" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="500" Margin="0,20,0,0" />
+                <TextBlock x:Name="CongratsBody" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="420" Margin="0,10,0,0" />
+                <Button x:Name="CongratsButton" Style="{StaticResource PrimaryButton}" Width="170" Height="44" Margin="0,24,0,0" Click="OnCongratsContinue" AutomationProperties.AutomationId="CongratsContinueButton" />
+            </StackPanel>
+        </Grid>
+
         <!-- Page 1: Welcome -->
-        <Grid x:Name="WelcomePage" Grid.Row="1">
+        <Grid x:Name="WelcomePage" Grid.Row="1" Visibility="Collapsed">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
@@ -134,10 +153,10 @@
             </StackPanel>
 
             <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="44,0,44,30">
-                <Button Content="Close" Style="{StaticResource QuietButton}" Height="46" Padding="18,0" Margin="0,0,8,0" Click="OnDoneCloseClick" AutomationProperties.AutomationId="DoneCloseButton" />
+                <Button x:Name="DoneCloseButton" Content="Close" Style="{StaticResource QuietButton}" Height="46" Padding="18,0" Margin="0,0,8,0" Click="OnDoneCloseClick" AutomationProperties.AutomationId="DoneCloseButton" />
                 <Button Style="{StaticResource PrimaryButton}" Width="150" Click="OnOpenClick" AutomationProperties.AutomationId="OpenAppButton" AutomationProperties.Name="Open Aurora">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Open Aurora" VerticalAlignment="Center" />
+                        <TextBlock x:Name="DoneOpenLabel" Text="Open Aurora" VerticalAlignment="Center" />
                         <Path Data="{StaticResource IconArrowRight}" Width="14" Height="14" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" Margin="8,0,0,0" />
                     </StackPanel>
                 </Button>

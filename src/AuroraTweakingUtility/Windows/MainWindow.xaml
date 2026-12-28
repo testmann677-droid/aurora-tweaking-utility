@@ -76,7 +76,7 @@
                                 </StackPanel>
                             </RadioButton>
 
-                            <TextBlock Text="Optimizations" FontSize="12" FontWeight="Medium" Foreground="{StaticResource TextMutedBrush}" Margin="11,18,0,7" />
+                            <TextBlock x:Name="SectionOptimizations" Text="Optimizations" FontSize="12" FontWeight="Medium" Foreground="{StaticResource TextMutedBrush}" Margin="11,18,0,7" />
 
                             <RadioButton x:Name="NavQuick" Style="{StaticResource NavButtonStyle}" Tag="quick" GroupName="Nav" AutomationProperties.Name="Quick Setup">
                                 <StackPanel Orientation="Horizontal">
@@ -120,12 +120,21 @@
                                 </StackPanel>
                             </RadioButton>
 
-                            <TextBlock Text="Monitoring" FontSize="12" FontWeight="Medium" Foreground="{StaticResource TextMutedBrush}" Margin="11,18,0,7" />
+                            <TextBlock x:Name="SectionMonitoring" Text="Monitoring" FontSize="12" FontWeight="Medium" Foreground="{StaticResource TextMutedBrush}" Margin="11,18,0,7" />
 
                             <RadioButton x:Name="NavPerformance" Style="{StaticResource NavButtonStyle}" Tag="performance" GroupName="Nav" AutomationProperties.Name="Performance">
                                 <StackPanel Orientation="Horizontal">
                                     <Path Data="{StaticResource IconPerformance}" Width="17" Height="17" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
                                     <TextBlock Text="Performance" FontSize="13" FontWeight="Medium" Margin="11,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+
+                            <TextBlock x:Name="SectionApp" Text="App" FontSize="12" FontWeight="Medium" Foreground="{StaticResource TextMutedBrush}" Margin="11,18,0,7" />
+
+                            <RadioButton x:Name="NavSettings" Style="{StaticResource NavButtonStyle}" Tag="settings" GroupName="Nav" AutomationProperties.Name="Settings">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IconSliders}" Width="17" Height="17" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
+                                    <TextBlock Text="Settings" FontSize="13" FontWeight="Medium" Margin="11,0,0,0" VerticalAlignment="Center" />
                                 </StackPanel>
                             </RadioButton>
                         </StackPanel>
@@ -137,6 +146,7 @@
             <Grid Grid.Column="1">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="40" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
@@ -152,7 +162,20 @@
                     </Button>
                 </StackPanel>
 
-                <Grid x:Name="PageHost" Grid.Row="1" ClipToBounds="True" />
+                <Border x:Name="EditionBar" Grid.Row="1" Background="#141414" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,0,0,1" Padding="32,8,26,9" Visibility="Collapsed">
+                    <StackPanel>
+                        <Grid>
+                            <TextBlock x:Name="ProgressText" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="LimitNote" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed" />
+                        </Grid>
+                        <Grid x:Name="ProgressTrack" Height="4" Margin="0,7,0,0" SizeChanged="OnProgressTrackSizeChanged">
+                            <Border Background="#242424" CornerRadius="2" />
+                            <Border x:Name="ProgressFill" Background="#EDEDED" CornerRadius="2" HorizontalAlignment="Left" Width="0" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Grid x:Name="PageHost" Grid.Row="2" ClipToBounds="True" />
             </Grid>
         </Grid>
 

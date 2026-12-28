@@ -39,6 +39,7 @@ public partial class App : Application
 
         try
         {
+            AuroraShared.Loc.Load();
             TweakCatalog.Build();
             Tweaks = new TweakService();
             Tweaks.RegisterCards(TweakCatalog.AllCards);

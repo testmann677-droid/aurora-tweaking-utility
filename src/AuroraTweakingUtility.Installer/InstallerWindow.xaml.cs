@@ -6,6 +6,7 @@ using System.Windows.Media.Animation;
 using AuroraTweakingUtility.Installer.Interop;
 using AuroraTweakingUtility.Installer.Services;
 using Microsoft.Win32;
+using AppEditionInfo = AuroraTweakingUtility.Installer.Services.SetupEdition;
 
 namespace AuroraTweakingUtility.Installer;
 
@@ -23,15 +24,70 @@ public partial class InstallerWindow : Window
         Loaded += OnLoaded;
     }
 
+    private InstallInfo? _info;
+
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        var info = InstallService.Detect();
-        _isUpdate = info.IsUpdate;
-        _installDir = info.InstallDir;
-        _installedDir = info.InstallDir;
-        FolderTextBox.Text = info.InstallDir;
+        _info = InstallService.Detect();
+        _isUpdate = _info.IsUpdate;
+        _installDir = _info.InstallDir;
+        _installedDir = _info.InstallDir;
+        FolderTextBox.Text = _info.InstallDir;
 
-        if (_isUpdate)
+        AuroraShared.Loc.Load();
+        BuildLanguageButtons();
+        ApplyLanguage();
+        AnimateWindowIn();
+        AnimatePageIn(LanguagePage);
+    }
+
+    private void BuildLanguageButtons()
+    {
+        LanguagePanel.Children.Clear();
+        foreach (var (code, name) in AuroraShared.Loc.Languages)
+        {
+            var button = new System.Windows.Controls.Button
+            {
+                Content = name,
+                Style = (Style)FindResource("SubtleButton"),
+                Width = 184,
+                Height = 40,
+                Margin = new Thickness(5),
+                Tag = code,
+                FontSize = 13,
+            };
+            System.Windows.Automation.AutomationProperties.SetName(button, "Setup language " + name);
+            button.Click += OnLanguageClick;
+            LanguagePanel.Children.Add(button);
+        }
+    }
+
+    private void OnLanguageClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.Button { Tag: string code })
+        {
+            AuroraShared.Loc.SetLanguage(code, save: true);
+            ApplyLanguage();
+            var info = _info ?? InstallService.Detect();
+            var oldEdition = InstallService.DetectInstalledEdition(info.InstallDir);
+            if (info.IsUpdate && AppEditionInfo.RankOf(oldEdition) >= 0 && AppEditionInfo.RankOf(oldEdition) < AppEditionInfo.RankCurrent)
+            {
+                CongratsTitle.Text = AuroraShared.Loc.F("setup.congrats", "Congratulations on acquiring Aurora Tweaks {0}", AppEditionInfo.NameCurrent);
+                CongratsBody.Text = AuroraShared.Loc.T("setup.congratsBody", "Your copy updates in place. Your applied tweaks stay.");
+                CongratsButton.Content = AuroraShared.Loc.T("setup.continue", "Continue");
+                AnimatePageIn(CongratsPage);
+                return;
+            }
+            ShowWelcome();
+        }
+    }
+
+    private void OnCongratsContinue(object sender, RoutedEventArgs e) => ShowWelcome();
+
+    private void ShowWelcome()
+    {
+        var info = _info ?? InstallService.Detect();
+        if (info.IsUpdate)
         {
             FolderTextBox.IsReadOnly = true;
             FolderTextBox.Foreground = (Brush)FindResource("TextSecondaryBrush");
@@ -40,19 +96,33 @@ public partial class InstallerWindow : Window
             SubtitleText.Text = info.ExistingVersion is null
                 ? "Update"
                 : sameVersion ? $"Version {info.ExistingVersion}" : $"Update from version {info.ExistingVersion}";
-            PrimaryLabel.Text = "Update";
+            PrimaryLabel.Text = AuroraShared.Loc.T("setup.update", "Update");
             System.Windows.Automation.AutomationProperties.SetName(PrimaryButton, "Update");
         }
         else
         {
-            SubtitleText.Text = "Tweaking Utility";
-            PrimaryLabel.Text = "Install";
+            SubtitleText.Text = AppEditionInfo.NameCurrent;
+            PrimaryLabel.Text = AuroraShared.Loc.T("setup.install", "Install");
+            System.Windows.Automation.AutomationProperties.SetName(PrimaryButton, "Install");
         }
 
-        AnimateWindowIn();
         AnimatePageIn(WelcomePage);
         FadeSlideIn(WelcomeBrand, 60, 12, 300);
         FadeSlideIn(WelcomeFooter, 130, 12, 300);
+    }
+
+    private void ApplyLanguage()
+    {
+        TitleBarText.Text = AuroraShared.Loc.T("setup.title", "Aurora Tweaking Utility Setup");
+        LangTitle.Text = AuroraShared.Loc.T("setup.chooseLanguage", "Choose your language");
+        FolderLabel.Text = AuroraShared.Loc.T("setup.folder", "Installation folder");
+        BrowseButton.Content = AuroraShared.Loc.T("setup.browse", "Browse");
+        DoneCloseButton.Content = AuroraShared.Loc.T("common.close", "Close");
+        DoneOpenLabel.Text = AuroraShared.Loc.T("setup.open", "Open Aurora");
+        if (_info is { IsUpdate: false })
+        {
+            PrimaryLabel.Text = AuroraShared.Loc.T("setup.install", "Install");
+        }
     }
 
     private void AnimateWindowIn()
@@ -92,7 +162,7 @@ public partial class InstallerWindow : Window
 
     private void AnimatePageIn(FrameworkElement page)
     {
-        foreach (var candidate in new FrameworkElement[] { WelcomePage, ProgressPage, DonePage })
+        foreach (var candidate in new FrameworkElement[] { LanguagePage, CongratsPage, WelcomePage, ProgressPage, DonePage })
         {
             if (ReferenceEquals(candidate, page))
             {
@@ -182,7 +252,9 @@ public partial class InstallerWindow : Window
         BrowseButton.IsEnabled = false;
         FolderTextBox.IsReadOnly = true;
 
-        StatusText.Text = _isUpdate ? "Updating Aurora..." : "Installing Aurora...";
+        StatusText.Text = _isUpdate
+            ? AuroraShared.Loc.T("setup.updating", "Updating Aurora...")
+            : AuroraShared.Loc.T("setup.installing", "Installing Aurora...");
         ProgressHint.Text = _isUpdate
             ? "Aurora closes briefly during the update. Your settings stay in place."
             : "This usually takes a few seconds.";
@@ -195,8 +267,10 @@ public partial class InstallerWindow : Window
         {
             await InstallService.InstallAsync(targetDir, progress);
             _installedDir = targetDir;
-            DoneTitle.Text = _isUpdate ? "Aurora is up to date" : "Aurora is ready";
-            DoneSubtitle.Text = $"Aurora Tweaking Utility {InstallService.Version} is installed on this PC.";
+            DoneTitle.Text = _isUpdate
+                ? AuroraShared.Loc.T("setup.upToDate", "Aurora is up to date")
+                : AuroraShared.Loc.T("setup.ready", "Aurora is ready");
+            DoneSubtitle.Text = AuroraShared.Loc.F("setup.installed", "Aurora Tweaking Utility {0} is installed on this PC.", InstallService.Version);
             SetProgress(100, "Done");
             await Task.Delay(420);
             AnimatePageIn(DonePage);

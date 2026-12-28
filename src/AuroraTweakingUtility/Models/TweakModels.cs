@@ -27,8 +27,11 @@ public sealed class TweakCard : INotifyPropertyChanged
     private bool _isOn;
     private bool _isBusy;
     private bool _isSupported = true;
+    private bool _isLocked;
     private int _selectedPresetIndex;
     private string _statusText = "Not applied";
+    private string _boostText = string.Empty;
+    private string _lockReason = "Locked";
 
     public required string Key { get; init; }
     public required string Id { get; init; }
@@ -54,6 +57,10 @@ public sealed class TweakCard : INotifyPropertyChanged
     }
     public string CategoryName { get; init; } = string.Empty;
     public IReadOnlyList<string> Tags { get; init; } = Array.Empty<string>();
+    /// <summary>Estimated gains used by the boost filter in every edition.</summary>
+    public int FpsGain { get; init; }
+    public int LatencyGainMs { get; init; }
+    public int PingGainMs { get; init; }
     public int Impact { get; init; } = 2;
     public TweakRisk Risk { get; init; } = TweakRisk.Safe;
     public string Icon { get; init; } = "perf";
@@ -134,6 +141,54 @@ public sealed class TweakCard : INotifyPropertyChanged
             OnPropertyChanged();
         }
     }
+
+    public bool IsLocked
+    {
+        get => _isLocked;
+        set
+        {
+            if (_isLocked == value)
+            {
+                return;
+            }
+            _isLocked = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(LockBadgeVisibility));
+        }
+    }
+
+    public string LockReason
+    {
+        get => _lockReason;
+        set
+        {
+            if (_lockReason == value)
+            {
+                return;
+            }
+            _lockReason = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public Visibility LockBadgeVisibility => IsLocked ? Visibility.Visible : Visibility.Collapsed;
+
+    public string BoostText
+    {
+        get => _boostText;
+        set
+        {
+            if (_boostText == value)
+            {
+                return;
+            }
+            _boostText = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(BoostVisibility));
+        }
+    }
+
+    public Visibility BoostVisibility => string.IsNullOrEmpty(BoostText) ? Visibility.Collapsed : Visibility.Visible;
 
     public Geometry IconGeometry => IconLibrary.Get(Icon);
 
