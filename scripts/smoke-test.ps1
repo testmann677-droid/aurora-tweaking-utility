@@ -412,7 +412,7 @@ try {
         "Disable Sticky Keys Hotkey",
         "Disable Toggle Keys Hotkey",
         "Disable Filter Keys Hotkey",
-        "Disable Microsoft Store App Auto-Updates"
+        "Disable App Launch Tracking"
     )
     $winHandle = [IntPtr]$win.Current.NativeWindowHandle
     $searchBox = Find-ElementByName -Window $win -Name "Search tweaks" -ControlType ([System.Windows.Automation.ControlType]::Edit) -TimeoutSec 8
