@@ -419,34 +419,25 @@ try {
     if ($null -eq $searchBox) { throw "The tweak search box was not found." }
     $searchValue = $searchBox.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
     foreach ($name in $freeTweaks) {
-        # Type the name in the search bar so the card is the first one in the list.
+        # Type the name in the search bar so only the matching card stays in the list.
         $searchValue.SetValue($name)
         Start-Sleep -Milliseconds 800
-        $title = Find-ElementByName -Window $win -Name $name -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 10
-        if ($null -eq $title) {
+        $toggle = Find-ElementByName -Window $win -Name $name -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 10
+        if ($null -eq $toggle) { $toggle = Find-ElementByName -Window $win -Name $name -ControlType ([System.Windows.Automation.ControlType]::CheckBox) -TimeoutSec 3 }
+        if ($null -eq $toggle) {
             Move-CursorAway
             Save-WindowShot -Window $win -FileName "free-tweak-failed.png"
             Show-AppCrashInfo
-            throw "Free tweak card was not found after searching: $name"
+            throw "Free tweak switch was not found after searching: $name"
         }
-        Get-ElementCenter $title
-        Start-Sleep -Milliseconds 900
-        $apply = Find-ElementByName -Window $win -Name "Apply" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 6
-        if ($null -eq $apply) { Show-AppCrashInfo; throw "The Apply button was not found for: $name" }
-        Invoke-Element -Element $apply
-        Start-Sleep -Milliseconds 500
-        Send-Escape
-        Start-Sleep -Milliseconds 400
-        $toggle = Find-ElementByName -Window $win -Name $name -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 3
-        if ($null -eq $toggle) { $toggle = Find-ElementByName -Window $win -Name $name -ControlType ([System.Windows.Automation.ControlType]::CheckBox) -TimeoutSec 3 }
-        $togglePattern = $null
-        if ($null -ne $toggle) { $togglePattern = $toggle.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern) }
+        $togglePattern = $toggle.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
+        if ($togglePattern.Current.ToggleState -ne [System.Windows.Automation.ToggleState]::On) { $togglePattern.Toggle() }
         $deadline = (Get-Date).AddSeconds(45)
         $isOn = $false
         while ((Get-Date) -lt $deadline) {
             Start-Sleep -Milliseconds 250
             try {
-                if ($null -ne $togglePattern -and $toggle.Current.IsEnabled -and $togglePattern.Current.ToggleState -eq [System.Windows.Automation.ToggleState]::On) { $isOn = $true; break }
+                if ($toggle.Current.IsEnabled -and $togglePattern.Current.ToggleState -eq [System.Windows.Automation.ToggleState]::On) { $isOn = $true; break }
             }
             catch { break }
         }
