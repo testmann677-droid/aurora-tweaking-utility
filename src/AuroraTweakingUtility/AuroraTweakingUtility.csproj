@@ -21,6 +21,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\AuroraTweaks.Core\AuroraTweaks.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Resource Include="..\..\assets\aurora.ico" Link="Assets\aurora.ico" />
     <Resource Include="..\..\assets\icon.png" Link="Assets\icon.png" />
     <Compile Include="..\Shared\AuroraMark.cs" Link="Branding\AuroraMark.cs" />

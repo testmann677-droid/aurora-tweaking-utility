@@ -61,7 +61,7 @@
                                                FontWeight="SemiBold"
                                                Foreground="{StaticResource TextBrush}" />
                                     <TextBlock Text="CPU and memory over 60 seconds"
-                                               FontSize="11.5"
+                                               FontSize="12"
                                                Foreground="{StaticResource TextSecondaryBrush}"
                                                Margin="0,3,0,0" />
                                 </StackPanel>
@@ -69,14 +69,14 @@
                                     <Ellipse Width="6" Height="6" Fill="{StaticResource AccentBrush}" VerticalAlignment="Center" />
                                     <TextBlock x:Name="ActivityCpuLegend"
                                                Text="CPU 0%"
-                                               FontSize="11.5"
+                                               FontSize="12"
                                                Foreground="{StaticResource TextSecondaryBrush}"
                                                Margin="6,0,14,0"
                                                VerticalAlignment="Center" />
                                     <Ellipse Width="6" Height="6" Fill="#787878" VerticalAlignment="Center" />
                                     <TextBlock x:Name="ActivityRamLegend"
                                                Text="RAM 0%"
-                                               FontSize="11.5"
+                                               FontSize="12"
                                                Foreground="{StaticResource TextSecondaryBrush}"
                                                Margin="6,0,0,0"
                                                VerticalAlignment="Center" />
@@ -102,10 +102,10 @@
 
                             <Grid Grid.Row="2" Margin="0,8,0,0">
                                 <TextBlock Text="60 s ago"
-                                           FontSize="11"
+                                           FontSize="12"
                                            Foreground="{StaticResource TextMutedBrush}" />
                                 <TextBlock Text="now"
-                                           FontSize="11"
+                                           FontSize="12"
                                            Foreground="{StaticResource TextMutedBrush}"
                                            HorizontalAlignment="Right" />
                             </Grid>
@@ -142,27 +142,27 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
 
-                                <TextBlock Grid.Row="0" Text="System" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="0" Text="System" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
                                 <TextBlock Grid.Row="0" Grid.Column="1" x:Name="InfoOs" Text="—" FontSize="12.5" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
                                 <Border Grid.Row="0" Grid.ColumnSpan="2" Height="1" Background="{StaticResource HairlineBrush}" VerticalAlignment="Bottom" />
 
-                                <TextBlock Grid.Row="1" Text="Processor" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="1" Text="Processor" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
                                 <TextBlock Grid.Row="1" Grid.Column="1" x:Name="InfoCpu" Text="—" FontSize="12.5" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" TextWrapping="Wrap" LineHeight="17" />
                                 <Border Grid.Row="1" Grid.ColumnSpan="2" Height="1" Background="{StaticResource HairlineBrush}" VerticalAlignment="Bottom" />
 
-                                <TextBlock Grid.Row="2" Text="Memory" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="2" Text="Memory" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
                                 <TextBlock Grid.Row="2" Grid.Column="1" x:Name="InfoRam" Text="—" FontSize="12.5" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
                                 <Border Grid.Row="2" Grid.ColumnSpan="2" Height="1" Background="{StaticResource HairlineBrush}" VerticalAlignment="Bottom" />
 
-                                <TextBlock Grid.Row="3" Text="Cores" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="3" Text="Cores" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
                                 <TextBlock Grid.Row="3" Grid.Column="1" x:Name="InfoCores" Text="—" FontSize="12.5" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
                                 <Border Grid.Row="3" Grid.ColumnSpan="2" Height="1" Background="{StaticResource HairlineBrush}" VerticalAlignment="Bottom" />
 
-                                <TextBlock Grid.Row="4" Text="Uptime" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="4" Text="Uptime" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
                                 <TextBlock Grid.Row="4" Grid.Column="1" x:Name="InfoUptime" Text="—" FontSize="12.5" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
                                 <Border Grid.Row="4" Grid.ColumnSpan="2" Height="1" Background="{StaticResource HairlineBrush}" VerticalAlignment="Bottom" />
 
-                                <TextBlock Grid.Row="5" Text="Network" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="5" Text="Network" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
                                 <TextBlock Grid.Row="5" Grid.Column="1" x:Name="InfoNetwork" Text="—" FontSize="12.5" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
                             </Grid>
                         </Grid>

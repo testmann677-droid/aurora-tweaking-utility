@@ -4,6 +4,9 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using AuroraTweaks.Core.Engine;
+using AuroraTweaks.Core.Insights;
+using AuroraTweaks.Core.Models;
 using AuroraTweakingUtility.Data;
 using AuroraTweakingUtility.Interop;
 using AuroraTweakingUtility.Models;
@@ -18,11 +21,15 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, RadioButton> _navButtons = new(StringComparer.OrdinalIgnoreCase);
     private readonly DispatcherTimer _toastTimer;
     private readonly SystemMonitor _monitor = new();
+    private readonly TweakService _tweaks;
     private FrameworkElement? _currentPage;
+    private QuickSetupView? _quick;
+    private HomeView? _home;
     private string _currentKey = string.Empty;
 
     public MainWindow()
     {
+        _tweaks = App.Tweaks;
         InitializeComponent();
         SourceInitialized += (_, _) => DwmHelper.ApplyWindowAttributes(this);
 
@@ -31,22 +38,29 @@ public partial class MainWindow : Window
         Width = Math.Min(Width, Math.Max(MinWidth, workArea.Width - 48));
         Height = Math.Min(Height, Math.Max(MinHeight, workArea.Height - 48));
 
-        _toastTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2600) };
+        _toastTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(3800) };
         _toastTimer.Tick += (_, _) =>
         {
             _toastTimer.Stop();
             HideToast();
         };
 
-        foreach (var button in new[] { NavHome, NavPerformance, NavGeneral, NavDebloat, NavNetwork, NavAdvanced })
+        foreach (var button in new[] { NavHome, NavQuick, NavGeneral, NavDebloat, NavNetwork, NavAdvanced, NavPerformance })
         {
             _navButtons[(string)button.Tag] = button;
             button.Checked += OnNavChecked;
         }
 
-        DetailOverlay.Applied += ShowToast;
+        DetailOverlay.ApplyRequested += OnDetailApplyRequested;
+        UninstallerOverlay.Dialogs = Dialog;
+        _tweaks.StateChanged += OnTweakStateChanged;
+
         Loaded += OnLoaded;
-        Closed += (_, _) => _monitor.Stop();
+        Closed += (_, _) =>
+        {
+            _monitor.Stop();
+            _tweaks.StateChanged -= OnTweakStateChanged;
+        };
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -55,7 +69,47 @@ public partial class MainWindow : Window
         Dispatcher.BeginInvoke(new Action(() => UpdateNavHighlight(false)), DispatcherPriority.Loaded);
         _monitor.Start();
         Motion.FadeSlideIn(ShellGrid, 0, 10, 300);
+        _ = LoadInitialAsync();
     }
+
+    private async Task LoadInitialAsync()
+    {
+        try
+        {
+            if (!_tweaks.StatesLoaded)
+            {
+                await _tweaks.LoadStatesAsync();
+            }
+        }
+        catch
+        {
+            // A broken revert folder must not stop the app. Cards stay off.
+        }
+
+        RefreshViews();
+        if (_home is not null)
+        {
+            await _home.RefreshBackupsAsync();
+        }
+        if (_quick is not null && _tweaks.StatesLoaded)
+        {
+            _quick.RefreshFromCards();
+        }
+    }
+
+    private void OnTweakStateChanged()
+    {
+        _home?.RefreshStats();
+        _quick?.RefreshFromCards();
+    }
+
+    private void RefreshViews()
+    {
+        _home?.RefreshStats();
+        _quick?.RefreshFromCards();
+    }
+
+    // ------------------------------------------------------------------ navigation
 
     private void OnNavChecked(object sender, RoutedEventArgs e)
     {
@@ -86,6 +140,20 @@ public partial class MainWindow : Window
         if (page is HomeView homeView)
         {
             homeView.RefreshStats();
+            _ = homeView.RefreshBackupsAsync();
+        }
+        else if (page is QuickSetupView quick)
+        {
+            if (!_pages.ContainsKey("quick-shown"))
+            {
+                _pages["quick-shown"] = quick;
+                quick.ResetScroll();
+                _ = quick.RescanAsync();
+            }
+            else
+            {
+                quick.RefreshFromCards();
+            }
         }
 
         if (!PageHost.Children.Contains(page))
@@ -122,10 +190,19 @@ public partial class MainWindow : Window
         FrameworkElement page;
         if (key.Equals("home", StringComparison.OrdinalIgnoreCase))
         {
-            var home = new HomeView(_monitor);
-            home.NavigateRequested += NavigateFromHome;
-            home.ToastRequested += ShowToast;
-            page = home;
+            _home = new HomeView(_monitor, _tweaks);
+            _home.NavigateRequested += NavigateFromHome;
+            _home.RestorePointRequested += OnRestorePointRequested;
+            page = _home;
+        }
+        else if (key.Equals("quick", StringComparison.OrdinalIgnoreCase))
+        {
+            _quick = new QuickSetupView(_tweaks);
+            _quick.ToggleRequested += OnCardToggle;
+            _quick.CardActivated += DetailOverlay.Open;
+            _quick.OptimizeRequested += OnQuickOptimizeRequested;
+            _quick.RescanRequested += OnQuickRescan;
+            page = _quick;
         }
         else if (key.Equals("performance", StringComparison.OrdinalIgnoreCase))
         {
@@ -137,6 +214,9 @@ public partial class MainWindow : Window
                 ?? TweakCatalog.Pages[0];
             var view = new CategoryView(data);
             view.CardActivated += DetailOverlay.Open;
+            view.ToggleRequested += OnCardToggle;
+            view.OptimizeAppsRequested += () => _ = RunOptimizeFlowAsync(OptimizationBundles.Apps, null);
+            view.UninstallerRequested += () => UninstallerOverlay.Open();
             page = view;
         }
 
@@ -185,6 +265,365 @@ public partial class MainWindow : Window
             TranslateTransform.YProperty,
             new DoubleAnimation(y, TimeSpan.FromMilliseconds(250)) { EasingFunction = Motion.Ease });
     }
+
+    // ------------------------------------------------------------------ tweak toggles
+
+    private void OnCardToggle(TweakCard card) => _ = ToggleCardAsync(card);
+
+    private async Task ToggleCardAsync(TweakCard card)
+    {
+        if (card.IsBusy)
+        {
+            return;
+        }
+
+        if (card.IsOn)
+        {
+            await RunCardChangeAsync(card, false, null);
+            return;
+        }
+
+        if (card.IsPowerPlanGroup)
+        {
+            var index = await ChoosePowerPresetAsync(card);
+            if (index is null)
+            {
+                return;
+            }
+            await RunCardChangeAsync(card, true, index);
+            return;
+        }
+
+        if (card.HasRisk)
+        {
+            var ok = await ConfirmRiskAsync(card);
+            if (!ok)
+            {
+                return;
+            }
+        }
+
+        await RunCardChangeAsync(card, true, null);
+    }
+
+    private async void OnDetailApplyRequested(TweakCard card, int? presetIndex)
+    {
+        if (card.IsBusy)
+        {
+            return;
+        }
+
+        if (card.IsPowerPlanGroup)
+        {
+            var index = presetIndex ?? card.SelectedPresetIndex;
+            if (card.IsOn && index == card.SelectedPresetIndex)
+            {
+                ShowToast($"{card.Presets[index].Label} is already the active power plan.");
+                return;
+            }
+            await RunCardChangeAsync(card, true, index);
+            return;
+        }
+
+        if (card.IsOn)
+        {
+            await RunCardChangeAsync(card, false, null);
+            return;
+        }
+
+        if (card.HasRisk)
+        {
+            var ok = await ConfirmRiskAsync(card);
+            if (!ok)
+            {
+                return;
+            }
+        }
+
+        await RunCardChangeAsync(card, true, null);
+    }
+
+    private async Task<bool> RunCardChangeAsync(TweakCard card, bool on, int? presetIndex)
+    {
+        card.IsBusy = true;
+        try
+        {
+            var result = await _tweaks.SetAsync(card, on, presetIndex);
+            if (result.Success)
+            {
+                ShowToast(FormatResult(card, on, result.Message));
+            }
+            else
+            {
+                ShowToast($"{card.Title}: {ShortLine(result.Message)}");
+            }
+            RefreshViews();
+            return result.Success;
+        }
+        finally
+        {
+            card.IsBusy = false;
+        }
+    }
+
+    private async Task<bool> ConfirmRiskAsync(TweakCard card)
+    {
+        return await Dialog.ConfirmAsync(new ConfirmRequest
+        {
+            Title = card.RiskWarningTitle,
+            Intro = card.IsRisky
+                ? $"{card.Title} can break or change things you may rely on."
+                : $"{card.Title} changes how Windows behaves.",
+            Message = card.RiskNote ?? "This tweak changes Windows behavior.",
+            IconKey = "lock",
+            Danger = card.IsRisky,
+            ConfirmLabel = card.IsRisky ? "Apply anyway" : "Apply",
+            CancelLabel = "Cancel",
+            FootNote = "You can undo it from the same switch at any time.",
+        });
+    }
+
+    private async Task<int?> ChoosePowerPresetAsync(TweakCard card)
+    {
+        var options = new List<ChooseOption>();
+        for (var i = 0; i < card.Presets.Count; i++)
+        {
+            var preset = card.Presets[i];
+            options.Add(new ChooseOption
+            {
+                Title = preset.Label,
+                Badge = preset.Badge ?? string.Empty,
+                Description = preset.Hint ?? string.Empty,
+                Footnote = card.IsOn && card.SelectedPresetIndex == i ? "Current" : string.Empty,
+            });
+        }
+
+        return await Dialog.ChooseAsync(new ChooseRequest
+        {
+            Title = "Power plan",
+            Intro = "Choose which plan Aurora switches to. Your current Windows plan is backed up first, so you can switch back at any time.",
+            IconKey = "power",
+            Options = options,
+            CancelLabel = "Cancel",
+        });
+    }
+
+    // ------------------------------------------------------------------ quick setup / optimize apps
+
+    private void OnQuickRescan()
+    {
+        if (_quick is not null)
+        {
+            _ = _quick.RescanAsync();
+        }
+    }
+
+    private async void OnQuickOptimizeRequested(OptimizationPlan plan, DetectedComponent? component)
+    {
+        await RunOptimizeFlowAsync(plan, component);
+    }
+
+    private async Task RunOptimizeFlowAsync(OptimizationPlan plan, DetectedComponent? component)
+    {
+        if (Dialog.IsProgressRunning || Dialog.IsOpen)
+        {
+            return;
+        }
+
+        var vendor = component?.Vendor;
+
+        int AddedKeys(OptimizeTier tier)
+        {
+            var keys = OptimizationBundles.KeysFor(plan, tier, vendor);
+            if (tier == OptimizeTier.Safe)
+            {
+                return keys.Count;
+            }
+            var previous = OptimizationBundles.KeysFor(plan, (OptimizeTier)((int)tier - 1), vendor);
+            return keys.Except(previous, StringComparer.OrdinalIgnoreCase).Count();
+        }
+
+        ChooseOption MakeOption(OptimizeTier tier, string name, string summary, string warning, bool danger)
+        {
+            var keys = OptimizationBundles.KeysFor(plan, tier, vendor);
+            var cards = _tweaks.CardsForKeys(keys);
+            var on = cards.Count(c => c.IsOn);
+            var added = AddedKeys(tier);
+            var text = summary + $" Adds {added} tweak{(added == 1 ? string.Empty : "s")}.";
+            if (on > 0 && cards.Count > 0)
+            {
+                text += $" {on} already on.";
+            }
+            return new ChooseOption
+            {
+                Title = name,
+                Description = text,
+                Warning = warning,
+                IsDanger = danger && !string.IsNullOrWhiteSpace(warning),
+            };
+        }
+
+        var options = new List<ChooseOption>
+        {
+            MakeOption(OptimizeTier.Safe, plan.SafeName, plan.SafeSummary, string.Empty, false),
+            MakeOption(OptimizeTier.Moderate, plan.ModerateName, plan.ModerateSummary, plan.ModerateWarning ?? string.Empty, false),
+            MakeOption(OptimizeTier.Maximum, plan.MaximumName, plan.MaximumSummary, plan.MaxWarning, true),
+        };
+
+        var title = component is not null
+            ? $"Optimize {plan.Title}"
+            : plan.Id == "apps" ? "Optimize apps" : $"Optimize {plan.Title}";
+        var iconKey = component?.Icon ?? (plan.Id == "qol" ? "qol" : "spark");
+
+        var choice = await Dialog.ChooseAsync(new ChooseRequest
+        {
+            Title = title,
+            Intro = "Choose a tier. Aurora applies the tweaks one by one and lists every one below with a switch, so you can turn any of them off again.",
+            IconKey = iconKey,
+            Options = options,
+            CancelLabel = "Cancel",
+        });
+        if (choice is null)
+        {
+            return;
+        }
+
+        var chosen = (OptimizeTier)choice.Value;
+        var chosenCards = _tweaks.CardsForKeys(OptimizationBundles.KeysFor(plan, chosen, vendor));
+        if (chosenCards.Count == 0)
+        {
+            ShowToast("No tweaks in that tier apply to this PC.");
+            return;
+        }
+
+        BulkOutcome? outcome = null;
+        var error = await Dialog.RunProgressAsync(
+            $"Applying {plan.Title}",
+            $"Installing the {TierLabel(plan, chosen)} set: {chosenCards.Count} tweaks…",
+            "spark",
+            async progress =>
+            {
+                outcome = await _tweaks.ApplyManyAsync(chosenCards, progress);
+            });
+
+        if (error is not null)
+        {
+            ShowToast($"{plan.Title}: {ShortLine(error.Message)}");
+            RefreshViews();
+            return;
+        }
+        if (outcome is null)
+        {
+            return;
+        }
+
+        if (!plan.Id.Equals("apps", StringComparison.OrdinalIgnoreCase))
+        {
+            _quick?.SetAppliedTier(plan.Id, chosen);
+        }
+        RefreshViews();
+        ShowToast(BuildBulkToast(plan, chosen, outcome));
+    }
+
+    private static string TierLabel(OptimizationPlan plan, OptimizeTier tier) => tier switch
+    {
+        OptimizeTier.Safe => plan.SafeName,
+        OptimizeTier.Moderate => plan.ModerateName,
+        _ => plan.MaximumName,
+    };
+
+    private static string BuildBulkToast(OptimizationPlan plan, OptimizeTier tier, BulkOutcome outcome)
+    {
+        var text = $"{plan.Title}: {TierLabel(plan, tier)} set done. {outcome.Applied} applied";
+        if (outcome.AlreadyOn > 0) text += $", {outcome.AlreadyOn} already on";
+        if (outcome.Skipped > 0) text += $", {outcome.Skipped} not for this PC";
+        if (outcome.Failed > 0) text += $", {outcome.Failed} failed";
+        text += ".";
+        if (outcome.Failed > 0 && outcome.Errors.Count > 0)
+        {
+            text += " " + ShortLine(outcome.Errors[0]);
+        }
+        if (!string.IsNullOrWhiteSpace(outcome.Note))
+        {
+            text += " " + outcome.Note;
+        }
+        return text;
+    }
+
+    // ------------------------------------------------------------------ restore point
+
+    private async void OnRestorePointRequested()
+    {
+        if (Dialog.IsProgressRunning)
+        {
+            return;
+        }
+
+        RestorePointResult? result = null;
+        var error = await Dialog.RunProgressAsync(
+            "Creating a restore point",
+            "Windows is saving a System Restore point. This can take a moment.",
+            "backup",
+            async _ =>
+            {
+                result = await _tweaks.CreateRestorePointAsync();
+            });
+
+        if (error is not null)
+        {
+            ShowToast("Restore point failed: " + ShortLine(error.Message));
+            return;
+        }
+
+        if (result is null)
+        {
+            return;
+        }
+
+        if (result.Success)
+        {
+            ShowToast("Restore point created.");
+        }
+        else if (result.UsedFallback)
+        {
+            ShowToast("Daily restore point limit reached — Aurora saved a registry backup instead.");
+        }
+        else
+        {
+            ShowToast("Restore point failed: " + ShortLine(result.Message));
+        }
+
+        if (_home is not null)
+        {
+            await _home.RefreshBackupsAsync();
+        }
+    }
+
+    private static string FormatResult(TweakCard card, bool on, string message)
+    {
+        var fallback = card.IsPowerPlanGroup ? string.Empty : on ? $"{card.Title} applied." : $"{card.Title} reverted.";
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            return fallback;
+        }
+        if (message.Contains("restore point limit", StringComparison.OrdinalIgnoreCase))
+        {
+            return $"{fallback} {RestorePointService.DailyLimitMessage}".Trim();
+        }
+        return message;
+    }
+
+    private static string ShortLine(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return "unknown error";
+        }
+        var line = text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? text;
+        return line.Length > 180 ? line[..180] + "…" : line.Trim();
+    }
+
+    // ------------------------------------------------------------------ toast + window chrome
 
     private void ShowToast(string message)
     {
@@ -239,7 +678,22 @@ public partial class MainWindow : Window
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape && DetailOverlay.IsOpen)
+        if (e.Key != Key.Escape)
+        {
+            return;
+        }
+
+        if (Dialog.IsOpen)
+        {
+            Dialog.Close();
+            e.Handled = true;
+        }
+        else if (UninstallerOverlay.IsOpen)
+        {
+            UninstallerOverlay.Close();
+            e.Handled = true;
+        }
+        else if (DetailOverlay.IsOpen)
         {
             DetailOverlay.Close();
             e.Handled = true;

@@ -28,12 +28,15 @@
     <SolidColorBrush x:Key="AccentHoverBrush" Color="#FFFFFF" />
     <SolidColorBrush x:Key="AccentTextBrush" Color="#0E0E0E" />
 
-    <!-- Monochrome status tones. Risk is shown with a white warning and a label,
-         safety with a grey lock. Nothing is green, red, amber or blue. -->
-    <SolidColorBrush x:Key="RiskBrush" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="RiskSoftBrush" Color="#E3E3E3" />
-    <SolidColorBrush x:Key="RiskSurfaceBrush" Color="#191919" />
-    <SolidColorBrush x:Key="RiskBorderBrush" Color="#333333" />
+    <!-- Red is used only where something is risky: red locks, risk banners and the
+         danger button in confirm dialogs. Everything else stays monochrome. -->
+    <SolidColorBrush x:Key="RiskBrush" Color="#F06266" />
+    <SolidColorBrush x:Key="RiskSoftBrush" Color="#FFC6C8" />
+    <SolidColorBrush x:Key="RiskSurfaceBrush" Color="#1F1315" />
+    <SolidColorBrush x:Key="RiskBorderBrush" Color="#5C2529" />
+    <SolidColorBrush x:Key="DangerBrush" Color="#E5484D" />
+    <SolidColorBrush x:Key="DangerHoverBrush" Color="#F2585D" />
+    <SolidColorBrush x:Key="DangerTextBrush" Color="#FFFFFF" />
     <SolidColorBrush x:Key="SafeBrush" Color="#8A8A8A" />
     <SolidColorBrush x:Key="ImpactBrush" Color="#F2F2F2" />
     <SolidColorBrush x:Key="ImpactTrackBrush" Color="#303030" />

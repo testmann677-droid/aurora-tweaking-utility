@@ -6,8 +6,8 @@
         <Border x:Name="Scrim" Background="#B8070707" Opacity="0" MouseLeftButtonDown="OnScrimMouseDown" />
 
         <Border x:Name="Dialog"
-                Width="540"
-                MaxHeight="660"
+                Width="560"
+                MaxHeight="670"
                 Background="{StaticResource CardBrush}"
                 BorderBrush="{StaticResource CardBorderBrush}"
                 BorderThickness="1"
@@ -61,7 +61,7 @@
                             </Border>
                             <StackPanel Grid.Column="1" Margin="12,0,14,0">
                                 <TextBlock x:Name="TitleText" FontSize="18.5" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock x:Name="MetaText" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,5,0,0" />
+                                <TextBlock x:Name="MetaText" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,5,0,0" TextWrapping="Wrap" />
                             </StackPanel>
                             <Button Grid.Column="2" Style="{StaticResource DialogCloseButton}" Click="OnCloseClick" VerticalAlignment="Top" Margin="0,-2,-6,0" AutomationProperties.Name="Close">
                                 <Path Data="{StaticResource IconClose}" Width="15" Height="15" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
@@ -88,7 +88,8 @@
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <Path Data="{StaticResource IconWarning}"
+                                <Path x:Name="RiskBannerIcon"
+                                      Data="{StaticResource IconLock}"
                                       Width="16"
                                       Height="16"
                                       Stretch="Uniform"
@@ -99,13 +100,19 @@
                                       StrokeEndLineCap="Round"
                                       VerticalAlignment="Top"
                                       Margin="0,2,0,0" />
-                                <TextBlock x:Name="RiskBannerText"
-                                           Grid.Column="1"
-                                           FontSize="12.5"
-                                           Foreground="{StaticResource RiskSoftBrush}"
-                                           TextWrapping="Wrap"
-                                           LineHeight="18"
-                                           Margin="10,0,0,0" />
+                                <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                                    <TextBlock x:Name="RiskBannerTitle"
+                                               Text="What it breaks"
+                                               FontSize="12"
+                                               FontWeight="SemiBold"
+                                               Foreground="{StaticResource TextBrush}" />
+                                    <TextBlock x:Name="RiskBannerText"
+                                               FontSize="12.5"
+                                               Foreground="{StaticResource RiskSoftBrush}"
+                                               TextWrapping="Wrap"
+                                               LineHeight="18"
+                                               Margin="0,4,0,0" />
+                                </StackPanel>
                             </Grid>
                         </Border>
 
@@ -113,33 +120,15 @@
                             <TextBlock Text="What it does" Style="{StaticResource SectionLabel}" />
                             <TextBlock x:Name="DoesText" Style="{StaticResource BodyText}" />
 
-                            <TextBlock Text="Good for" Style="{StaticResource SectionLabel}" Margin="0,16,0,0" />
-                            <TextBlock x:Name="GoodForText" Style="{StaticResource BodyText}" />
-
-                            <TextBlock Text="Keep off if" Style="{StaticResource SectionLabel}" Margin="0,16,0,0" />
-                            <TextBlock x:Name="KeepOffText" Style="{StaticResource BodyText}" />
+                            <StackPanel x:Name="ConditionSection" Margin="0,16,0,0" Visibility="Collapsed">
+                                <TextBlock Text="Works only when" Style="{StaticResource SectionLabel}" />
+                                <TextBlock x:Name="ConditionText" Style="{StaticResource BodyText}" />
+                            </StackPanel>
                         </StackPanel>
 
                         <StackPanel x:Name="PresetsSection" Margin="0,18,0,4" Visibility="Collapsed">
-                            <TextBlock Text="Preset values" Style="{StaticResource SectionLabel}" />
-                            <ItemsControl x:Name="PresetsList" Margin="0,6,0,0" Focusable="False">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <RadioButton Style="{StaticResource PresetRadioStyle}"
-                                                     GroupName="DetailPresets"
-                                                     Margin="0,0,0,2"
-                                                     AutomationProperties.Name="{Binding Label}"
-                                                     IsChecked="{Binding IsRecommended, Mode=OneTime}">
-                                            <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="{Binding Label}" FontSize="13.5" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" />
-                                                <Border Background="#252525" CornerRadius="6" Padding="7,3" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="{Binding BadgeVisibility}">
-                                                    <TextBlock Text="{Binding Badge}" FontSize="10.5" FontWeight="Medium" Foreground="#D6D6D6" />
-                                                </Border>
-                                            </StackPanel>
-                                        </RadioButton>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                            <TextBlock Text="Switch to" Style="{StaticResource SectionLabel}" />
+                            <StackPanel x:Name="PresetsList" Margin="0,6,0,0" />
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
@@ -147,9 +136,9 @@
                 <Border Grid.Row="1" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,1,0,0" Padding="28,14,28,16">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button Content="Close" Style="{StaticResource QuietButton}" Height="38" Margin="0,0,8,0" Click="OnCloseClick" />
-                        <Button x:Name="ApplyButton" Style="{StaticResource PrimaryButton}" Height="38" Width="104" Padding="0" Click="OnApplyClick" AutomationProperties.Name="Apply tweak">
+                        <Button x:Name="ApplyButton" Style="{StaticResource PrimaryButton}" Height="38" MinWidth="104" Padding="16,0" Click="OnApplyClick" AutomationProperties.Name="Apply tweak">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="Apply" VerticalAlignment="Center" />
+                                <TextBlock x:Name="ApplyButtonText" Text="Apply" VerticalAlignment="Center" />
                                 <Path Data="{StaticResource IconArrowRight}" Width="14" Height="14" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" Margin="7,0,0,0" />
                             </StackPanel>
                         </Button>

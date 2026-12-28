@@ -10,6 +10,10 @@
         </Grid.RowDefinitions>
 
         <Grid Margin="0,0,4,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
             <StackPanel>
                 <TextBlock x:Name="PageTitle"
                            FontSize="26"
@@ -19,15 +23,43 @@
                 <TextBlock x:Name="PageSubtitle"
                            FontSize="12.5"
                            Foreground="{StaticResource TextSecondaryBrush}"
-                           Margin="0,5,0,0" />
+                           Margin="0,5,0,0"
+                           TextWrapping="Wrap" />
             </StackPanel>
-            <TextBlock x:Name="CountText"
-                       Text="0 tweaks"
-                       FontSize="12"
-                       Foreground="{StaticResource TextSecondaryBrush}"
-                       HorizontalAlignment="Right"
-                       VerticalAlignment="Bottom"
-                       Margin="0,0,0,3" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="16,0,0,0">
+                <Button x:Name="OptimizeAppsButton"
+                        Style="{StaticResource SubtleButton}"
+                        Height="34"
+                        Padding="12,0"
+                        Margin="0,0,8,0"
+                        Click="OnOptimizeAppsClick"
+                        Visibility="Collapsed"
+                        AutomationProperties.Name="Optimize apps">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="{StaticResource IconSpark}" Width="14" Height="14" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
+                        <TextBlock Text="Optimize apps" FontSize="12.5" FontWeight="Medium" Margin="7,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="UninstallerButton"
+                        Style="{StaticResource SubtleButton}"
+                        Height="34"
+                        Padding="12,0"
+                        Margin="0,0,12,0"
+                        Click="OnUninstallerClick"
+                        Visibility="Collapsed"
+                        AutomationProperties.Name="Uninstaller">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="{StaticResource IconTrash}" Width="14" Height="14" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
+                        <TextBlock Text="Uninstaller" FontSize="12.5" FontWeight="Medium" Margin="7,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <TextBlock x:Name="CountText"
+                           Text="0 tweaks"
+                           FontSize="12"
+                           Foreground="{StaticResource TextSecondaryBrush}"
+                           VerticalAlignment="Center"
+                           Margin="0,0,0,1" />
+            </StackPanel>
         </Grid>
 
         <Grid x:Name="TabsHost"
@@ -69,7 +101,7 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <controls:TweakCardView CardActivated="OnCardActivated" />
+                            <controls:TweakCardView CardActivated="OnCardActivated" ToggleRequested="OnToggleRequested" />
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>

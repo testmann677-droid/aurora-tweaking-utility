@@ -79,16 +79,18 @@
                         </Border>
                         <Border x:Name="RiskBadge"
                                 Background="Transparent"
-                                Padding="5,4,5,4"
+                                CornerRadius="6"
+                                Padding="6,3,6,3"
                                 Margin="3,0,0,0"
                                 Cursor="Help"
                                 ToolTipService.IsEnabled="False"
                                 MouseEnter="OnRiskEnter"
-                                MouseLeave="OnBadgeLeave">
+                                MouseLeave="OnBadgeLeave"
+                                Visibility="Collapsed">
                             <StackPanel Orientation="Horizontal">
                                 <Path x:Name="RiskIcon"
-                                      Width="13"
-                                      Height="13"
+                                      Width="12"
+                                      Height="12"
                                       Stretch="Uniform"
                                       StrokeThickness="1.7"
                                       StrokeLineJoin="Round"
@@ -97,12 +99,11 @@
                                       VerticalAlignment="Center" />
                                 <TextBlock x:Name="RiskLabel"
                                            Text="RISKY"
-                                           FontSize="9.5"
+                                           FontSize="11.5"
                                            FontWeight="SemiBold"
                                            Foreground="{StaticResource TextBrush}"
                                            Margin="5,0,0,0"
-                                           VerticalAlignment="Center"
-                                           Visibility="Collapsed" />
+                                           VerticalAlignment="Center" />
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -110,8 +111,7 @@
                     <controls:ToggleSwitch x:Name="Toggle"
                                            Style="{StaticResource ToggleSwitchStyle}"
                                            HorizontalAlignment="Right"
-                                           VerticalAlignment="Center"
-                                           IsChecked="{Binding IsOn, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                           VerticalAlignment="Center" />
                 </Grid>
             </Grid>
         </Border>
@@ -129,7 +129,7 @@
                     CornerRadius="10"
                     Padding="12,9,12,9"
                     Margin="0,0,0,8"
-                    MaxWidth="286">
+                    MaxWidth="300">
                 <TextBlock x:Name="TipText"
                            FontSize="12"
                            Foreground="#EDEDED"

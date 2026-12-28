@@ -40,16 +40,12 @@ public partial class InstallerWindow : Window
             SubtitleText.Text = info.ExistingVersion is null
                 ? "Update"
                 : sameVersion ? $"Version {info.ExistingVersion}" : $"Update from version {info.ExistingVersion}";
-            FooterNote.Text = info.ExistingVersion is null || sameVersion
-                ? "Aurora Tweaking Utility is already installed. Setup will update it in place."
-                : $"Version {info.ExistingVersion} is installed. Setup will update it to version {InstallService.Version}.";
             PrimaryLabel.Text = "Update";
             System.Windows.Automation.AutomationProperties.SetName(PrimaryButton, "Update");
         }
         else
         {
             SubtitleText.Text = "Tweaking Utility";
-            FooterNote.Text = "By continuing, you install Aurora Tweaking Utility on this PC. Windows 10 and 11, 64-bit.";
             PrimaryLabel.Text = "Install";
         }
 

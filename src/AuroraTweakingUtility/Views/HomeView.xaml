@@ -62,7 +62,7 @@
                                                FontWeight="SemiBold"
                                                Foreground="{StaticResource TextBrush}" />
                                     <TextBlock Text="CPU and memory over 60 seconds"
-                                               FontSize="11.5"
+                                               FontSize="12"
                                                Foreground="{StaticResource TextSecondaryBrush}"
                                                Margin="0,3,0,0" />
                                 </StackPanel>
@@ -110,14 +110,14 @@
                                 <Ellipse Width="6" Height="6" Fill="{StaticResource AccentBrush}" VerticalAlignment="Center" />
                                 <TextBlock x:Name="HomeCpuLegend"
                                            Text="CPU 0%"
-                                           FontSize="11.5"
+                                           FontSize="12"
                                            Foreground="{StaticResource TextSecondaryBrush}"
                                            Margin="6,0,16,0"
                                            VerticalAlignment="Center" />
                                 <Ellipse Width="6" Height="6" Fill="#787878" VerticalAlignment="Center" />
                                 <TextBlock x:Name="HomeRamLegend"
                                            Text="RAM 0%"
-                                           FontSize="11.5"
+                                           FontSize="12"
                                            Foreground="{StaticResource TextSecondaryBrush}"
                                            Margin="6,0,0,0"
                                            VerticalAlignment="Center" />
@@ -149,7 +149,7 @@
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
                                 <TextBlock Text="Tweaks applied"
-                                           FontSize="11.5"
+                                           FontSize="12"
                                            Foreground="{StaticResource TextSecondaryBrush}"
                                            VerticalAlignment="Center" />
                                 <Button Style="{StaticResource LinkButton}"
@@ -168,7 +168,7 @@
                                                Foreground="{StaticResource TextBrush}" />
                                     <TextBlock x:Name="TweaksHintText"
                                                Text="Nothing applied yet."
-                                               FontSize="11.5"
+                                               FontSize="12"
                                                Foreground="{StaticResource TextMutedBrush}"
                                                Margin="8,0,0,6"
                                                VerticalAlignment="Bottom" />
@@ -183,7 +183,7 @@
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
                                 <TextBlock Text="Backups"
-                                           FontSize="11.5"
+                                           FontSize="12"
                                            Foreground="{StaticResource TextSecondaryBrush}"
                                            VerticalAlignment="Center" />
                                 <Button Style="{StaticResource LinkButton}"
@@ -194,13 +194,15 @@
                                         Click="OnBackupClick"
                                         AutomationProperties.Name="Create backup" />
                                 <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,3,0,0">
-                                    <TextBlock Text="0"
+                                    <TextBlock x:Name="BackupsCountText"
+                                               Text="0"
                                                FontSize="28"
                                                FontWeight="SemiBold"
                                                FontFamily="{StaticResource DisplayFont}"
                                                Foreground="{StaticResource TextBrush}" />
-                                    <TextBlock Text="No backup yet."
-                                               FontSize="11.5"
+                                    <TextBlock x:Name="BackupsHintText"
+                                               Text="No backup yet."
+                                               FontSize="12"
                                                Foreground="{StaticResource TextMutedBrush}"
                                                Margin="8,0,0,6"
                                                VerticalAlignment="Bottom" />
@@ -232,17 +234,16 @@
                         <Border Grid.Column="2" Width="1" Background="{StaticResource HairlineBrush}" HorizontalAlignment="Left" Margin="0,11" />
                         <Border Grid.Column="3" Width="1" Background="{StaticResource HairlineBrush}" HorizontalAlignment="Left" Margin="0,11" />
 
-                        <Button Style="{StaticResource ShortcutButton}" Click="OnGeneralClick" AutomationProperties.Name="Browse general tweaks">
+                        <Button Style="{StaticResource ShortcutButton}" Click="OnQuickClick" AutomationProperties.Name="Open Quick Setup">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <Path Data="{StaticResource IconSliders}" Width="16" Height="16" Stretch="Uniform" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
+                                <Path Data="{StaticResource IconSpark}" Width="16" Height="16" Stretch="Uniform" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
                                 <StackPanel Grid.Column="1" Margin="10,0,6,0" VerticalAlignment="Center">
-                                    <TextBlock Text="General tweaks" FontSize="12.5" FontWeight="Medium" Foreground="{StaticResource TextBrush}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="Core, privacy, QOL" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="Quick Setup" FontSize="13" FontWeight="Medium" Foreground="{StaticResource TextBrush}" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                                 <Path Grid.Column="2" Data="{StaticResource IconChevronRight}" Width="12" Height="12" Stretch="Uniform" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
                             </Grid>
@@ -257,8 +258,7 @@
                                 </Grid.ColumnDefinitions>
                                 <Path Data="{StaticResource IconBackup}" Width="16" Height="16" Stretch="Uniform" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
                                 <StackPanel Grid.Column="1" Margin="10,0,6,0" VerticalAlignment="Center">
-                                    <TextBlock Text="Restore point" FontSize="12.5" FontWeight="Medium" Foreground="{StaticResource TextBrush}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="Back up first" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="Restore point" FontSize="13" FontWeight="Medium" Foreground="{StaticResource TextBrush}" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                                 <Path Grid.Column="2" Data="{StaticResource IconChevronRight}" Width="12" Height="12" Stretch="Uniform" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
                             </Grid>
@@ -273,8 +273,7 @@
                                 </Grid.ColumnDefinitions>
                                 <Path Data="{StaticResource IconGlobe}" Width="16" Height="16" Stretch="Uniform" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
                                 <StackPanel Grid.Column="1" Margin="10,0,6,0" VerticalAlignment="Center">
-                                    <TextBlock Text="Network tune" FontSize="12.5" FontWeight="Medium" Foreground="{StaticResource TextBrush}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="DNS and latency" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="Network tune" FontSize="13" FontWeight="Medium" Foreground="{StaticResource TextBrush}" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                                 <Path Grid.Column="2" Data="{StaticResource IconChevronRight}" Width="12" Height="12" Stretch="Uniform" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
                             </Grid>
@@ -289,8 +288,7 @@
                                 </Grid.ColumnDefinitions>
                                 <Path Data="{StaticResource IconTrash}" Width="16" Height="16" Stretch="Uniform" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
                                 <StackPanel Grid.Column="1" Margin="10,0,6,0" VerticalAlignment="Center">
-                                    <TextBlock Text="Debloat" FontSize="12.5" FontWeight="Medium" Foreground="{StaticResource TextBrush}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="Remove clutter" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="Debloat" FontSize="13" FontWeight="Medium" Foreground="{StaticResource TextBrush}" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                                 <Path Grid.Column="2" Data="{StaticResource IconChevronRight}" Width="12" Height="12" Stretch="Uniform" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
                             </Grid>

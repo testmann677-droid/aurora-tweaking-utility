@@ -19,7 +19,7 @@
 
             <Grid>
                 <TextBlock x:Name="LabelText"
-                           FontSize="11.5"
+                           FontSize="12"
                            FontWeight="Medium"
                            Foreground="{StaticResource TextSecondaryBrush}"
                            VerticalAlignment="Center" />
@@ -62,7 +62,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <TextBlock x:Name="CaptionText"
-                           FontSize="11"
+                           FontSize="12"
                            Foreground="{StaticResource TextMutedBrush}"
                            TextTrimming="CharacterEllipsis" />
                 <Border x:Name="BarTrack"

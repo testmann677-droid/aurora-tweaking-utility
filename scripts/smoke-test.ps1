@@ -134,6 +134,23 @@ function Find-ElementByName {
     return $null
 }
 
+function Find-TextContaining {
+    param($Window, [string]$Text, [int]$TimeoutSec = 10)
+    $deadline = (Get-Date).AddSeconds($TimeoutSec)
+    $condition = New-Object System.Windows.Automation.PropertyCondition(
+        [System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Text)
+    do {
+        $texts = $Window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition)
+        foreach ($item in $texts) {
+            if ($item.Current.Name -like "*$Text*") {
+                return $item
+            }
+        }
+        Start-Sleep -Milliseconds 250
+    } while ((Get-Date) -lt $deadline)
+    return $null
+}
+
 function Wait-ElementById {
     param($Window, [string]$AutomationId, [int]$TimeoutSec = 15)
     $deadline = (Get-Date).AddSeconds($TimeoutSec)
@@ -302,18 +319,18 @@ try {
     Start-Sleep -Seconds 3
     Assert-ProcessAlive -Process $app -Name "Aurora Tweaking Utility"
 
-    $mainWindow = Wait-AppWindow -ProcessId $app.Id -Title "Aurora Tweaking Utility" -TimeoutSec 25
+    $mainWindow = Wait-AppWindow -ProcessId $app.Id -Title "Aurora Tweaking Utility" -TimeoutSec 30
     if ($null -eq $mainWindow) {
         Show-AppCrashInfo
         throw "The main window did not appear."
     }
 
-    Start-Sleep -Milliseconds 900
+    Start-Sleep -Milliseconds 1200
     Move-CursorAway
     Save-WindowShot -Window $mainWindow -FileName "app-home.png"
 
     # Hover a link and a sidebar item so the hover fades run on Windows.
-    $openPerf = Find-ElementByName -Window $mainWindow -Name "Open performance" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 5
+    $openPerf = Find-ElementByName -Window $mainWindow -Name "Open performance" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 8
     if ($null -eq $openPerf) { throw "The Open performance button was not found." }
     $openPerfRect = $openPerf.Current.BoundingRectangle
     [void][Native]::SetCursorPos([int]($openPerfRect.Left + $openPerfRect.Width / 2), [int]($openPerfRect.Top + $openPerfRect.Height / 2))
@@ -329,13 +346,12 @@ try {
     Move-CursorAway
     Start-Sleep -Milliseconds 300
 
-    Write-Step "2/7 Open the General page, switch tabs and test both dialogs"
+    Write-Step "2/7 General: apply and revert a safe tweak, switch the power plan"
     Select-Radio -Window $mainWindow -Name "General"
     Start-Sleep -Milliseconds 1100
     Move-CursorAway
     Save-WindowShot -Window $mainWindow -FileName "app-general.png"
 
-    # Switch sub-tabs (animated card swap and sliding underline), then return to Core.
     Select-Radio -Window $mainWindow -Name "Privacy"
     Start-Sleep -Milliseconds 900
     Move-CursorAway
@@ -343,49 +359,60 @@ try {
     Select-Radio -Window $mainWindow -Name "Core"
     Start-Sleep -Milliseconds 900
 
-    # Open the first card in the grid by clicking its title.
     $handle = [IntPtr]$mainWindow.Current.NativeWindowHandle
     $windowRect = New-Object Native+RECT
     [void][Native]::GetWindowRect($handle, [ref]$windowRect)
-    $cardTitle = Find-ElementByName -Window $mainWindow -Name "Disable Windows Animations" -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 6
-    if ($null -ne $cardTitle) {
-        $titleRect = $cardTitle.Current.BoundingRectangle
-        Click-At -X ([int]($titleRect.Left + $titleRect.Width / 2)) -Y ([int]($titleRect.Top + $titleRect.Height / 2))
-    }
-    else {
-        Click-At -X ($windowRect.Left + 430) -Y ($windowRect.Top + 330)
-    }
+    $cardTitle = Find-ElementByName -Window $mainWindow -Name "Disable Windows Animations" -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 8
+    if ($null -eq $cardTitle) { throw "The Disable Windows Animations card was not found." }
+    $titleRect = $cardTitle.Current.BoundingRectangle
+    Click-At -X ([int]($titleRect.Left + $titleRect.Width / 2)) -Y ([int]($titleRect.Top + $titleRect.Height / 2))
     Start-Sleep -Milliseconds 900
+    Move-CursorAway
     Save-WindowShot -Window $mainWindow -FileName "app-detail.png"
 
-    [void][Native]::SetForegroundWindow($handle)
-    Start-Sleep -Milliseconds 200
-    [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
-    Start-Sleep -Milliseconds 500
+    $applyButton = Find-ElementByName -Window $mainWindow -Name "Apply" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 6
+    if ($null -eq $applyButton) { throw "The Apply button was not found in the detail dialog." }
+    Invoke-Element -Element $applyButton
 
-    # Open the Power plan tab, pick a preset value in the dialog and press Apply.
+    $toast = Find-TextContaining -Window $mainWindow -Text "applied" -TimeoutSec 90
+    if ($null -eq $toast) {
+        Show-AppCrashInfo
+        throw "The apply toast did not appear after pressing Apply."
+    }
+    Start-Sleep -Milliseconds 200
+    Save-WindowShot -Window $mainWindow -FileName "app-toast.png"
+    Start-Sleep -Milliseconds 1500
+
+    # Open the same card again. It is on now, so the dialog button reads Revert.
+    $cardTitle = Find-ElementByName -Window $mainWindow -Name "Disable Windows Animations" -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 8
+    if ($null -eq $cardTitle) { throw "The card was not found for the revert check." }
+    $titleRect = $cardTitle.Current.BoundingRectangle
+    Click-At -X ([int]($titleRect.Left + $titleRect.Width / 2)) -Y ([int]($titleRect.Top + $titleRect.Height / 2))
+    Start-Sleep -Milliseconds 800
+    $revertButton = Find-ElementByName -Window $mainWindow -Name "Revert" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 6
+    if ($null -eq $revertButton) { throw "The Revert button was not found for the applied tweak." }
+    Invoke-Element -Element $revertButton
+    $revertToast = Find-TextContaining -Window $mainWindow -Text "reverted" -TimeoutSec 60
+    if ($null -eq $revertToast) { throw "The revert toast did not appear." }
+    Write-Host "Safe tweak applied and reverted."
+    Start-Sleep -Milliseconds 1200
+
+    # Power plan card: open it, pick Aurora Performance Plan and apply.
     Select-Radio -Window $mainWindow -Name "Power plan"
     Start-Sleep -Milliseconds 1000
-    $powerTitle = Find-ElementByName -Window $mainWindow -Name "Aurora Power Plan" -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 6
-    if ($null -eq $powerTitle) {
-        throw "The Aurora Power Plan card was not found in the Power plan tab."
-    }
+    $powerTitle = Find-ElementByName -Window $mainWindow -Name "Aurora Performance Plan" -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 8
+    if ($null -eq $powerTitle) { throw "The Aurora Performance Plan card was not found in the Power plan tab." }
     $powerRect = $powerTitle.Current.BoundingRectangle
     Click-At -X ([int]($powerRect.Left + $powerRect.Width / 2)) -Y ([int]($powerRect.Top + $powerRect.Height / 2))
-    Start-Sleep -Milliseconds 800
-
-    # Scroll the dialog down so the preset values are in view before selecting one.
+    Start-Sleep -Milliseconds 900
     $dialogX = [int]($windowRect.Left + $windowRect.Width / 2)
     $dialogY = [int]($windowRect.Top + $windowRect.Height / 2)
     Scroll-At -X $dialogX -Y $dialogY -Delta -360
     Scroll-At -X $dialogX -Y $dialogY -Delta -360
     Scroll-At -X $dialogX -Y $dialogY -Delta -360
-    Start-Sleep -Milliseconds 250
-
-    $preset = Find-ElementByName -Window $mainWindow -Name "Balanced" -ControlType ([System.Windows.Automation.ControlType]::RadioButton) -TimeoutSec 5
-    if ($null -eq $preset) {
-        throw "The Balanced preset option was not found in the detail dialog."
-    }
+    Start-Sleep -Milliseconds 300
+    $preset = Find-ElementByName -Window $mainWindow -Name "Aurora Performance Plan" -ControlType ([System.Windows.Automation.ControlType]::RadioButton) -TimeoutSec 5
+    if ($null -eq $preset) { throw "The Aurora Performance Plan preset option was not found in the detail dialog." }
     try {
         $preset.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
     }
@@ -397,60 +424,77 @@ try {
     Move-CursorAway
     Save-WindowShot -Window $mainWindow -FileName "app-detail-presets.png"
 
-    $applyButton = Find-ElementByName -Window $mainWindow -Name "Apply tweak" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 5
-    if ($null -eq $applyButton) {
-        throw "The Apply button was not found in the detail dialog."
-    }
-    Invoke-Element -Element $applyButton
-    Start-Sleep -Milliseconds 650
-    Save-WindowShot -Window $mainWindow -FileName "app-toast.png"
+    $applyPlan = Find-ElementByName -Window $mainWindow -Name "Apply plan" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 5
+    if ($null -eq $applyPlan) { throw "The Apply plan button was not found." }
+    Invoke-Element -Element $applyPlan
+    $planToast = Find-TextContaining -Window $mainWindow -Text "active power plan" -TimeoutSec 90
+    if ($null -eq $planToast) { Show-AppCrashInfo; throw "The power plan toast did not appear." }
+    Write-Host "Power plan toast: $($planToast.Current.Name)"
+    Start-Sleep -Milliseconds 150
+    Save-WindowShot -Window $mainWindow -FileName "app-powerplan-toast.png"
+    Start-Sleep -Milliseconds 1200
 
-    $toastSeen = $false
-    $textCondition = New-Object System.Windows.Automation.PropertyCondition(
-        [System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Text)
-    $texts = $mainWindow.FindAll([System.Windows.Automation.TreeScope]::Descendants, $textCondition)
-    foreach ($item in $texts) {
-        if ($item.Current.Name -like "Preview build*") {
-            $toastSeen = $true
-            break
-        }
-    }
-    Write-Host "Apply toast visible: $toastSeen"
-    if (-not $toastSeen) {
-        throw "The Apply toast did not appear after pressing Apply."
-    }
-    Start-Sleep -Milliseconds 2400
-
-    Write-Step "3/7 Switch a tweak on, open every page and check the app stays up"
-    Select-Radio -Window $mainWindow -Name "Core"
+    Write-Step "3/7 Quick Setup, Debloat uninstaller and the remaining pages"
+    Select-Radio -Window $mainWindow -Name "Quick Setup"
     Start-Sleep -Milliseconds 900
-    $toggled = $false
-    try {
-        $nameCondition = New-Object System.Windows.Automation.PropertyCondition(
-            [System.Windows.Automation.AutomationElement]::NameProperty, "Disable Windows Animations")
-        $named = $mainWindow.FindAll([System.Windows.Automation.TreeScope]::Descendants, $nameCondition)
-        foreach ($element in $named) {
-            try {
-                $togglePattern = $element.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
-                $togglePattern.Toggle()
-                $toggled = $true
-                break
-            }
-            catch {
-                # Not the switch; check the next element with this name.
-            }
-        }
-    }
-    catch {
-        Write-Host "Toggle automation skipped: $($_.Exception.Message)"
-    }
-    Write-Host "Toggle flipped: $toggled"
+    $optimizeCpu = Find-ElementByName -Window $mainWindow -Name "Optimize CPU" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 60
+    if ($null -eq $optimizeCpu) { Show-AppCrashInfo; throw "Quick Setup did not finish scanning the PC." }
+    Start-Sleep -Milliseconds 600
+    Move-CursorAway
+    Save-WindowShot -Window $mainWindow -FileName "app-quick-setup.png"
+
+    Invoke-Element -Element $optimizeCpu
+    $chooseSafe = Find-ElementByName -Window $mainWindow -Name "Choose Safe" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 10
+    if ($null -eq $chooseSafe) { throw "The Safe tier option was not found." }
     Start-Sleep -Milliseconds 400
+    Move-CursorAway
+    Save-WindowShot -Window $mainWindow -FileName "app-quick-choose.png"
+    Invoke-Element -Element $chooseSafe
+
+    $quickToast = Find-TextContaining -Window $mainWindow -Text "Safe set done" -TimeoutSec 120
+    if ($null -eq $quickToast) { Show-AppCrashInfo; throw "The Quick Setup Safe bundle did not finish." }
+    Write-Host "Quick Setup toast: $($quickToast.Current.Name)"
+    Start-Sleep -Milliseconds 250
+    Move-CursorAway
+    Save-WindowShot -Window $mainWindow -FileName "app-quick-optimized.png"
+
+    $gainText = Find-TextContaining -Window $mainWindow -Text "from tweaks" -TimeoutSec 8
+    if ($null -eq $gainText) { throw "The improved component score was not shown after optimizing." }
+    Start-Sleep -Milliseconds 450
+    Move-CursorAway
+    Save-WindowShot -Window $mainWindow -FileName "app-quick-tweaks.png"
+    Start-Sleep -Milliseconds 800
 
     Select-Radio -Window $mainWindow -Name "Debloat"
     Start-Sleep -Milliseconds 1000
     Move-CursorAway
     Save-WindowShot -Window $mainWindow -FileName "app-debloat.png"
+
+    $optimizeApps = Find-ElementByName -Window $mainWindow -Name "Optimize apps" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 6
+    if ($null -eq $optimizeApps) { throw "The Optimize apps button was not found." }
+    Invoke-Element -Element $optimizeApps
+    $chooseLight = Find-ElementByName -Window $mainWindow -Name "Choose Light" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 8
+    if ($null -eq $chooseLight) { throw "The Optimize apps tier dialog did not open." }
+    Start-Sleep -Milliseconds 500
+    Move-CursorAway
+    Save-WindowShot -Window $mainWindow -FileName "app-optimize-apps.png"
+    $cancel = Find-ElementByName -Window $mainWindow -Name "Cancel" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 5
+    if ($null -ne $cancel) { Invoke-Element -Element $cancel }
+    Start-Sleep -Milliseconds 700
+
+    $uninstallerButton = Find-ElementByName -Window $mainWindow -Name "Uninstaller" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 6
+    if ($null -eq $uninstallerButton) { throw "The Uninstaller button was not found on the Debloat page." }
+    Invoke-Element -Element $uninstallerButton
+    $searchBox = Find-ElementByName -Window $mainWindow -Name "Search installed apps" -ControlType ([System.Windows.Automation.ControlType]::Edit) -TimeoutSec 10
+    if ($null -eq $searchBox) { throw "The app uninstaller overlay did not open." }
+    Start-Sleep -Milliseconds 1800
+    Move-CursorAway
+    Save-WindowShot -Window $mainWindow -FileName "app-uninstaller.png"
+    [void][Native]::SetForegroundWindow($handle)
+    Start-Sleep -Milliseconds 250
+    [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
+    Start-Sleep -Milliseconds 700
+
     Select-Radio -Window $mainWindow -Name "Network"
     Start-Sleep -Milliseconds 1000
     Move-CursorAway

@@ -32,7 +32,7 @@
         <Grid Background="Transparent">
             <StackPanel Orientation="Horizontal" Margin="18,0,0,0" VerticalAlignment="Center">
                 <brand:AuroraMark Width="17" VerticalAlignment="Center" />
-                <TextBlock Text="Aurora Tweaking Utility" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                <TextBlock Text="Aurora Tweaking Utility" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <Button Style="{StaticResource WindowCloseButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" Width="34" Height="28" Click="OnCloseClick" shell:WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Close">
                 <Path Data="{StaticResource IconClose}" Width="12" Height="12" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />

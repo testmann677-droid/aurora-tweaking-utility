@@ -1,41 +1,212 @@
+using AuroraTweaks.Core.Engine;
+using AuroraTweaks.Core.Insights;
+using AuroraTweaks.Core.Models;
 using AuroraTweakingUtility.Models;
 
 namespace AuroraTweakingUtility.Data;
 
+/// <summary>
+/// Builds the card catalog from the real tweak engine catalog and places every tweak in a tab.
+/// </summary>
 public static class TweakCatalog
 {
-    public static IReadOnlyList<TweakPage> Pages { get; } = new[]
-    {
-        GeneralPage.Create(),
-        DebloatPage.Create(),
-        NetworkPage.Create(),
-        AdvancedPage.Create(),
-    };
+    private static readonly Dictionary<string, TweakCard> CardsByKey = new(StringComparer.OrdinalIgnoreCase);
 
-    internal static TweakCard C(
-        string title,
-        string summary,
-        string does,
-        string good,
-        string keep,
-        int impact,
-        string icon,
-        bool risky = false,
-        string? note = null,
-        TweakPreset[]? presets = null) => new()
-    {
-        Title = title,
-        Summary = summary,
-        WhatItDoes = does,
-        GoodFor = good,
-        KeepOff = keep,
-        Impact = impact,
-        Icon = icon,
-        Risk = risky ? TweakRisk.Risky : TweakRisk.Safe,
-        RiskNote = note,
-        Presets = presets ?? Array.Empty<TweakPreset>(),
-    };
+    public static IReadOnlyList<TweakPage> Pages { get; private set; } = Array.Empty<TweakPage>();
+    public static IReadOnlyList<TweakCard> AllCards { get; private set; } = Array.Empty<TweakCard>();
+    public static IReadOnlyList<TweakCard> QuickMisc { get; private set; } = Array.Empty<TweakCard>();
+    public static IReadOnlyList<TweakCard> QuickQol { get; private set; } = Array.Empty<TweakCard>();
 
-    internal static TweakPreset P(string label, string? badge = null, bool recommended = false) =>
-        new() { Label = label, Badge = badge, IsRecommended = recommended };
+    public static TweakCard? Find(string key) => CardsByKey.TryGetValue(key, out var card) ? card : null;
+
+    public static IReadOnlyList<TweakCard> CardsFor(IEnumerable<string> keys)
+    {
+        var list = new List<TweakCard>();
+        foreach (var key in keys)
+        {
+            if (CardsByKey.TryGetValue(key, out var card) && !list.Contains(card))
+            {
+                list.Add(card);
+            }
+        }
+        return list;
+    }
+
+    public static void Build()
+    {
+        CardsByKey.Clear();
+        var discovered = TweakDiscovery.DiscoverAll();
+
+        var generalCore = new List<TweakCard>();
+        var generalPrivacy = new List<TweakCard>();
+        var generalPower = new List<TweakCard>();
+        var debloatApps = new List<TweakCard>();
+        var debloatNewUsers = new List<TweakCard>();
+        var debloatServices = new List<TweakCard>();
+        var debloatTasks = new List<TweakCard>();
+        var networkCore = new List<TweakCard>();
+        var networkAdvanced = new List<TweakCard>();
+        var advSystem = new List<TweakCard>();
+        var advGaming = new List<TweakCard>();
+        var advGpu = new List<TweakCard>();
+        var advSecurity = new List<TweakCard>();
+        var qol = new List<TweakCard>();
+
+        foreach (var tweak in discovered)
+        {
+            if (CatalogLayout.InternalKeys.Contains(tweak.Key))
+            {
+                continue;
+            }
+
+            var card = CreateCard(tweak);
+            CardsByKey[card.Key] = card;
+
+            switch (tweak.Category)
+            {
+                case TweakCategory.Performance:
+                    if (tweak.Key.Equals("perf.disable-network-throttling", StringComparison.OrdinalIgnoreCase))
+                        networkCore.Add(card);
+                    else if (CatalogLayout.GeneralCore.Contains(tweak.Key))
+                        generalCore.Add(card);
+                    else if (CatalogLayout.AdvancedGamingExtra.Contains(tweak.Key))
+                        advGaming.Add(card);
+                    else if (CatalogLayout.AdvancedSecurity.Contains(tweak.Key))
+                        advSecurity.Add(card);
+                    else
+                        advSystem.Add(card);
+                    break;
+                case TweakCategory.Fortnite:
+                    advGaming.Add(card);
+                    break;
+                case TweakCategory.Gpu:
+                    advGpu.Add(card);
+                    break;
+                case TweakCategory.Network:
+                    (CatalogLayout.NetworkCore.Contains(tweak.Key) ? networkCore : networkAdvanced).Add(card);
+                    break;
+                case TweakCategory.Power:
+                    generalPower.Add(card);
+                    break;
+                case TweakCategory.Privacy:
+                    generalPrivacy.Add(card);
+                    break;
+                case TweakCategory.UserExperience:
+                    qol.Add(card);
+                    break;
+                case TweakCategory.Debloat:
+                    (tweak.Key.StartsWith("debloat.provisioned-", StringComparison.OrdinalIgnoreCase) ? debloatNewUsers : debloatApps).Add(card);
+                    break;
+                case TweakCategory.Services:
+                    debloatServices.Add(card);
+                    break;
+                case TweakCategory.ScheduledTasks:
+                    debloatTasks.Add(card);
+                    break;
+            }
+        }
+
+        static IReadOnlyList<TweakCard> Sorted(List<TweakCard> cards) => cards
+            .OrderBy(c => c.Risk == TweakRisk.Safe ? 0 : c.Risk == TweakRisk.Caution ? 1 : 2)
+            .ThenByDescending(c => c.Impact)
+            .ThenBy(c => c.Title, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        Pages = new[]
+        {
+            new TweakPage(
+                "general",
+                "General",
+                "Everyday tweaks, privacy and the Aurora Performance Plan.",
+                new[]
+                {
+                    new TweakTab("Core", Sorted(generalCore)),
+                    new TweakTab("Privacy", Sorted(generalPrivacy)),
+                    new TweakTab("Power plan", Sorted(generalPower)),
+                }),
+            new TweakPage(
+                "debloat",
+                "Debloat",
+                "Remove preinstalled apps, background services and scheduled tasks, or uninstall any installed program.",
+                new[]
+                {
+                    new TweakTab("Apps", Sorted(debloatApps)),
+                    new TweakTab("Services", Sorted(debloatServices)),
+                    new TweakTab("Tasks", Sorted(debloatTasks)),
+                    new TweakTab("New users", Sorted(debloatNewUsers)),
+                }),
+            new TweakPage(
+                "network",
+                "Network",
+                "Lower latency, steadier connections and fewer background name lookups.",
+                new[]
+                {
+                    new TweakTab("Core", Sorted(networkCore)),
+                    new TweakTab("Advanced", Sorted(networkAdvanced)),
+                }),
+            new TweakPage(
+                "advanced",
+                "Advanced",
+                "System, GPU, gaming and security tweaks for careful tuning.",
+                new[]
+                {
+                    new TweakTab("System", Sorted(advSystem)),
+                    new TweakTab("Gaming", Sorted(advGaming)),
+                    new TweakTab("GPU", Sorted(advGpu)),
+                    new TweakTab("Security", Sorted(advSecurity)),
+                }),
+        };
+
+        AllCards = CardsByKey.Values.ToList();
+        QuickMisc = CardsFor(CatalogLayout.QuickMisc);
+        QuickQol = Sorted(qol);
+    }
+
+    private static TweakCard CreateCard(AuroraTweaks.Core.Abstractions.IOptimization tweak)
+    {
+        var info = tweak.GetInfo();
+        var risk = info.Risk switch
+        {
+            RiskLevel.Risky => TweakRisk.Risky,
+            RiskLevel.Moderate => TweakRisk.Caution,
+            _ => TweakRisk.Safe,
+        };
+
+        var riskNote = info.RiskNote;
+        if (risk == TweakRisk.Caution && string.IsNullOrWhiteSpace(riskNote))
+        {
+            riskNote = "This changes how Windows behaves. It can be undone from the same switch.";
+        }
+
+        var presets = Array.Empty<TweakPreset>();
+        if (tweak.Key.Equals("power.aurora-powerplan", StringComparison.OrdinalIgnoreCase))
+        {
+            presets = new[]
+            {
+                new TweakPreset { Label = "Aurora Performance Plan", Badge = "Recommended", IsRecommended = true, Hint = "Low-latency plan tuned by Aurora. Replaces the active plan until you switch back." },
+                new TweakPreset { Label = "High performance", Badge = "Windows", Hint = "The built-in Windows High performance plan." },
+                new TweakPreset { Label = "Balanced", Badge = "Windows", Hint = "The built-in Windows Balanced plan. Lowest power use." },
+            };
+        }
+
+        return new TweakCard
+        {
+            Key = tweak.Key,
+            Id = tweak.Id,
+            Title = tweak.Key.Equals("power.aurora-powerplan", StringComparison.OrdinalIgnoreCase)
+                ? "Aurora Performance Plan"
+                : info.Name,
+            Summary = info.ShortDescription,
+            Details = info.Details,
+            RiskNote = riskNote,
+            ConditionNote = info.ConditionDescription,
+            CategoryName = info.CategoryName,
+            Tags = info.Tags,
+            Impact = TweakRating.Impact(info),
+            Risk = risk,
+            Icon = TweakRating.IconFor(info),
+            RequiresReboot = info.RequiresReboot,
+            Presets = presets,
+        };
+    }
 }

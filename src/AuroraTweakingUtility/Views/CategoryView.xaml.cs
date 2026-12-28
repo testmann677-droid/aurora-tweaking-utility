@@ -25,6 +25,9 @@ public partial class CategoryView : UserControl
     private int _transition;
 
     public event Action<TweakCard>? CardActivated;
+    public event Action<TweakCard>? ToggleRequested;
+    public event Action? OptimizeAppsRequested;
+    public event Action? UninstallerRequested;
 
     public CategoryView(TweakPage page)
     {
@@ -33,6 +36,12 @@ public partial class CategoryView : UserControl
 
         PageTitle.Text = page.Title;
         PageSubtitle.Text = page.Subtitle;
+
+        if (page.Key.Equals("debloat", StringComparison.OrdinalIgnoreCase))
+        {
+            OptimizeAppsButton.Visibility = Visibility.Visible;
+            UninstallerButton.Visibility = Visibility.Visible;
+        }
 
         for (var i = 0; i < page.Tabs.Count; i++)
         {
@@ -261,4 +270,16 @@ public partial class CategoryView : UserControl
             CardActivated?.Invoke(card);
         }
     }
+
+    private void OnToggleRequested(object? sender, EventArgs e)
+    {
+        if (sender is TweakCardView view && view.DataContext is TweakCard card)
+        {
+            ToggleRequested?.Invoke(card);
+        }
+    }
+
+    private void OnOptimizeAppsClick(object sender, RoutedEventArgs e) => OptimizeAppsRequested?.Invoke();
+
+    private void OnUninstallerClick(object sender, RoutedEventArgs e) => UninstallerRequested?.Invoke();
 }

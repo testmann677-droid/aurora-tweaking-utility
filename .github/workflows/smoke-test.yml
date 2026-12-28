@@ -90,7 +90,16 @@ jobs:
           $notes = @'
           Aurora Tweaking Utility 1.0.0 for Windows 10 (1809 or newer) and Windows 11, x64.
 
-          This release contains the new interface and the custom setup. The tweak backend is not connected yet: switches, presets and Apply buttons are visual placeholders and make no system changes.
+          This build is connected to the real Aurora tweak engine. General, Debloat, Network and Advanced hold the real tweaks with undo records, risk confirmations and the Aurora Performance Plan. Quick Setup reads your hardware, scores each part out of 10 and applies Safe, Moderate or Maximum tweaks for it. Debloat adds Optimize apps and an app uninstaller that cleans leftovers.
+
+          **Highlights**
+
+          - Real tweaks: each card shows a 3-bar impact rating. Risky tweaks show a red lock, list what they break on hover, and ask for confirmation before they apply.
+          - Quick Setup: honest 0-10 scores for CPU, graphics card, memory, storage and network. Pick Optimize, then Safe, Moderate or Maximum. Maximum warns clearly about breakage and extra heat. The score improves after you apply, and every applied tweak stays listed with a switch so you can turn it off again. Misc and quality-of-life bundles are included.
+          - Debloat: remove preinstalled apps, background services and scheduled tasks, use Optimize apps (Light / Standard / Aggressive), or uninstall any installed program and clean the folders and registry keys it leaves behind.
+          - Aurora Performance Plan replaces the old power plan name. High performance and Balanced presets are also available.
+          - Design: rounded corners on the app and the setup window, smooth hover fades on the shared ease-out curve, one flat dark surface, larger text and no helper lines under buttons.
+          - The app asks for administrator rights because it changes Windows settings.
 
           **Downloads**
 

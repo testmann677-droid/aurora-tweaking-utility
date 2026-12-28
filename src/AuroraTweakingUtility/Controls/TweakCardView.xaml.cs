@@ -36,6 +36,7 @@ public partial class TweakCardView : UserControl
     private bool _attached;
 
     public event EventHandler? CardActivated;
+    public event EventHandler? ToggleRequested;
 
     public TweakCardView()
     {
@@ -46,6 +47,30 @@ public partial class TweakCardView : UserControl
 
         _tipTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(220) };
         _tipTimer.Tick += OnTipTimerTick;
+
+        // The switch never changes itself. The main window confirms, applies and then updates IsOn.
+        Toggle.PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            e.Handled = true;
+            RaiseToggle();
+        };
+        Toggle.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key is Key.Space or Key.Enter)
+            {
+                e.Handled = true;
+                RaiseToggle();
+            }
+        };
+        Toggle.Click += (_, _) =>
+        {
+            // Automation invoke path: undo the self-toggle and ask for the real change.
+            if (Model is { } card)
+            {
+                Toggle.IsChecked = card.IsOn;
+            }
+            RaiseToggle();
+        };
 
         DataContextChanged += OnDataContextChanged;
         Loaded += (_, _) =>
@@ -84,7 +109,17 @@ public partial class TweakCardView : UserControl
 
     private void AttachModel()
     {
-        if (_attached || _boundCard is null)
+        if (_attached)
+        {
+            return;
+        }
+
+        if (_boundCard is null)
+        {
+            _boundCard = Model;
+        }
+
+        if (_boundCard is null)
         {
             return;
         }
@@ -106,8 +141,9 @@ public partial class TweakCardView : UserControl
 
     private void OnModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(TweakCard.IsOn))
+        if (e.PropertyName is nameof(TweakCard.IsOn) or nameof(TweakCard.IsBusy))
         {
+            RefreshCard();
             AnimateSurface(true);
         }
     }
@@ -119,10 +155,33 @@ public partial class TweakCardView : UserControl
             return;
         }
 
-        RiskIcon.Data = (Geometry)Application.Current.FindResource(card.IsRisky ? "IconWarning" : "IconLock");
-        RiskIcon.Stroke = (Brush)Application.Current.FindResource(card.IsRisky ? "AccentBrush" : "SafeBrush");
-        RiskLabel.Visibility = card.IsRisky ? Visibility.Visible : Visibility.Collapsed;
+        Toggle.IsChecked = card.IsOn;
+        Toggle.IsEnabled = !card.IsBusy;
         AutomationProperties.SetName(Toggle, card.Title);
+
+        if (card.HasRisk)
+        {
+            RiskBadge.Visibility = Visibility.Visible;
+            RiskIcon.Data = (Geometry)Application.Current.FindResource("IconLock");
+            RiskLabel.Text = card.RiskLabel;
+            if (card.IsRisky)
+            {
+                RiskIcon.Stroke = (Brush)Application.Current.FindResource("RiskBrush");
+                RiskLabel.Foreground = (Brush)Application.Current.FindResource("RiskSoftBrush");
+                RiskBadge.Background = (Brush)Application.Current.FindResource("RiskSurfaceBrush");
+            }
+            else
+            {
+                RiskIcon.Stroke = (Brush)Application.Current.FindResource("TextSecondaryBrush");
+                RiskLabel.Foreground = (Brush)Application.Current.FindResource("TextSecondaryBrush");
+                RiskBadge.Background = (Brush)Application.Current.FindResource("ChipBrush");
+            }
+        }
+        else
+        {
+            RiskBadge.Visibility = Visibility.Collapsed;
+        }
+
         AnimateSurface(false);
     }
 
@@ -227,6 +286,22 @@ public partial class TweakCardView : UserControl
     }
 
     private void RaiseActivated() => CardActivated?.Invoke(this, EventArgs.Empty);
+
+    private void RaiseToggle()
+    {
+        if (Model is not { } card)
+        {
+            return;
+        }
+
+        Toggle.IsChecked = card.IsOn;
+        if (card.IsBusy)
+        {
+            return;
+        }
+
+        ToggleRequested?.Invoke(this, EventArgs.Empty);
+    }
 
     private void OnImpactEnter(object sender, MouseEventArgs e) =>
         ScheduleTip(ImpactBadge, Model?.ImpactTip ?? string.Empty);

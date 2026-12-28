@@ -35,7 +35,7 @@
         <Grid Background="Transparent">
             <StackPanel Orientation="Horizontal" Margin="22,0,0,0" VerticalAlignment="Center">
                 <brand:AuroraMark Width="18" VerticalAlignment="Center" />
-                <TextBlock Text="Aurora Tweaking Utility Setup" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                <TextBlock Text="Aurora Tweaking Utility Setup" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0">
                 <Button Style="{StaticResource WindowButton}" Click="OnMinimizeClick" shell:WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Minimize">
@@ -87,7 +87,6 @@
                         </StackPanel>
                     </Button>
                 </Grid>
-                <TextBlock x:Name="FooterNote" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="2,12,0,0" TextWrapping="Wrap" LineHeight="17" />
             </StackPanel>
         </Grid>
 

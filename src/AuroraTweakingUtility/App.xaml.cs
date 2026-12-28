@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Security.Principal;
 using System.Windows;
+using AuroraTweakingUtility.Data;
 using AuroraTweakingUtility.Services;
 using AuroraTweakingUtility.Windows;
 
@@ -8,6 +9,8 @@ namespace AuroraTweakingUtility;
 
 public partial class App : Application
 {
+    public static TweakService Tweaks { get; private set; } = null!;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -36,6 +39,9 @@ public partial class App : Application
 
         try
         {
+            TweakCatalog.Build();
+            Tweaks = new TweakService();
+            Tweaks.RegisterCards(TweakCatalog.AllCards);
             new MainWindow().Show();
         }
         catch (Exception ex)

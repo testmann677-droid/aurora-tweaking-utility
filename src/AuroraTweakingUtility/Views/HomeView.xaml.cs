@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using AuroraTweakingUtility.Data;
 using AuroraTweakingUtility.Services;
 
 namespace AuroraTweakingUtility.Views;
@@ -8,16 +7,18 @@ namespace AuroraTweakingUtility.Views;
 public partial class HomeView : UserControl
 {
     private readonly SystemMonitor _monitor;
+    private readonly TweakService _tweaks;
     private readonly NumberRoll _cpuLegend;
     private readonly NumberRoll _ramLegend;
     private bool _entrancePlayed;
 
     public event Action<string>? NavigateRequested;
-    public event Action<string>? ToastRequested;
+    public event Action? RestorePointRequested;
 
-    public HomeView(SystemMonitor monitor)
+    public HomeView(SystemMonitor monitor, TweakService tweaks)
     {
         _monitor = monitor;
+        _tweaks = tweaks;
         InitializeComponent();
 
         TileCpu.Configure("CPU", "IconCpu");
@@ -107,11 +108,7 @@ public partial class HomeView : UserControl
 
     public void RefreshStats()
     {
-        var on = TweakCatalog.Pages
-            .SelectMany(page => page.Tabs)
-            .SelectMany(tab => tab.Cards)
-            .Count(card => card.IsOn);
-
+        var on = _tweaks.AppliedCount;
         TweaksCountText.Text = on.ToString();
         TweaksHintText.Text = on switch
         {
@@ -121,6 +118,20 @@ public partial class HomeView : UserControl
         };
     }
 
+    public async Task RefreshBackupsAsync()
+    {
+        var count = await _tweaks.GetBackupCountAsync();
+        BackupsCountText.Text = count.ToString();
+        BackupsHintText.Text = count switch
+        {
+            0 => "No backup yet.",
+            1 => "1 backup saved.",
+            _ => $"{count} backups saved.",
+        };
+    }
+
+    private void OnQuickClick(object sender, RoutedEventArgs e) => NavigateRequested?.Invoke("quick");
+
     private void OnGeneralClick(object sender, RoutedEventArgs e) => NavigateRequested?.Invoke("general");
 
     private void OnNetworkClick(object sender, RoutedEventArgs e) => NavigateRequested?.Invoke("network");
@@ -129,6 +140,5 @@ public partial class HomeView : UserControl
 
     private void OnPerformanceClick(object sender, RoutedEventArgs e) => NavigateRequested?.Invoke("performance");
 
-    private void OnBackupClick(object sender, RoutedEventArgs e) =>
-        ToastRequested?.Invoke("Preview build — backups are not connected yet. No system changes were made.");
+    private void OnBackupClick(object sender, RoutedEventArgs e) => RestorePointRequested?.Invoke();
 }
