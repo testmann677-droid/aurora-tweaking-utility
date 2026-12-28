@@ -414,8 +414,10 @@ try {
         for ($try = 0; $try -lt 24 -and $null -eq $title; $try++) {
             $wr = New-Object Native+RECT
             [void][Native]::GetWindowRect($winHandle, [ref]$wr)
-            $sx = [int]($wr.Left + $wr.Width * 0.62)
-            $sy = [int]($wr.Top + $wr.Height * 0.60)
+            $wrWidth = $wr.Right - $wr.Left
+            $wrHeight = $wr.Bottom - $wr.Top
+            $sx = [int]($wr.Left + $wrWidth * 0.62)
+            $sy = [int]($wr.Top + $wrHeight * 0.60)
             $candidate = Find-ElementByName -Window $win -Name $name -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 1
             if ($null -eq $candidate) {
                 Scroll-At -X $sx -Y $sy -Delta -240
