@@ -40,6 +40,7 @@ public sealed class SystemMonitor
     private readonly double[] _diskHistory = new double[HistoryCapacity];
     private readonly double[] _netHistory = new double[HistoryCapacity];
 
+    private int _samples;
     private bool _hasCpuBaseline;
     private ulong _lastIdle;
     private ulong _lastKernel;
@@ -80,10 +81,23 @@ public sealed class SystemMonitor
         var (diskPercent, diskUsed, diskTotal) = ReadDisk();
         var (inKbps, outKbps) = ReadNetwork();
 
-        Push(_cpuHistory, cpu);
-        Push(_ramHistory, ramPercent);
-        Push(_diskHistory, diskPercent);
-        Push(_netHistory, inKbps);
+        _samples++;
+        if (_samples == 2)
+        {
+            // The first CPU reading is always a baseline. On the second sample, fill the
+            // chart with the current reading so the line spans the card from the start.
+            Array.Fill(_cpuHistory, cpu);
+            Array.Fill(_ramHistory, ramPercent);
+            Array.Fill(_diskHistory, diskPercent);
+            Array.Fill(_netHistory, inKbps);
+        }
+        else
+        {
+            Push(_cpuHistory, cpu);
+            Push(_ramHistory, ramPercent);
+            Push(_diskHistory, diskPercent);
+            Push(_netHistory, inKbps);
+        }
 
         var snapshot = new SystemSnapshot(
             cpu,

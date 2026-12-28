@@ -25,13 +25,11 @@ public partial class MetricTile : UserControl
     }
 
     /// <summary>Writes one live sample and animates the usage bar with the shared easing curve.</summary>
-    public void Update(string value, string unit, string caption, double? percent, double[] history, double? chartMaximum = null)
+    public void Update(string value, string unit, string caption, double? percent)
     {
         ValueText.Text = value;
         UnitText.Text = unit;
         CaptionText.Text = caption;
-        Spark.Maximum = chartMaximum ?? 0;
-        Spark.Values = history;
 
         if (!_showBar || percent is not double target)
         {

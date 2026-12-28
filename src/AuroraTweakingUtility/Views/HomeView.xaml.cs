@@ -50,14 +50,13 @@ public partial class HomeView : UserControl
         };
         LiveDot.BeginAnimation(OpacityProperty, pulse);
 
-        Motion.FadeSlideIn(TileCpu, 0, 14, 300);
-        Motion.FadeSlideIn(TileMemory, 45, 14, 300);
-        Motion.FadeSlideIn(TileDisk, 90, 14, 300);
-        Motion.FadeSlideIn(TileNetwork, 135, 14, 300);
-        Motion.FadeSlideIn(PerformanceCard, 150, 16, 320);
-        Motion.FadeSlideIn(QuickStartCard, 200, 16, 320);
-        Motion.FadeSlideIn(OverviewCard, 190, 16, 320);
-        Motion.FadeSlideIn(BackupsCard, 240, 16, 320);
+        Motion.FadeSlideIn(TileCpu, 0, 12, 300);
+        Motion.FadeSlideIn(TileMemory, 40, 12, 300);
+        Motion.FadeSlideIn(TileDisk, 80, 12, 300);
+        Motion.FadeSlideIn(TileNetwork, 120, 12, 300);
+        Motion.FadeSlideIn(PerformanceCard, 150, 14, 320);
+        Motion.FadeSlideIn(OverviewCard, 180, 14, 320);
+        Motion.FadeSlideIn(QuickStartCard, 220, 14, 320);
     }
 
     private void OnSample(SystemSnapshot s)
@@ -66,30 +65,26 @@ public partial class HomeView : UserControl
             s.CpuPercent.ToString("0"),
             "%",
             $"{s.LogicalProcessors} logical processors",
-            s.CpuPercent,
-            s.CpuHistory);
+            s.CpuPercent);
 
         TileMemory.Update(
             s.RamPercent.ToString("0"),
             "%",
             $"{MetricsFormat.Gb(s.RamUsedGb)} of {MetricsFormat.Gb(s.RamTotalGb)} GB used",
-            s.RamPercent,
-            s.RamHistory);
+            s.RamPercent);
 
         TileDisk.Update(
             s.DiskPercent.ToString("0"),
             "%",
-            $"{MetricsFormat.Gb(s.DiskUsedGb)} GB of {MetricsFormat.Gb(s.DiskTotalGb)} GB used",
-            s.DiskPercent,
-            s.DiskHistory);
+            $"{MetricsFormat.Gb(s.DiskUsedGb)} of {MetricsFormat.Gb(s.DiskTotalGb)} GB used",
+            s.DiskPercent);
 
         var (downValue, downUnit) = MetricsFormat.Rate(s.NetInKbps);
         TileNetwork.Update(
             downValue,
             downUnit,
             $"↑ {MetricsFormat.RateLong(s.NetOutKbps)} upload",
-            null,
-            s.NetHistory);
+            null);
 
         UptimeText.Text = $"Uptime {MetricsFormat.Uptime(s.Uptime)}";
         HomeCpuLegend.Text = $"CPU {s.CpuPercent:0}%";
@@ -109,8 +104,8 @@ public partial class HomeView : UserControl
         TweaksHintText.Text = on switch
         {
             0 => "Nothing applied yet.",
-            1 => "1 tweak switched on in this preview.",
-            _ => $"{on} tweaks switched on in this preview.",
+            1 => "1 tweak switched on.",
+            _ => $"{on} tweaks switched on.",
         };
     }
 

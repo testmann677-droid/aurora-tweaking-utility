@@ -46,12 +46,12 @@ public partial class PerformanceView : UserControl
         };
         LiveDot.BeginAnimation(OpacityProperty, pulse);
 
-        Motion.FadeSlideIn(PerfCpu, 0, 14, 300);
-        Motion.FadeSlideIn(PerfMemory, 45, 14, 300);
-        Motion.FadeSlideIn(PerfDisk, 90, 14, 300);
-        Motion.FadeSlideIn(PerfNetwork, 135, 14, 300);
-        Motion.FadeSlideIn(ActivityCard, 160, 16, 320);
-        Motion.FadeSlideIn(SystemCard, 210, 16, 320);
+        Motion.FadeSlideIn(PerfCpu, 0, 12, 300);
+        Motion.FadeSlideIn(PerfMemory, 40, 12, 300);
+        Motion.FadeSlideIn(PerfDisk, 80, 12, 300);
+        Motion.FadeSlideIn(PerfNetwork, 120, 12, 300);
+        Motion.FadeSlideIn(ActivityCard, 150, 14, 320);
+        Motion.FadeSlideIn(SystemCard, 190, 14, 320);
     }
 
     private void OnSample(SystemSnapshot s)
@@ -60,30 +60,26 @@ public partial class PerformanceView : UserControl
             s.CpuPercent.ToString("0"),
             "%",
             $"{s.LogicalProcessors} logical processors",
-            s.CpuPercent,
-            s.CpuHistory);
+            s.CpuPercent);
 
         PerfMemory.Update(
             s.RamPercent.ToString("0"),
             "%",
             $"{MetricsFormat.Gb(s.RamUsedGb)} of {MetricsFormat.Gb(s.RamTotalGb)} GB used",
-            s.RamPercent,
-            s.RamHistory);
+            s.RamPercent);
 
         PerfDisk.Update(
             s.DiskPercent.ToString("0"),
             "%",
-            $"{MetricsFormat.Gb(s.DiskUsedGb)} GB of {MetricsFormat.Gb(s.DiskTotalGb)} GB used",
-            s.DiskPercent,
-            s.DiskHistory);
+            $"{MetricsFormat.Gb(s.DiskUsedGb)} of {MetricsFormat.Gb(s.DiskTotalGb)} GB used",
+            s.DiskPercent);
 
         var (downValue, downUnit) = MetricsFormat.Rate(s.NetInKbps);
         PerfNetwork.Update(
             downValue,
             downUnit,
             $"↑ {MetricsFormat.RateLong(s.NetOutKbps)} upload",
-            null,
-            s.NetHistory);
+            null);
 
         ActivityCpuLegend.Text = $"CPU {s.CpuPercent:0}%";
         ActivityRamLegend.Text = $"RAM {s.RamPercent:0}%";
@@ -95,6 +91,6 @@ public partial class PerformanceView : UserControl
         InfoRam.Text = $"{MetricsFormat.Gb(s.RamTotalGb)} GB";
         InfoCores.Text = $"{s.LogicalProcessors} logical processors";
         InfoUptime.Text = MetricsFormat.Uptime(s.Uptime);
-        InfoNetwork.Text = $"↓ {MetricsFormat.RateLong(s.NetInKbps)} · ↑ {MetricsFormat.RateLong(s.NetOutKbps)}";
+        InfoNetwork.Text = $"↓ {MetricsFormat.RateShort(s.NetInKbps)}   ↑ {MetricsFormat.RateShort(s.NetOutKbps)}";
     }
 }

@@ -2,53 +2,48 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:AuroraTweakingUtility.Controls">
-    <Grid Margin="32,0,22,0">
+    <Grid Margin="32,14,26,0">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Grid Margin="0,16,10,0">
+        <Grid>
             <StackPanel>
                 <TextBlock Text="Home"
-                           FontSize="27"
+                           FontSize="26"
                            FontWeight="SemiBold"
                            FontFamily="{StaticResource DisplayFont}"
                            Foreground="{StaticResource TextBrush}" />
-                <TextBlock Text="Live system health, tweaks and setup at a glance."
-                           FontSize="13"
+                <TextBlock Text="System health and tweaks at a glance."
+                           FontSize="12.5"
                            Foreground="{StaticResource TextSecondaryBrush}"
-                           Margin="0,6,0,0" />
+                           Margin="0,5,0,0" />
             </StackPanel>
-            <Border HorizontalAlignment="Right"
-                    VerticalAlignment="Bottom"
-                    Background="#141414"
-                    BorderBrush="{StaticResource CardBorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="11,6">
-                <StackPanel Orientation="Horizontal">
-                    <Ellipse x:Name="LiveDot"
-                             Width="6"
-                             Height="6"
-                             Fill="{StaticResource AccentBrush}"
-                             VerticalAlignment="Center" />
-                    <TextBlock x:Name="UptimeText"
-                               Text="Uptime 0:00:00"
-                               FontSize="11.5"
-                               Foreground="{StaticResource TextSecondaryBrush}"
-                               Margin="7,0,0,0"
-                               VerticalAlignment="Center" />
-                </StackPanel>
-            </Border>
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Bottom"
+                        Margin="0,0,4,3">
+                <Ellipse x:Name="LiveDot"
+                         Width="6"
+                         Height="6"
+                         Fill="{StaticResource AccentBrush}"
+                         VerticalAlignment="Center" />
+                <TextBlock x:Name="UptimeText"
+                           Text="Uptime 0:00:00"
+                           FontSize="12"
+                           Foreground="{StaticResource TextSecondaryBrush}"
+                           Margin="7,0,0,0"
+                           VerticalAlignment="Center" />
+            </StackPanel>
         </Grid>
 
         <ScrollViewer Grid.Row="1"
                       VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled"
                       Focusable="False"
-                      Margin="0,20,0,0">
-            <StackPanel Margin="0,0,10,28">
+                      Margin="0,18,0,0">
+            <StackPanel Margin="0,0,0,22">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -56,70 +51,43 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <controls:MetricTile x:Name="TileCpu" Margin="0,0,14,0" />
-                    <controls:MetricTile x:Name="TileMemory" Grid.Column="1" Margin="0,0,14,0" />
-                    <controls:MetricTile x:Name="TileDisk" Grid.Column="2" Margin="0,0,14,0" />
+                    <controls:MetricTile x:Name="TileCpu" Margin="0,0,12,0" />
+                    <controls:MetricTile x:Name="TileMemory" Grid.Column="1" Margin="0,0,12,0" />
+                    <controls:MetricTile x:Name="TileDisk" Grid.Column="2" Margin="0,0,12,0" />
                     <controls:MetricTile x:Name="TileNetwork" Grid.Column="3" />
                 </Grid>
 
-                <Grid Margin="0,14,0,0">
+                <Grid Height="228" Margin="0,12,0,0">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="1.6*" />
+                        <ColumnDefinition Width="1.62*" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel>
-                        <Border x:Name="PerformanceCard" Style="{StaticResource CardSurfaceStyle}" Padding="20,18,20,12">
-                            <StackPanel>
-                                <Grid>
-                                    <StackPanel>
-                                        <TextBlock Text="Performance"
-                                                   FontSize="16"
-                                                   FontWeight="SemiBold"
-                                                   Foreground="{StaticResource TextBrush}" />
-                                        <TextBlock Text="Last 60 seconds"
-                                                   FontSize="12"
-                                                   Foreground="{StaticResource TextSecondaryBrush}"
-                                                   Margin="0,4,0,0" />
-                                    </StackPanel>
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
-                                        <Ellipse Width="7" Height="7" Fill="{StaticResource AccentBrush}" VerticalAlignment="Center" />
-                                        <TextBlock x:Name="HomeCpuLegend"
-                                                   Text="CPU 0%"
-                                                   FontSize="12"
-                                                   Foreground="{StaticResource TextSecondaryBrush}"
-                                                   Margin="6,0,14,0"
-                                                   VerticalAlignment="Center" />
-                                        <Ellipse Width="7" Height="7" Fill="#8A8A8A" VerticalAlignment="Center" />
-                                        <TextBlock x:Name="HomeRamLegend"
-                                                   Text="RAM 0%"
-                                                   FontSize="12"
-                                                   Foreground="{StaticResource TextSecondaryBrush}"
-                                                   Margin="6,0,0,0"
-                                                   VerticalAlignment="Center" />
-                                    </StackPanel>
-                                </Grid>
+                    <Border x:Name="PerformanceCard"
+                            Style="{StaticResource CardSurfaceStyle}"
+                            Padding="18,15,18,13">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
 
-                                <Grid Height="132" Margin="0,14,0,0">
-                                    <controls:Sparkline x:Name="HomeCpuChart"
-                                                        Stroke="#FFFFFF"
-                                                        Fill="#14FFFFFF"
-                                                        StrokeThickness="1.8"
-                                                        Maximum="100"
-                                                        Capacity="60"
-                                                        ShowGrid="True" />
-                                    <controls:Sparkline x:Name="HomeRamChart"
-                                                        Stroke="#8A8A8A"
-                                                        StrokeThickness="1.6"
-                                                        Maximum="100"
-                                                        Capacity="60"
-                                                        ShowGrid="False"
-                                                        ShowDot="False" />
-                                </Grid>
-
+                            <Grid>
+                                <StackPanel>
+                                    <TextBlock Text="Performance"
+                                               FontSize="15.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="{StaticResource TextBrush}" />
+                                    <TextBlock Text="CPU and memory over 60 seconds"
+                                               FontSize="11.5"
+                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                               Margin="0,3,0,0" />
+                                </StackPanel>
                                 <Button Style="{StaticResource LinkButton}"
-                                        HorizontalAlignment="Left"
-                                        Margin="-10,10,0,0"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Top"
+                                        Margin="0,-5,-8,0"
                                         Click="OnPerformanceClick"
                                         AutomationProperties.Name="Open performance">
                                     <StackPanel Orientation="Horizontal">
@@ -137,118 +105,216 @@
                                               VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
-                            </StackPanel>
-                        </Border>
+                            </Grid>
 
-                        <Border x:Name="QuickStartCard" Style="{StaticResource CardSurfaceStyle}" Margin="0,14,0,0" Padding="14,18,14,12">
-                            <StackPanel>
-                                <TextBlock Text="Quick start"
-                                           FontSize="16"
-                                           FontWeight="SemiBold"
-                                           Foreground="{StaticResource TextBrush}"
-                                           Margin="6,0,0,0" />
-                                <TextBlock Text="Four steps to a cleaner setup."
-                                           FontSize="12"
+                            <Grid Grid.Row="1" Margin="0,10,0,0">
+                                <controls:Sparkline x:Name="HomeCpuChart"
+                                                    Stroke="#FFFFFF"
+                                                    Fill="#14FFFFFF"
+                                                    StrokeThickness="1.8"
+                                                    Maximum="100"
+                                                    Capacity="60"
+                                                    ShowGrid="True" />
+                                <controls:Sparkline x:Name="HomeRamChart"
+                                                    Stroke="#787878"
+                                                    StrokeThickness="1.5"
+                                                    Maximum="100"
+                                                    Capacity="60"
+                                                    ShowGrid="False"
+                                                    ShowDot="False" />
+                            </Grid>
+
+                            <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,0">
+                                <Ellipse Width="6" Height="6" Fill="{StaticResource AccentBrush}" VerticalAlignment="Center" />
+                                <TextBlock x:Name="HomeCpuLegend"
+                                           Text="CPU 0%"
+                                           FontSize="11.5"
                                            Foreground="{StaticResource TextSecondaryBrush}"
-                                           Margin="6,4,0,0" />
+                                           Margin="6,0,16,0"
+                                           VerticalAlignment="Center" />
+                                <Ellipse Width="6" Height="6" Fill="#787878" VerticalAlignment="Center" />
+                                <TextBlock x:Name="HomeRamLegend"
+                                           Text="RAM 0%"
+                                           FontSize="11.5"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           Margin="6,0,0,0"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
 
-                                <StackPanel Margin="0,12,0,0">
-                                    <Button Style="{StaticResource HomeRowButton}" Click="OnGeneralClick" AutomationProperties.Name="Browse general tweaks">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource ChipBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" VerticalAlignment="Center">
-                                                <Path Data="{StaticResource IconSliders}" Width="15" Height="15" Stretch="Uniform" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                            </Border>
-                                            <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
-                                                <TextBlock Text="Browse general tweaks" FontSize="13.5" FontWeight="Medium" Foreground="{StaticResource TextBrush}" />
-                                                <TextBlock Text="Core, privacy, quality of life and apps." FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" />
-                                            </StackPanel>
-                                            <Path Grid.Column="2" Data="{StaticResource IconChevronRight}" Width="14" Height="14" Stretch="Uniform" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" Margin="10,0,4,0" />
-                                        </Grid>
-                                    </Button>
+                    <Border x:Name="OverviewCard"
+                            Grid.Column="1"
+                            Style="{StaticResource CardSurfaceStyle}"
+                            Margin="12,0,0,0"
+                            Padding="18,15,18,12">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
 
-                                    <Button Style="{StaticResource HomeRowButton}" Click="OnBackupClick" AutomationProperties.Name="Create a restore point">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource ChipBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" VerticalAlignment="Center">
-                                                <Path Data="{StaticResource IconBackup}" Width="15" Height="15" Stretch="Uniform" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                            </Border>
-                                            <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
-                                                <TextBlock Text="Create a restore point" FontSize="13.5" FontWeight="Medium" Foreground="{StaticResource TextBrush}" />
-                                                <TextBlock Text="Save a backup before changing Windows." FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" />
-                                            </StackPanel>
-                                            <Path Grid.Column="2" Data="{StaticResource IconChevronRight}" Width="14" Height="14" Stretch="Uniform" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" Margin="10,0,4,0" />
-                                        </Grid>
-                                    </Button>
+                            <TextBlock Text="Overview"
+                                       FontSize="15.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextBrush}" />
 
-                                    <Button Style="{StaticResource HomeRowButton}" Click="OnNetworkClick" AutomationProperties.Name="Tune your network">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource ChipBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" VerticalAlignment="Center">
-                                                <Path Data="{StaticResource IconGlobe}" Width="15" Height="15" Stretch="Uniform" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                            </Border>
-                                            <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
-                                                <TextBlock Text="Tune your network" FontSize="13.5" FontWeight="Medium" Foreground="{StaticResource TextBrush}" />
-                                                <TextBlock Text="Latency and DNS tweaks for online games." FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" />
-                                            </StackPanel>
-                                            <Path Grid.Column="2" Data="{StaticResource IconChevronRight}" Width="14" Height="14" Stretch="Uniform" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" Margin="10,0,4,0" />
-                                        </Grid>
-                                    </Button>
-
-                                    <Button Style="{StaticResource HomeRowButton}" Click="OnDebloatClick" AutomationProperties.Name="Debloat Windows">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource ChipBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" VerticalAlignment="Center">
-                                                <Path Data="{StaticResource IconTrash}" Width="15" Height="15" Stretch="Uniform" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                            </Border>
-                                            <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
-                                                <TextBlock Text="Debloat Windows" FontSize="13.5" FontWeight="Medium" Foreground="{StaticResource TextBrush}" />
-                                                <TextBlock Text="Remove apps and clutter you do not use." FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" />
-                                            </StackPanel>
-                                            <Path Grid.Column="2" Data="{StaticResource IconChevronRight}" Width="14" Height="14" Stretch="Uniform" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" Margin="10,0,4,0" />
-                                        </Grid>
-                                    </Button>
+                            <Grid Grid.Row="1" Margin="0,8,0,6" VerticalAlignment="Center">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="Tweaks applied"
+                                           FontSize="11.5"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           VerticalAlignment="Center" />
+                                <Button Style="{StaticResource LinkButton}"
+                                        Content="Open"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Top"
+                                        Margin="0,-4,-8,0"
+                                        Click="OnGeneralClick"
+                                        AutomationProperties.Name="Open general" />
+                                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,3,0,0">
+                                    <TextBlock x:Name="TweaksCountText"
+                                               Text="0"
+                                               FontSize="28"
+                                               FontWeight="SemiBold"
+                                               FontFamily="{StaticResource DisplayFont}"
+                                               Foreground="{StaticResource TextBrush}" />
+                                    <TextBlock x:Name="TweaksHintText"
+                                               Text="Nothing applied yet."
+                                               FontSize="11.5"
+                                               Foreground="{StaticResource TextMutedBrush}"
+                                               Margin="8,0,0,6"
+                                               VerticalAlignment="Bottom" />
                                 </StackPanel>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
+                            </Grid>
 
-                    <StackPanel Grid.Column="1" Margin="14,0,0,0">
-                        <Border x:Name="OverviewCard" Style="{StaticResource CardSurfaceStyle}">
-                            <StackPanel>
-                                <TextBlock Text="Tweaks applied" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" />
-                                <TextBlock x:Name="TweaksCountText" Text="0" FontSize="36" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}" Foreground="{StaticResource TextBrush}" Margin="0,8,0,0" />
-                                <TextBlock x:Name="TweaksHintText" Text="Nothing applied yet." FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
-                                <Button Content="Open General" Style="{StaticResource SubtleButton}" HorizontalAlignment="Left" Margin="0,16,0,0" Click="OnGeneralClick" />
-                            </StackPanel>
-                        </Border>
+                            <Border Grid.Row="2" Height="1" Background="{StaticResource HairlineBrush}" />
 
-                        <Border x:Name="BackupsCard" Style="{StaticResource CardSurfaceStyle}" Margin="0,14,0,0">
-                            <StackPanel>
-                                <TextBlock Text="Backups" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" />
-                                <TextBlock Text="0" FontSize="36" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}" Foreground="{StaticResource TextBrush}" Margin="0,8,0,0" />
-                                <TextBlock Text="No backup found." FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
-                                <Button Content="Create backup" Style="{StaticResource SubtleButton}" HorizontalAlignment="Left" Margin="0,16,0,0" Click="OnBackupClick" />
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
+                            <Grid Grid.Row="3" Margin="0,10,0,0" VerticalAlignment="Center">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="Backups"
+                                           FontSize="11.5"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           VerticalAlignment="Center" />
+                                <Button Style="{StaticResource LinkButton}"
+                                        Content="Create"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Top"
+                                        Margin="0,-4,-8,0"
+                                        Click="OnBackupClick"
+                                        AutomationProperties.Name="Create backup" />
+                                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,3,0,0">
+                                    <TextBlock Text="0"
+                                               FontSize="28"
+                                               FontWeight="SemiBold"
+                                               FontFamily="{StaticResource DisplayFont}"
+                                               Foreground="{StaticResource TextBrush}" />
+                                    <TextBlock Text="No backup yet."
+                                               FontSize="11.5"
+                                               Foreground="{StaticResource TextMutedBrush}"
+                                               Margin="8,0,0,6"
+                                               VerticalAlignment="Bottom" />
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+                    </Border>
                 </Grid>
+
+                <TextBlock Text="Quick start"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource TextBrush}"
+                           Margin="0,18,0,0" />
+
+                <Border x:Name="QuickStartCard"
+                        Style="{StaticResource CardSurfaceStyle}"
+                        Padding="4"
+                        Margin="0,9,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="1" Width="1" Background="{StaticResource HairlineBrush}" HorizontalAlignment="Left" Margin="0,11" />
+                        <Border Grid.Column="2" Width="1" Background="{StaticResource HairlineBrush}" HorizontalAlignment="Left" Margin="0,11" />
+                        <Border Grid.Column="3" Width="1" Background="{StaticResource HairlineBrush}" HorizontalAlignment="Left" Margin="0,11" />
+
+                        <Button Style="{StaticResource ShortcutButton}" Click="OnGeneralClick" AutomationProperties.Name="Browse general tweaks">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Path Data="{StaticResource IconSliders}" Width="16" Height="16" Stretch="Uniform" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1" Margin="10,0,6,0" VerticalAlignment="Center">
+                                    <TextBlock Text="General tweaks" FontSize="12.5" FontWeight="Medium" Foreground="{StaticResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="Core, privacy, QOL" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <Path Grid.Column="2" Data="{StaticResource IconChevronRight}" Width="12" Height="12" Stretch="Uniform" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
+                            </Grid>
+                        </Button>
+
+                        <Button Grid.Column="1" Style="{StaticResource ShortcutButton}" Click="OnBackupClick" AutomationProperties.Name="Create a restore point">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Path Data="{StaticResource IconBackup}" Width="16" Height="16" Stretch="Uniform" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1" Margin="10,0,6,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Restore point" FontSize="12.5" FontWeight="Medium" Foreground="{StaticResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="Back up first" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <Path Grid.Column="2" Data="{StaticResource IconChevronRight}" Width="12" Height="12" Stretch="Uniform" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
+                            </Grid>
+                        </Button>
+
+                        <Button Grid.Column="2" Style="{StaticResource ShortcutButton}" Click="OnNetworkClick" AutomationProperties.Name="Tune your network">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Path Data="{StaticResource IconGlobe}" Width="16" Height="16" Stretch="Uniform" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1" Margin="10,0,6,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Network tune" FontSize="12.5" FontWeight="Medium" Foreground="{StaticResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="DNS and latency" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <Path Grid.Column="2" Data="{StaticResource IconChevronRight}" Width="12" Height="12" Stretch="Uniform" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
+                            </Grid>
+                        </Button>
+
+                        <Button Grid.Column="3" Style="{StaticResource ShortcutButton}" Click="OnDebloatClick" AutomationProperties.Name="Debloat Windows">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Path Data="{StaticResource IconTrash}" Width="16" Height="16" Stretch="Uniform" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1" Margin="10,0,6,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Debloat" FontSize="12.5" FontWeight="Medium" Foreground="{StaticResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="Remove clutter" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <Path Grid.Column="2" Data="{StaticResource IconChevronRight}" Width="12" Height="12" Stretch="Uniform" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
+                            </Grid>
+                        </Button>
+                    </Grid>
+                </Border>
             </StackPanel>
         </ScrollViewer>
     </Grid>

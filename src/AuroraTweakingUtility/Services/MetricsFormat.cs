@@ -16,6 +16,10 @@ public static class MetricsFormat
         return $"{value} {unit}";
     }
 
+    /// <summary>Compact rate for tight rows, for example "1.1 Mbps" or "643 Kbps".</summary>
+    public static string RateShort(double kbps) =>
+        kbps >= 1000 ? $"{(kbps / 1000).ToString("0.#")} Mbps" : $"{kbps:0} Kbps";
+
     public static string Gb(double value) => value >= 100 ? value.ToString("0") : value.ToString("0.0");
 
     public static string Uptime(TimeSpan time)

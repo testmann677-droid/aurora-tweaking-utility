@@ -13,15 +13,15 @@ namespace AuroraTweakingUtility.Controls;
 
 public partial class TweakCardView : UserControl
 {
-    private static readonly Color CardBg = Color.FromRgb(0x17, 0x17, 0x17);
-    private static readonly Color CardBgHover = Color.FromRgb(0x1E, 0x1E, 0x1E);
-    private static readonly Color CardBgOn = Color.FromRgb(0x1B, 0x1B, 0x1B);
-    private static readonly Color CardBgOnHover = Color.FromRgb(0x21, 0x21, 0x21);
-    private static readonly Color CardBorder = Color.FromRgb(0x25, 0x25, 0x25);
-    private static readonly Color CardBorderOn = Color.FromRgb(0x35, 0x35, 0x35);
-    private static readonly Color CardBorderHover = Color.FromRgb(0x3A, 0x3A, 0x3A);
+    private static readonly Color CardBg = Color.FromRgb(0x15, 0x15, 0x15);
+    private static readonly Color CardBgHover = Color.FromRgb(0x1B, 0x1B, 0x1B);
+    private static readonly Color CardBgOn = Color.FromRgb(0x19, 0x19, 0x19);
+    private static readonly Color CardBgOnHover = Color.FromRgb(0x1F, 0x1F, 0x1F);
+    private static readonly Color CardBorder = Color.FromRgb(0x23, 0x23, 0x23);
+    private static readonly Color CardBorderOn = Color.FromRgb(0x34, 0x34, 0x34);
+    private static readonly Color CardBorderHover = Color.FromRgb(0x35, 0x35, 0x35);
     private static readonly Color CardBorderFocus = Color.FromRgb(0x6E, 0x6E, 0x6E);
-    private static readonly Color IconIdle = Color.FromRgb(0xA6, 0xA6, 0xA6);
+    private static readonly Color IconIdle = Color.FromRgb(0x8C, 0x8C, 0x8C);
     private static readonly Color IconActive = Color.FromRgb(0xFF, 0xFF, 0xFF);
 
     private readonly SolidColorBrush _cardBg = new(CardBg);

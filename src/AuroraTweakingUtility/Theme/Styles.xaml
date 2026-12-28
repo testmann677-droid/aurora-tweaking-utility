@@ -7,23 +7,23 @@
         <Setter Property="Background" Value="{StaticResource CardBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="16" />
-        <Setter Property="Padding" Value="20" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="Padding" Value="18" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
 
     <Style x:Key="SectionLabel" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="11.5" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+        <Setter Property="Foreground" Value="#8C8C8C" />
     </Style>
 
     <Style x:Key="BodyText" TargetType="TextBlock">
         <Setter Property="FontSize" Value="13.5" />
-        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+        <Setter Property="Foreground" Value="#DEDEDE" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="LineHeight" Value="20" />
-        <Setter Property="Margin" Value="0,7,0,0" />
+        <Setter Property="Margin" Value="0,6,0,0" />
     </Style>
 
     <!-- Buttons -->
@@ -234,14 +234,14 @@
     <!-- Sidebar navigation item -->
     <Style x:Key="NavButtonStyle" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-        <Setter Property="Height" Value="40" />
+        <Setter Property="Height" Value="38" />
         <Setter Property="Margin" Value="0,0,0,2" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="Bd" Height="40" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="10" Padding="12,0" SnapsToDevicePixels="True">
+                    <Border x:Name="Bd" Height="38" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="9" Padding="11,0" SnapsToDevicePixels="True">
                         <ContentPresenter VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -268,14 +268,14 @@
     <!-- Sub-tabs -->
     <Style x:Key="TabButtonStyle" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-        <Setter Property="FontSize" Value="13.5" />
+        <Setter Property="FontSize" Value="13" />
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="8" Padding="14,0" Height="40" SnapsToDevicePixels="True">
+                    <Border x:Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="7" Padding="12,0" Height="38" SnapsToDevicePixels="True">
                         <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -294,8 +294,8 @@
         </Setter>
     </Style>
 
-    <!-- Home quick-start rows: hover tint fades in and out -->
-    <Style x:Key="HomeRowButton" TargetType="Button">
+    <!-- Quick-start shortcuts: hover tint fades in and out -->
+    <Style x:Key="ShortcutButton" TargetType="Button">
         <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Cursor" Value="Hand" />
@@ -305,8 +305,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Grid>
-                        <Border x:Name="Hover" Background="#1E1E1E" CornerRadius="12" Opacity="0" />
-                        <Border x:Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="12" Padding="10,9" SnapsToDevicePixels="True">
+                        <Border x:Name="Hover" Background="#1F1F1F" CornerRadius="10" Opacity="0" />
+                        <Border x:Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="10" Padding="10,9" SnapsToDevicePixels="True">
                             <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center" />
                         </Border>
                     </Grid>
@@ -413,10 +413,10 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type controls:ToggleSwitch}">
-                    <Grid Background="Transparent" Width="42" Height="24">
-                        <Border x:Name="FocusRing" CornerRadius="14" BorderBrush="Transparent" BorderThickness="1.5" Margin="-4" IsHitTestVisible="False" />
-                        <Border x:Name="Track" CornerRadius="12" Background="#2E2E2E" />
-                        <Border x:Name="Knob" Width="18" Height="18" CornerRadius="9" Background="#F5F5F5" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="3,0,0,0">
+                    <Grid Background="Transparent" Width="40" Height="22">
+                        <Border x:Name="FocusRing" CornerRadius="13" BorderBrush="Transparent" BorderThickness="1.5" Margin="-4" IsHitTestVisible="False" />
+                        <Border x:Name="Track" CornerRadius="11" Background="#2E2E2E" />
+                        <Border x:Name="Knob" Width="16" Height="16" CornerRadius="8" Background="#F5F5F5" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="3,0,0,0">
                             <Border.RenderTransform>
                                 <TranslateTransform x:Name="KnobTransform" />
                             </Border.RenderTransform>

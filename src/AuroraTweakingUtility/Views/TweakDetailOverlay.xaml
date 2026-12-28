@@ -3,15 +3,15 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Visibility="Collapsed">
     <Grid>
-        <Border x:Name="Scrim" Background="#B30B0B0B" Opacity="0" MouseLeftButtonDown="OnScrimMouseDown" />
+        <Border x:Name="Scrim" Background="#B8070707" Opacity="0" MouseLeftButtonDown="OnScrimMouseDown" />
 
         <Border x:Name="Dialog"
-                Width="552"
-                MaxHeight="670"
+                Width="540"
+                MaxHeight="660"
                 Background="{StaticResource CardBrush}"
                 BorderBrush="{StaticResource CardBorderBrush}"
                 BorderThickness="1"
-                CornerRadius="18"
+                CornerRadius="16"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 Opacity="0"
@@ -31,7 +31,7 @@
 
                 <ScrollViewer VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled"
-                              Padding="26,24,26,10"
+                              Padding="28,24,28,10"
                               Focusable="False">
                     <StackPanel>
                         <Grid>
@@ -40,16 +40,16 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <Border Width="36"
-                                    Height="36"
-                                    CornerRadius="10"
+                            <Border Width="34"
+                                    Height="34"
+                                    CornerRadius="9"
                                     Background="{StaticResource ChipBrush}"
                                     BorderBrush="{StaticResource CardBorderBrush}"
                                     BorderThickness="1"
                                     VerticalAlignment="Top">
                                 <Path x:Name="DetailIcon"
-                                      Width="17"
-                                      Height="17"
+                                      Width="16"
+                                      Height="16"
                                       Stretch="Uniform"
                                       Stroke="{StaticResource TextBrush}"
                                       StrokeThickness="1.7"
@@ -60,8 +60,8 @@
                                       VerticalAlignment="Center" />
                             </Border>
                             <StackPanel Grid.Column="1" Margin="12,0,14,0">
-                                <TextBlock x:Name="TitleText" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock x:Name="MetaText" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,6,0,0" />
+                                <TextBlock x:Name="TitleText" FontSize="18.5" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap" />
+                                <TextBlock x:Name="MetaText" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,5,0,0" />
                             </StackPanel>
                             <Button Grid.Column="2" Style="{StaticResource DialogCloseButton}" Click="OnCloseClick" VerticalAlignment="Top" Margin="0,-2,-6,0" AutomationProperties.Name="Close">
                                 <Path Data="{StaticResource IconClose}" Width="15" Height="15" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
@@ -73,15 +73,15 @@
                                    Foreground="{StaticResource TextSecondaryBrush}"
                                    TextWrapping="Wrap"
                                    LineHeight="20"
-                                   Margin="0,14,0,0" />
+                                   Margin="0,12,0,0" />
 
                         <Border x:Name="RiskBanner"
                                 Background="{StaticResource RiskSurfaceBrush}"
                                 BorderBrush="{StaticResource RiskBorderBrush}"
                                 BorderThickness="1"
-                                CornerRadius="12"
-                                Padding="14,12"
-                                Margin="0,18,0,0"
+                                CornerRadius="10"
+                                Padding="13,11"
+                                Margin="0,16,0,0"
                                 Visibility="Collapsed">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -109,18 +109,18 @@
                             </Grid>
                         </Border>
 
-                        <StackPanel Margin="0,22,0,4">
+                        <StackPanel Margin="0,20,0,4">
                             <TextBlock Text="What it does" Style="{StaticResource SectionLabel}" />
                             <TextBlock x:Name="DoesText" Style="{StaticResource BodyText}" />
 
-                            <TextBlock Text="Good for" Style="{StaticResource SectionLabel}" Margin="0,18,0,0" />
+                            <TextBlock Text="Good for" Style="{StaticResource SectionLabel}" Margin="0,16,0,0" />
                             <TextBlock x:Name="GoodForText" Style="{StaticResource BodyText}" />
 
-                            <TextBlock Text="Keep off if" Style="{StaticResource SectionLabel}" Margin="0,18,0,0" />
+                            <TextBlock Text="Keep off if" Style="{StaticResource SectionLabel}" Margin="0,16,0,0" />
                             <TextBlock x:Name="KeepOffText" Style="{StaticResource BodyText}" />
                         </StackPanel>
 
-                        <StackPanel x:Name="PresetsSection" Margin="0,20,0,4" Visibility="Collapsed">
+                        <StackPanel x:Name="PresetsSection" Margin="0,18,0,4" Visibility="Collapsed">
                             <TextBlock Text="Preset values" Style="{StaticResource SectionLabel}" />
                             <ItemsControl x:Name="PresetsList" Margin="0,6,0,0" Focusable="False">
                                 <ItemsControl.ItemTemplate>
@@ -143,10 +143,10 @@
                     </StackPanel>
                 </ScrollViewer>
 
-                <Border Grid.Row="1" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,1,0,0" Padding="26,16,26,18">
+                <Border Grid.Row="1" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,1,0,0" Padding="28,14,28,16">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                        <Button Content="Close" Style="{StaticResource QuietButton}" Height="40" Margin="0,0,8,0" Click="OnCloseClick" />
-                        <Button x:Name="ApplyButton" Style="{StaticResource PrimaryButton}" Height="40" Width="108" Padding="0" Click="OnApplyClick">
+                        <Button Content="Close" Style="{StaticResource QuietButton}" Height="38" Margin="0,0,8,0" Click="OnCloseClick" />
+                        <Button x:Name="ApplyButton" Style="{StaticResource PrimaryButton}" Height="38" Width="104" Padding="0" Click="OnApplyClick">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="Apply" VerticalAlignment="Center" />
                                 <Path Data="{StaticResource IconArrowRight}" Width="14" Height="14" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" Margin="7,0,0,0" />

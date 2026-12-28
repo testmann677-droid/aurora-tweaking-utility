@@ -26,10 +26,10 @@ Screenshots taken on Windows by the smoke test:
 
 ## What works in this build
 
-- Custom frameless window with rounded corners on Windows 11 and a strict monochrome theme: `#0C0C0C` window, `#101010` sidebar, `#171717` cards, `#252525` borders, white text and a near-white `#F2F2F2` accent. Only black, dark grey, lighter dark grey and white. Every grey is neutral: no blue and no colour tints anywhere.
+- Custom frameless window with rounded corners on Windows 11 and a strict monochrome theme: `#0B0B0B` window, `#0F0F0F` sidebar, `#151515` cards, `#232323` borders, white text and a near-white `#F2F2F2` accent. Only black, dark grey, lighter dark grey and white. Every grey is neutral: no blue and no colour tints anywhere.
 - Sidebar: Home, Performance, General, Debloat, Network, Advanced. No account block, no Hardware, Resources or Support pages, no tagline.
-- **Live performance monitoring:** the Home page and the Performance page read real data from Windows every second: CPU load, memory use, system drive use and network download and upload rates, plus the CPU name, OS build, logical processors and uptime. Each tile shows a value, caption, bar and 60-second sparkline. The Performance page adds a 60-second CPU and memory chart and a This PC panel.
-- **Motion everywhere:** the window fades and rises on launch, pages slide and fade, cards enter with a short stagger, cards lift 2 px and brighten on hover, tab content and the sub-tab underline slide, switches animate, the detail dialog scales and fades, the toast slides in, quick-start rows fade their hover tint, the live dot pulses and usage bars glide to each new value. One easing curve (cubic ease-out) for all of it.
+- **Live performance monitoring:** the Home page and the Performance page read real data from Windows every second: CPU load, memory use, system drive use and network download and upload rates, plus the CPU name, OS build, logical processors and uptime. Each compact tile shows a value, a caption and a slim usage bar. The Performance page adds a 60-second CPU and memory chart and a This PC panel.
+- **Motion everywhere:** the window fades and rises on launch, pages slide and fade, cards enter with a short stagger, cards lift 2 px and brighten on hover, tab content and the sub-tab underline slide, switches animate, the detail dialog scales and fades, the toast slides in, quick-start shortcuts fade their hover tint, the live dot pulses and usage bars glide to each new value. One easing curve (cubic ease-out) for all of it.
 - 87 placeholder tweak cards across 13 tabs, with real copy for every card:
   - **General** — Core, Privacy, QOL, Apps, Power plan
   - **Debloat** — Core, Apps, Windows
@@ -38,7 +38,7 @@ Screenshots taken on Windows by the smoke test:
 - Each card shows an impact meter (1 to 3 bars, white on grey) and a monochrome risk mark: a grey lock for safe tweaks, a white warning triangle with a `RISKY` label for risky tweaks. Hover the mark to read what the tweak breaks; hover the bars to read its impact. A switched-on card gets a lighter border and a white icon.
 - Click a card to open a detail dialog with an icon, **What it does**, **Good for**, **Keep off if**, a neutral warning banner for risky tweaks and preset values where they apply (Aurora Power Plan, Win32 Priority Separation).
 - Toggles flip visually and stay flipped for the session. Apply shows a toast: "Preview build — no system changes were made."
-- Home shows the live CPU, memory, disk and network tiles, a 60-second performance chart, the quick start steps, the applied tweak count and a backup card. The tweak count follows the switches you turn on in this preview. No fake data.
+- Home fits one screen without scrolling: four live tiles, a 60-second performance chart, an overview for applied tweaks and backups, and one quiet quick-start strip. The tweak count follows the switches you turn on in this preview. No fake data.
 - The app runs without administrator rights. Only the setup and the uninstaller ask for elevation.
 
 ## Setup
