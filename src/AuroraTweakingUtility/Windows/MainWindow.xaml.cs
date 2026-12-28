@@ -143,10 +143,6 @@ public partial class MainWindow : Window
             homeView.RefreshStats();
             _ = homeView.RefreshBackupsAsync();
         }
-        else if (page is CleaningView cleaning)
-        {
-            _ = cleaning.EnsureScannedAsync();
-        }
         else if (page is QuickSetupView quick)
         {
             if (!_pages.ContainsKey("quick-shown"))
