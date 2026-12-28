@@ -408,33 +408,41 @@ try {
         "Disable Mouse Acceleration",
         "Disable Sticky Keys Hotkey"
     )
+    $winHandle = [IntPtr]$win.Current.NativeWindowHandle
     foreach ($name in $freeTweaks) {
-        $toggle = Find-ElementByName -Window $win -Name $name -ControlType ([System.Windows.Automation.ControlType]::CheckBox) -TimeoutSec 3
-        if ($null -eq $toggle) { $toggle = Find-ElementByName -Window $win -Name $name -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 8 }
+        $toggle = $null
+        for ($try = 0; $try -lt 14 -and $null -eq $toggle; $try++) {
+            $candidate = Find-ElementByName -Window $win -Name $name -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 2
+            if ($null -eq $candidate) { $candidate = Find-ElementByName -Window $win -Name $name -ControlType ([System.Windows.Automation.ControlType]::CheckBox) -TimeoutSec 2 }
+            if ($null -eq $candidate) { continue }
+            $wr = New-Object Native+RECT
+            [void][Native]::GetWindowRect($winHandle, [ref]$wr)
+            $rect = $candidate.Current.BoundingRectangle
+            $cy = $rect.Top + $rect.Height / 2
+            $minY = $wr.Top + 180
+            $maxY = $wr.Bottom - 70
+            if ($cy -ge $minY -and $cy -le $maxY) { $toggle = $candidate; break }
+            $sx = [int]($wr.Left + $wr.Width * 0.62)
+            $sy = [int]($wr.Top + $wr.Height * 0.60)
+            $delta = if ($cy -lt $minY) { 240 } else { -240 }
+            Scroll-At -X $sx -Y $sy -Delta $delta
+            Start-Sleep -Milliseconds 450
+        }
         if ($null -eq $toggle) { Show-AppCrashInfo; throw "Free tweak switch was not found: $name" }
         $togglePattern = $toggle.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
-        try {
-            Invoke-Element -Element $toggle
-        }
-        catch {
-            $toggle.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
-        }
+        Get-ElementCenter $toggle
         $deadline = (Get-Date).AddSeconds(45)
         $isOn = $false
         while ((Get-Date) -lt $deadline) {
-            Start-Sleep -Milliseconds 300
+            Start-Sleep -Milliseconds 250
             try {
-                if ($togglePattern.Current.ToggleState -eq [System.Windows.Automation.ToggleState]::On) { $isOn = $true; break }
+                if ($toggle.Current.IsEnabled -and $togglePattern.Current.ToggleState -eq [System.Windows.Automation.ToggleState]::On) { $isOn = $true; break }
             }
             catch { break }
         }
-        if (-not $isOn) {
-            $again = Find-ElementByName -Window $win -Name $name -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 3
-            if ($null -eq $again) { $isOn = $true }
-        }
         if (-not $isOn) { Show-AppCrashInfo; throw "The Free tweak did not turn on: $name" }
         Write-Host "Free applied: $name"
-        Start-Sleep -Milliseconds 450
+        Start-Sleep -Milliseconds 500
     }
 
     Start-Sleep -Milliseconds 1200
