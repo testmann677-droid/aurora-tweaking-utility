@@ -417,7 +417,7 @@ try {
     $winHandle = [IntPtr]$win.Current.NativeWindowHandle
     foreach ($name in $freeTweaks) {
         $title = $null
-        for ($try = 0; $try -lt 24 -and $null -eq $title; $try++) {
+        for ($try = 0; $try -lt 80 -and $null -eq $title; $try++) {
             $wr = New-Object Native+RECT
             [void][Native]::GetWindowRect($winHandle, [ref]$wr)
             $wrWidth = $wr.Right - $wr.Left
@@ -426,18 +426,18 @@ try {
             $sy = [int]($wr.Top + $wrHeight * 0.60)
             $candidate = Find-ElementByName -Window $win -Name $name -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 1
             if ($null -eq $candidate) {
-                Scroll-At -X $sx -Y $sy -Delta -240
-                Start-Sleep -Milliseconds 500
+                Scroll-At -X $sx -Y $sy -Delta -480
+                Start-Sleep -Milliseconds 350
                 continue
             }
             $rect = $candidate.Current.BoundingRectangle
             $cy = $rect.Top + $rect.Height / 2
-            $minY = $wr.Top + 185
-            $maxY = $wr.Bottom - 80
+            $minY = $wr.Top + 235
+            $maxY = $wr.Bottom - 70
             if ($cy -ge $minY -and $cy -le $maxY) { $title = $candidate; break }
-            $delta = if ($cy -lt $minY) { 240 } else { -240 }
+            $delta = if ($cy -lt $minY) { 480 } else { -480 }
             Scroll-At -X $sx -Y $sy -Delta $delta
-            Start-Sleep -Milliseconds 500
+            Start-Sleep -Milliseconds 350
         }
         if ($null -eq $title) {
             Move-CursorAway
