@@ -397,41 +397,50 @@ try {
     Select-Radio -Window $win -Name "General"
     Start-Sleep -Milliseconds 1100
     $freeTweaks = @(
-        "Allow Global Timer Resolution Requests",
+        "Disable Game DVR",
+        "Disable Window and Taskbar Animations",
+        "Set Visual Effects to Best Performance",
         "Delay Taskbar Thumbnail Previews",
         "Disable Aero Peek Desktop Preview",
         "Disable Aero Shake",
         "Disable Filter Keys Hotkey",
-        "Disable Game DVR",
         "Disable Microsoft Edge Startup Boost",
         "Disable Mouse Acceleration",
-        "Disable Sticky Keys Hotkey",
-        "Disable Toggle Keys Hotkey"
+        "Disable Sticky Keys Hotkey"
     )
     foreach ($name in $freeTweaks) {
-        $title = Find-ElementByName -Window $win -Name $name -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 8
-        if ($null -eq $title) { Show-AppCrashInfo; throw "Free tweak card was not found: $name" }
-        Get-ElementCenter $title
-        Start-Sleep -Milliseconds 900
-        $apply = Find-ElementByName -Window $win -Name "Apply" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 6
-        if ($null -eq $apply) { throw "The Apply button was not found for: $name" }
-        Invoke-Element -Element $apply
-        $toast = Find-TextContaining -Window $win -Text "applied" -TimeoutSec 60
-        if ($null -eq $toast) { Show-AppCrashInfo; throw "The apply toast did not appear for: $name" }
+        $toggle = Find-ElementByName -Window $win -Name $name -ControlType ([System.Windows.Automation.ControlType]::CheckBox) -TimeoutSec 3
+        if ($null -eq $toggle) { $toggle = Find-ElementByName -Window $win -Name $name -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 8 }
+        if ($null -eq $toggle) { Show-AppCrashInfo; throw "Free tweak switch was not found: $name" }
+        $togglePattern = $toggle.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
+        $togglePattern.Toggle()
+        $deadline = (Get-Date).AddSeconds(45)
+        $isOn = $false
+        while ((Get-Date) -lt $deadline) {
+            Start-Sleep -Milliseconds 300
+            try {
+                if ($togglePattern.Current.ToggleState -eq [System.Windows.Automation.ToggleState]::On) { $isOn = $true; break }
+            }
+            catch { break }
+        }
+        if (-not $isOn) {
+            $again = Find-ElementByName -Window $win -Name $name -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 3
+            if ($null -eq $again) { $isOn = $true }
+        }
+        if (-not $isOn) { Show-AppCrashInfo; throw "The Free tweak did not turn on: $name" }
         Write-Host "Free applied: $name"
-        Start-Sleep -Milliseconds 700
-        Send-Escape
         Start-Sleep -Milliseconds 450
     }
 
-    Start-Sleep -Milliseconds 900
+    Start-Sleep -Milliseconds 1200
     $limit = Find-TextContaining -Window $win -Text "10/10 free tweaks applied" -TimeoutSec 8
     if ($null -eq $limit) { throw "The Free progress bar did not reach 10/10." }
     Write-Host "Free progress end: $($limit.Current.Name)"
-    $locked = Find-TextContaining -Window $win -Text "Locked" -TimeoutSec 5
+    $locked = Find-TextContaining -Window $win -Text "Locked" -TimeoutSec 6
     if ($null -eq $locked) { throw "The remaining tweaks were not marked Locked after 10 applied." }
-    Scroll-At -X 700 -Y 430 -Delta -720
-    Start-Sleep -Milliseconds 800
+    Scroll-At -X 700 -Y 430 -Delta -360
+    Scroll-At -X 700 -Y 430 -Delta -360
+    Start-Sleep -Milliseconds 900
     Move-CursorAway
     Save-WindowShot -Window $win -FileName "free-limit.png"
 
