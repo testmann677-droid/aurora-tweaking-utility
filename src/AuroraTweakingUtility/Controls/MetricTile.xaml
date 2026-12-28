@@ -45,7 +45,8 @@
                            FontSize="27"
                            FontWeight="SemiBold"
                            FontFamily="{StaticResource DisplayFont}"
-                           Foreground="{StaticResource TextBrush}" />
+                           Foreground="{StaticResource TextBrush}"
+                           Typography.NumeralAlignment="Tabular" />
                 <TextBlock x:Name="UnitText"
                            Text="%"
                            FontSize="12"

@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media.Animation;
 using AuroraTweakingUtility.Data;
 using AuroraTweakingUtility.Services;
 
@@ -9,6 +8,8 @@ namespace AuroraTweakingUtility.Views;
 public partial class HomeView : UserControl
 {
     private readonly SystemMonitor _monitor;
+    private readonly NumberRoll _cpuLegend;
+    private readonly NumberRoll _ramLegend;
     private bool _entrancePlayed;
 
     public event Action<string>? NavigateRequested;
@@ -23,6 +24,9 @@ public partial class HomeView : UserControl
         TileMemory.Configure("Memory", "IconMemory");
         TileDisk.Configure("Disk", "IconDisk");
         TileNetwork.Configure("Network", "IconGlobe", showBar: false);
+
+        _cpuLegend = new NumberRoll(value => HomeCpuLegend.Text = $"CPU {value:0}%");
+        _ramLegend = new NumberRoll(value => HomeRamLegend.Text = $"RAM {value:0}%");
 
         _monitor.Updated += OnSample;
         Loaded += OnLoaded;
@@ -42,14 +46,6 @@ public partial class HomeView : UserControl
 
         _entrancePlayed = true;
 
-        var pulse = new DoubleAnimation(1, 0.25, TimeSpan.FromMilliseconds(900))
-        {
-            AutoReverse = true,
-            RepeatBehavior = RepeatBehavior.Forever,
-            EasingFunction = Motion.Ease,
-        };
-        LiveDot.BeginAnimation(OpacityProperty, pulse);
-
         Motion.FadeSlideIn(TileCpu, 0, 12, 300);
         Motion.FadeSlideIn(TileMemory, 40, 12, 300);
         Motion.FadeSlideIn(TileDisk, 80, 12, 300);
@@ -61,34 +57,34 @@ public partial class HomeView : UserControl
 
     private void OnSample(SystemSnapshot s)
     {
-        TileCpu.Update(
-            s.CpuPercent.ToString("0"),
+        TileCpu.UpdateValue(
+            s.CpuPercent,
+            "0",
             "%",
             $"{s.LogicalProcessors} logical processors",
             s.CpuPercent);
 
-        TileMemory.Update(
-            s.RamPercent.ToString("0"),
+        TileMemory.UpdateValue(
+            s.RamPercent,
+            "0",
             "%",
             $"{MetricsFormat.Gb(s.RamUsedGb)} of {MetricsFormat.Gb(s.RamTotalGb)} GB used",
             s.RamPercent);
 
-        TileDisk.Update(
-            s.DiskPercent.ToString("0"),
+        TileDisk.UpdateValue(
+            s.DiskPercent,
+            "0",
             "%",
             $"{MetricsFormat.Gb(s.DiskUsedGb)} of {MetricsFormat.Gb(s.DiskTotalGb)} GB used",
             s.DiskPercent);
 
-        var (downValue, downUnit) = MetricsFormat.Rate(s.NetInKbps);
-        TileNetwork.Update(
-            downValue,
-            downUnit,
-            $"↑ {MetricsFormat.RateLong(s.NetOutKbps)} upload",
-            null);
+        TileNetwork.UpdateRate(
+            s.NetInKbps,
+            $"↑ {MetricsFormat.RateLong(s.NetOutKbps)} upload");
 
-        UptimeText.Text = $"Uptime {MetricsFormat.Uptime(s.Uptime)}";
-        HomeCpuLegend.Text = $"CPU {s.CpuPercent:0}%";
-        HomeRamLegend.Text = $"RAM {s.RamPercent:0}%";
+        _cpuLegend.To(s.CpuPercent, Motion.Slow);
+        _ramLegend.To(s.RamPercent, Motion.Slow);
+
         HomeCpuChart.Values = s.CpuHistory;
         HomeRamChart.Values = s.RamHistory;
     }

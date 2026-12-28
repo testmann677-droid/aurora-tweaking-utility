@@ -26,10 +26,10 @@ Screenshots taken on Windows by the smoke test:
 
 ## What works in this build
 
-- Custom frameless window with rounded corners on Windows 11 and a strict monochrome theme: `#0B0B0B` window, `#0F0F0F` sidebar, `#151515` cards, `#232323` borders, white text and a near-white `#F2F2F2` accent. Only black, dark grey, lighter dark grey and white. Every grey is neutral: no blue and no colour tints anywhere.
+- Custom frameless window with rounded corners on Windows 11 and a strict monochrome theme: `#0B0B0B` window, `#0F0F0F` sidebar, `#151515` cards, `#1B1B1B` hover, `#232323` borders, `#353535` hover borders, `#1E1E1E` hairlines, white text (`#FFFFFF`, `#A3A3A3`, `#6E6E6E`) and a near-white `#F2F2F2` accent. Only black, dark grey, lighter dark grey and white. Every grey is neutral: no blue and no colour tints anywhere.
 - Sidebar: Home, Performance, General, Debloat, Network, Advanced. No account block, no Hardware, Resources or Support pages, no tagline.
-- **Live performance monitoring:** the Home page and the Performance page read real data from Windows every second: CPU load, memory use, system drive use and network download and upload rates, plus the CPU name, OS build, logical processors and uptime. Each compact tile shows a value, a caption and a slim usage bar. The Performance page adds a 60-second CPU and memory chart and a This PC panel.
-- **Motion everywhere:** the window fades and rises on launch, pages slide and fade, cards enter with a short stagger, cards lift 2 px and brighten on hover, tab content and the sub-tab underline slide, switches animate, the detail dialog scales and fades, the toast slides in, quick-start shortcuts fade their hover tint, the live dot pulses and usage bars glide to each new value. One easing curve (cubic ease-out) for all of it.
+- **Live performance monitoring:** the Home page and the Performance page read real data from Windows every second: CPU load, memory use, system drive use and network download and upload rates, plus the CPU name, OS build, logical processors and uptime. Each compact tile shows a value, a caption and a slim usage bar. The Performance page adds a 60-second CPU and memory chart and a This PC panel. Readings are sampled on a worker thread, so the window never stalls while data is collected. No "updates every second" label sits in the headers; the numbers simply glide.
+- **Motion everywhere:** the window fades and rises on launch, pages slide and fade, cards enter with a short stagger, cards lift 2 px and brighten on hover, sub-tabs cross-fade their cards while the underline slides and stretches, tab text brightens on the shared curve, every live number glides to its new value, usage bars slide, switches slide with a fading track, every button fades its hover tint, the detail dialog scales and fades, the toast slides in and the sidebar highlight slides between pages. One easing curve (cubic ease-out) for all of it. Nothing loops, bounces or glows.
 - 87 placeholder tweak cards across 13 tabs, with real copy for every card:
   - **General** — Core, Privacy, QOL, Apps, Power plan
   - **Debloat** — Core, Apps, Windows
@@ -45,7 +45,7 @@ Screenshots taken on Windows by the smoke test:
 
 The installer is a WPF app with its own UI, not a standard Windows wizard.
 
-- Frameless dark window in the same monochrome palette: it fades in, then the "Welcome to Aurora" hero and the folder row slide up in a short stagger, with an installation folder field with Browse and a single Install button.
+- Frameless dark window in the same monochrome palette: it fades in, then the stacked Aurora Tweaks logo lockup and the folder row slide up in a short stagger, with an installation folder field with Browse and a single Install button.
 - Progress page with a smooth near-white progress bar, status text and percent.
 - Done page with an animated check badge, **Open Aurora** and **Close**.
 - **Updates in place:** if Aurora is already installed, the setup detects it from the registry, shows the installed version, locks the folder field and its button changes to **Update**. Any running Aurora window closes briefly while files are replaced.
@@ -75,14 +75,15 @@ A second workflow, `.github/workflows/smoke-test.yml`, runs `scripts/smoke-test.
 ## Layout
 
 ```
-assets/                                app icon (ICO + PNG) and logo mark
+assets/                                app icon (ICO + PNG) and hi-res icon
+src/Shared/AuroraMark.cs               vector logo mark and wordmark lockups, shared by the app and setup
 src/AuroraTweakingUtility/             WPF app (net10.0-windows)
   Theme/                               tokens, line icons, styles
   Models/ Data/                        card model, icon library, placeholder catalog
   Controls/                            ToggleSwitch, ImpactBars, CardPanel, TweakCardView, Sparkline, MetricTile
   Views/                               Home, Performance, category tabs, detail dialog
   Windows/                             MainWindow, UninstallDialog
-  Services/Interop/                    live system monitor, motion helpers, error log, uninstall cleanup, DWM rounded corners
+  Services/Interop/                    live system monitor, motion helpers, number glide, error log, uninstall cleanup, DWM rounded corners
 src/AuroraTweakingUtility.Installer/   WPF setup (net10.0-windows)
   InstallerWindow.xaml                 welcome, progress and done pages
   Services/InstallService.cs           payload extraction, shortcuts, registry, update detection
@@ -98,8 +99,8 @@ docs/screenshots/                      screenshots from the Windows smoke test
 - **Strict monochrome ramp:** `#0C0C0C` window, `#101010` sidebar, `#171717` cards, `#1E1E1E` hover, `#252525` borders, `#3A3A3A` hairlines and tracks. Text is `#FFFFFF`, `#A6A6A6` and `#6F6F6F`; the accent is `#F2F2F2` with `#0E0E0E` text. Every value has equal red, green and blue channels, so the whole app reads as black, dark grey, lighter dark grey and white. Risk is a white warning and a `RISKY` label; safe is a grey lock.
 - **Type:** Segoe UI Variable Display and Text with Segoe UI fallback. Two weights, Medium and SemiBold. No uppercase tracked labels.
 - **One icon set:** 24×24 line icons with a 1.7 stroke and round caps.
-- **Motion:** one easing curve (cubic ease-out). Only opacity, transforms and brush colors animate. No bounce or glow. The only loop is the small live dot on the monitoring cards, which fades in and out.
-- **Icon:** round graphite badge with a light ring and a bold rounded white "A", in the style of the EXM utility icon. The same badge is used in the sidebar, the setup and the window icon. Regenerate it with `python tools/make_icon.py`.
+- **Motion:** one easing curve (cubic ease-out) and a small set of durations. Only opacity, transforms, brush colors and numbers animate. No bounce, no glow, no looping animations.
+- **Logo:** a rounded graphite tile with two diagonal bands, a thin inner rim and a bold slanted white "A". The sidebar shows the horizontal lockup (tile with AURORA over TWEAKS) and the setup welcome page shows the stacked lockup; both are drawn as vectors by `src/Shared/AuroraMark.cs`, so they stay sharp and carry their own background on any surface. The window, taskbar and setup icon use the same tile, generated by `python tools/make_icon.py`.
 - **No login, account, hardware, resources, support, upgrade or update pages.**
 
 ## Not in this build

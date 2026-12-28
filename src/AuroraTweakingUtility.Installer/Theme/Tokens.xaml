@@ -8,6 +8,7 @@
     <SolidColorBrush x:Key="InsetBrush" Color="#101010" />
     <SolidColorBrush x:Key="HairlineBrush" Color="#1E1E1E" />
     <SolidColorBrush x:Key="NavHoverBrush" Color="#171717" />
+    <SolidColorBrush x:Key="HoverTintBrush" Color="#1F1F1F" />
 
     <SolidColorBrush x:Key="TextBrush" Color="#FFFFFF" />
     <SolidColorBrush x:Key="TextSecondaryBrush" Color="#A3A3A3" />

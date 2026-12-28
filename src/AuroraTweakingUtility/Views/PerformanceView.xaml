@@ -8,34 +8,17 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Grid>
-            <StackPanel>
-                <TextBlock Text="Performance"
-                           FontSize="26"
-                           FontWeight="SemiBold"
-                           FontFamily="{StaticResource DisplayFont}"
-                           Foreground="{StaticResource TextBrush}" />
-                <TextBlock Text="Live readings from this PC."
-                           FontSize="12.5"
-                           Foreground="{StaticResource TextSecondaryBrush}"
-                           Margin="0,5,0,0" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Bottom"
-                        Margin="0,0,4,3">
-                <Ellipse x:Name="LiveDot"
-                         Width="6"
-                         Height="6"
-                         Fill="{StaticResource AccentBrush}"
-                         VerticalAlignment="Center" />
-                <TextBlock Text="Updates every second"
-                           FontSize="12"
-                           Foreground="{StaticResource TextSecondaryBrush}"
-                           Margin="7,0,0,0"
-                           VerticalAlignment="Center" />
-            </StackPanel>
-        </Grid>
+        <StackPanel>
+            <TextBlock Text="Performance"
+                       FontSize="26"
+                       FontWeight="SemiBold"
+                       FontFamily="{StaticResource DisplayFont}"
+                       Foreground="{StaticResource TextBrush}" />
+            <TextBlock Text="Live readings from this PC."
+                       FontSize="12.5"
+                       Foreground="{StaticResource TextSecondaryBrush}"
+                       Margin="0,5,0,0" />
+        </StackPanel>
 
         <Grid Grid.Row="1" Margin="0,18,0,22">
             <Grid.RowDefinitions>

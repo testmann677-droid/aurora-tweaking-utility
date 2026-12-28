@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        xmlns:brand="clr-namespace:AuroraBranding"
         Title="Uninstall Aurora Tweaking Utility"
         Icon="/Assets/aurora.ico"
         Width="470"
@@ -30,7 +31,7 @@
 
         <Grid Background="Transparent">
             <StackPanel Orientation="Horizontal" Margin="18,0,0,0" VerticalAlignment="Center">
-                <Image Source="/Assets/icon.png" Width="17" Height="17" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
+                <brand:AuroraMark Width="17" VerticalAlignment="Center" />
                 <TextBlock Text="Aurora Tweaking Utility" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <Button Style="{StaticResource WindowCloseButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" Width="34" Height="28" Click="OnCloseClick" shell:WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Close">

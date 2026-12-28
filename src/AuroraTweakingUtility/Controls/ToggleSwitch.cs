@@ -4,6 +4,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using AuroraTweakingUtility.Services;
 
 namespace AuroraTweakingUtility.Controls;
 
@@ -87,11 +88,17 @@ public sealed class ToggleSwitch : ToggleButton
             return;
         }
 
-        var duration = TimeSpan.FromMilliseconds(180);
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var ease = Motion.Ease;
 
-        _knobTransform.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(offset, duration) { EasingFunction = ease });
-        _trackBrush.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(trackColor, duration) { EasingFunction = ease });
-        _knobBrush.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(knobColor, duration) { EasingFunction = ease });
+        // The knob glides across on a clean ease-out; the colours follow just behind it.
+        _knobTransform.BeginAnimation(
+            TranslateTransform.XProperty,
+            new DoubleAnimation(offset, Motion.Normal) { EasingFunction = ease });
+        _trackBrush.BeginAnimation(
+            SolidColorBrush.ColorProperty,
+            new ColorAnimation(trackColor, Motion.Quick) { EasingFunction = ease });
+        _knobBrush.BeginAnimation(
+            SolidColorBrush.ColorProperty,
+            new ColorAnimation(knobColor, Motion.Quick) { EasingFunction = ease });
     }
 }

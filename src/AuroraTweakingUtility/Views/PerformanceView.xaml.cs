@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media.Animation;
 using AuroraTweakingUtility.Services;
 
 namespace AuroraTweakingUtility.Views;
@@ -8,6 +7,8 @@ namespace AuroraTweakingUtility.Views;
 public partial class PerformanceView : UserControl
 {
     private readonly SystemMonitor _monitor;
+    private readonly NumberRoll _cpuLegend;
+    private readonly NumberRoll _ramLegend;
     private bool _entrancePlayed;
 
     public PerformanceView(SystemMonitor monitor)
@@ -19,6 +20,9 @@ public partial class PerformanceView : UserControl
         PerfMemory.Configure("Memory", "IconMemory");
         PerfDisk.Configure("Disk", "IconDisk");
         PerfNetwork.Configure("Network", "IconGlobe", showBar: false);
+
+        _cpuLegend = new NumberRoll(value => ActivityCpuLegend.Text = $"CPU {value:0}%");
+        _ramLegend = new NumberRoll(value => ActivityRamLegend.Text = $"RAM {value:0}%");
 
         _monitor.Updated += OnSample;
         Loaded += OnLoaded;
@@ -38,14 +42,6 @@ public partial class PerformanceView : UserControl
 
         _entrancePlayed = true;
 
-        var pulse = new DoubleAnimation(1, 0.25, TimeSpan.FromMilliseconds(900))
-        {
-            AutoReverse = true,
-            RepeatBehavior = RepeatBehavior.Forever,
-            EasingFunction = Motion.Ease,
-        };
-        LiveDot.BeginAnimation(OpacityProperty, pulse);
-
         Motion.FadeSlideIn(PerfCpu, 0, 12, 300);
         Motion.FadeSlideIn(PerfMemory, 40, 12, 300);
         Motion.FadeSlideIn(PerfDisk, 80, 12, 300);
@@ -56,33 +52,34 @@ public partial class PerformanceView : UserControl
 
     private void OnSample(SystemSnapshot s)
     {
-        PerfCpu.Update(
-            s.CpuPercent.ToString("0"),
+        PerfCpu.UpdateValue(
+            s.CpuPercent,
+            "0",
             "%",
             $"{s.LogicalProcessors} logical processors",
             s.CpuPercent);
 
-        PerfMemory.Update(
-            s.RamPercent.ToString("0"),
+        PerfMemory.UpdateValue(
+            s.RamPercent,
+            "0",
             "%",
             $"{MetricsFormat.Gb(s.RamUsedGb)} of {MetricsFormat.Gb(s.RamTotalGb)} GB used",
             s.RamPercent);
 
-        PerfDisk.Update(
-            s.DiskPercent.ToString("0"),
+        PerfDisk.UpdateValue(
+            s.DiskPercent,
+            "0",
             "%",
             $"{MetricsFormat.Gb(s.DiskUsedGb)} of {MetricsFormat.Gb(s.DiskTotalGb)} GB used",
             s.DiskPercent);
 
-        var (downValue, downUnit) = MetricsFormat.Rate(s.NetInKbps);
-        PerfNetwork.Update(
-            downValue,
-            downUnit,
-            $"↑ {MetricsFormat.RateLong(s.NetOutKbps)} upload",
-            null);
+        PerfNetwork.UpdateRate(
+            s.NetInKbps,
+            $"↑ {MetricsFormat.RateLong(s.NetOutKbps)} upload");
 
-        ActivityCpuLegend.Text = $"CPU {s.CpuPercent:0}%";
-        ActivityRamLegend.Text = $"RAM {s.RamPercent:0}%";
+        _cpuLegend.To(s.CpuPercent, Motion.Slow);
+        _ramLegend.To(s.RamPercent, Motion.Slow);
+
         ActivityCpuChart.Values = s.CpuHistory;
         ActivityRamChart.Values = s.RamHistory;
 

@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        xmlns:brand="clr-namespace:AuroraBranding"
         Title="Aurora Tweaking Utility Setup"
         Icon="/Assets/aurora.ico"
         Width="780"
@@ -33,7 +34,7 @@
         <!-- Quiet title bar -->
         <Grid Background="Transparent">
             <StackPanel Orientation="Horizontal" Margin="22,0,0,0" VerticalAlignment="Center">
-                <Image Source="/Assets/icon.png" Width="18" Height="18" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
+                <brand:AuroraMark Width="18" VerticalAlignment="Center" />
                 <TextBlock Text="Aurora Tweaking Utility Setup" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0">
@@ -53,13 +54,9 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <StackPanel x:Name="WelcomeBrand" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,6,0,0">
-                <TextBlock Text="Welcome to" FontSize="15" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" />
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0">
-                    <Image Source="/Assets/icon.png" Width="72" Height="72" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
-                    <TextBlock Text="Aurora" FontSize="44" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}" Foreground="{StaticResource TextBrush}" Margin="16,0,0,0" VerticalAlignment="Center" />
-                </StackPanel>
-                <TextBlock x:Name="SubtitleText" Text="Tweaking Utility" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,6,0,0" />
+            <StackPanel x:Name="WelcomeBrand" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,4">
+                <brand:AuroraMark Mode="Stacked" Width="126" HorizontalAlignment="Center" AutomationProperties.Name="Aurora Tweaks" />
+                <TextBlock x:Name="SubtitleText" Text="Tweaking Utility" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,12,0,0" />
             </StackPanel>
 
             <StackPanel x:Name="WelcomeFooter" Grid.Row="1" Margin="44,0,44,30">
@@ -101,12 +98,7 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,4,0,0">
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                    <Image Source="/Assets/icon.png" Width="48" Height="48" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
-                    <TextBlock Text="Aurora" FontSize="32" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}" Foreground="{StaticResource TextBrush}" Margin="12,0,0,0" VerticalAlignment="Center" />
-                </StackPanel>
-            </StackPanel>
+            <brand:AuroraMark Mode="Horizontal" Width="158" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,4,0,0" />
 
             <StackPanel Grid.Row="1" Margin="44,0,44,34">
                 <Grid>

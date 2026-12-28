@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:views="clr-namespace:AuroraTweakingUtility.Views"
+        xmlns:brand="clr-namespace:AuroraBranding"
         Title="Aurora Tweaking Utility"
         Icon="/Assets/aurora.ico"
         Width="1280"
@@ -46,20 +47,12 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <StackPanel Orientation="Horizontal" Margin="20,20,0,0" VerticalAlignment="Center">
-                        <Image Source="/Assets/icon.png"
-                               Width="26"
-                               Height="26"
-                               VerticalAlignment="Center"
-                               RenderOptions.BitmapScalingMode="HighQuality" />
-                        <TextBlock Text="Aurora"
-                                   FontSize="16.5"
-                                   FontWeight="SemiBold"
-                                   FontFamily="{StaticResource DisplayFont}"
-                                   Foreground="{StaticResource TextBrush}"
-                                   Margin="9,0,0,0"
-                                   VerticalAlignment="Center" />
-                    </StackPanel>
+                    <brand:AuroraMark Mode="Horizontal"
+                                      Width="176"
+                                      Margin="19,18,0,0"
+                                      HorizontalAlignment="Left"
+                                      VerticalAlignment="Top"
+                                      AutomationProperties.Name="Aurora Tweaks" />
 
                     <Grid Grid.Row="1" Margin="10,24,10,16">
                         <Border x:Name="NavHighlight"

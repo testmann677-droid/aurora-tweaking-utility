@@ -34,6 +34,7 @@ public sealed class SystemMonitor
 {
     public const int HistoryCapacity = 60;
 
+    private readonly Dispatcher _dispatcher;
     private readonly DispatcherTimer _timer;
     private readonly double[] _cpuHistory = new double[HistoryCapacity];
     private readonly double[] _ramHistory = new double[HistoryCapacity];
@@ -41,6 +42,8 @@ public sealed class SystemMonitor
     private readonly double[] _netHistory = new double[HistoryCapacity];
 
     private int _samples;
+    private int _sampling;
+    private volatile bool _running;
     private bool _hasCpuBaseline;
     private ulong _lastIdle;
     private ulong _lastKernel;
@@ -59,22 +62,73 @@ public sealed class SystemMonitor
 
     public SystemMonitor()
     {
+        _dispatcher = Dispatcher.CurrentDispatcher;
         _cpuName = ReadCpuName();
         _osName = ReadOsName();
         _systemDriveRoot = Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\";
         _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(1000) };
-        _timer.Tick += (_, _) => Sample();
+        _timer.Tick += (_, _) => RequestSample();
     }
 
     public void Start()
     {
-        Sample();
+        _running = true;
+        RequestSample();
         _timer.Start();
     }
 
-    public void Stop() => _timer.Stop();
+    public void Stop()
+    {
+        _running = false;
+        _timer.Stop();
+    }
 
-    private void Sample()
+    /// <summary>
+    /// Samples on a worker thread so drive and network probes never block the UI thread.
+    /// The finished snapshot comes back on the dispatcher, and a slow probe skips a tick
+    /// instead of piling up work.
+    /// </summary>
+    private void RequestSample()
+    {
+        if (!_running || Interlocked.Exchange(ref _sampling, 1) == 1)
+        {
+            return;
+        }
+
+        Task.Run(() =>
+        {
+            SystemSnapshot? snapshot = null;
+            try
+            {
+                snapshot = Sample();
+            }
+            catch
+            {
+                // Keep the timer alive even if a probe fails unexpectedly.
+            }
+
+            try
+            {
+                _dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+                {
+                    Interlocked.Exchange(ref _sampling, 0);
+                    if (!_running || snapshot is null)
+                    {
+                        return;
+                    }
+
+                    Current = snapshot;
+                    Updated?.Invoke(snapshot);
+                }));
+            }
+            catch
+            {
+                Interlocked.Exchange(ref _sampling, 0);
+            }
+        });
+    }
+
+    private SystemSnapshot Sample()
     {
         var cpu = ReadCpu();
         var (ramPercent, ramUsed, ramTotal) = ReadMemory();
@@ -118,8 +172,7 @@ public sealed class SystemMonitor
             (double[])_diskHistory.Clone(),
             (double[])_netHistory.Clone());
 
-        Current = snapshot;
-        Updated?.Invoke(snapshot);
+        return snapshot;
     }
 
     private static void Push(double[] history, double value)
