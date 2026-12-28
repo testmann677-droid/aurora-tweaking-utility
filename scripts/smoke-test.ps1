@@ -410,39 +410,48 @@ try {
     )
     $winHandle = [IntPtr]$win.Current.NativeWindowHandle
     foreach ($name in $freeTweaks) {
-        $toggle = $null
-        for ($try = 0; $try -lt 14 -and $null -eq $toggle; $try++) {
-            $candidate = Find-ElementByName -Window $win -Name $name -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 2
-            if ($null -eq $candidate) { $candidate = Find-ElementByName -Window $win -Name $name -ControlType ([System.Windows.Automation.ControlType]::CheckBox) -TimeoutSec 2 }
+        $title = $null
+        for ($try = 0; $try -lt 16 -and $null -eq $title; $try++) {
+            $candidate = Find-ElementByName -Window $win -Name $name -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 2
             if ($null -eq $candidate) { continue }
             $wr = New-Object Native+RECT
             [void][Native]::GetWindowRect($winHandle, [ref]$wr)
             $rect = $candidate.Current.BoundingRectangle
             $cy = $rect.Top + $rect.Height / 2
-            $minY = $wr.Top + 180
-            $maxY = $wr.Bottom - 70
-            if ($cy -ge $minY -and $cy -le $maxY) { $toggle = $candidate; break }
+            $minY = $wr.Top + 185
+            $maxY = $wr.Bottom - 80
+            if ($cy -ge $minY -and $cy -le $maxY) { $title = $candidate; break }
             $sx = [int]($wr.Left + $wr.Width * 0.62)
             $sy = [int]($wr.Top + $wr.Height * 0.60)
             $delta = if ($cy -lt $minY) { 240 } else { -240 }
             Scroll-At -X $sx -Y $sy -Delta $delta
             Start-Sleep -Milliseconds 450
         }
-        if ($null -eq $toggle) { Show-AppCrashInfo; throw "Free tweak switch was not found: $name" }
-        $togglePattern = $toggle.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
-        Get-ElementCenter $toggle
+        if ($null -eq $title) { Show-AppCrashInfo; throw "Free tweak card was not found: $name" }
+        Get-ElementCenter $title
+        Start-Sleep -Milliseconds 900
+        $apply = Find-ElementByName -Window $win -Name "Apply" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 6
+        if ($null -eq $apply) { Show-AppCrashInfo; throw "The Apply button was not found for: $name" }
+        Invoke-Element -Element $apply
+        Start-Sleep -Milliseconds 500
+        Send-Escape
+        Start-Sleep -Milliseconds 400
+        $toggle = Find-ElementByName -Window $win -Name $name -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 3
+        if ($null -eq $toggle) { $toggle = Find-ElementByName -Window $win -Name $name -ControlType ([System.Windows.Automation.ControlType]::CheckBox) -TimeoutSec 3 }
+        $togglePattern = $null
+        if ($null -ne $toggle) { $togglePattern = $toggle.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern) }
         $deadline = (Get-Date).AddSeconds(45)
         $isOn = $false
         while ((Get-Date) -lt $deadline) {
             Start-Sleep -Milliseconds 250
             try {
-                if ($toggle.Current.IsEnabled -and $togglePattern.Current.ToggleState -eq [System.Windows.Automation.ToggleState]::On) { $isOn = $true; break }
+                if ($null -ne $togglePattern -and $toggle.Current.IsEnabled -and $togglePattern.Current.ToggleState -eq [System.Windows.Automation.ToggleState]::On) { $isOn = $true; break }
             }
             catch { break }
         }
         if (-not $isOn) { Show-AppCrashInfo; throw "The Free tweak did not turn on: $name" }
         Write-Host "Free applied: $name"
-        Start-Sleep -Milliseconds 500
+        Start-Sleep -Milliseconds 400
     }
 
     Start-Sleep -Milliseconds 1200
