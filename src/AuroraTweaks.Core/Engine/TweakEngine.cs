@@ -67,7 +67,7 @@ public sealed class TweakEngine
 
         var message = result.Message;
         if (restorePoint.UsedFallback)
-            message += " " + RestorePointService.DailyLimitMessage;
+            message += " " + restorePoint.Message;
 
         await LogAsync(tweak.Key, tweak.Name, "Applied", true, message, ct).ConfigureAwait(false);
         return result with { Message = message };

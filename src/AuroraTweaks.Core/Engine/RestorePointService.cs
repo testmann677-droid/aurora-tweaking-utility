@@ -14,6 +14,10 @@ public class RestorePointService
     public const string Description = "Aurora Tweaks";
     public const string DailyLimitMessage = "Daily restore point limit reached — registry backup created instead.";
 
+    private const string OkMarker = "RESTORE_POINT_OK|";
+    private const string ErrorMarker = "RESTORE_POINT_ERROR|";
+    private const string NoteMarker = "RESTORE_POINT_NOTE|";
+
     private readonly ShellService _shell;
     private readonly BackupService _backups;
     private readonly object _sync = new();
@@ -54,7 +58,7 @@ public class RestorePointService
             ? await _shell.RunAsync(BuildCheckpointCommand(), 300, ct).ConfigureAwait(false)
             : new ShellResult(-1, "", "System Restore requires Windows.");
 
-        if (result.Success && result.StdOut.Contains("RESTORE_POINT_OK", StringComparison.Ordinal))
+        if (result.Success && result.StdOut.Contains(OkMarker, StringComparison.Ordinal))
         {
             var ok = new RestorePointResult(true, false, "Restore point created: " + Description);
             lock (_sync) _sessionOutcome = ok;
@@ -62,19 +66,18 @@ public class RestorePointService
         }
 
         var dir = _backups.CreateBatchDirectory();
-        var raw = string.IsNullOrWhiteSpace(result.StdErr) ? result.Combined : result.StdErr;
-        var firstLine = raw.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim() ?? string.Empty;
-        if (firstLine.Length > 180) firstLine = firstLine[..180] + "…";
+        var detail = ExtractFailure(result);
+        if (detail.Length > 190) detail = detail[..190] + "…";
 
-        var throttled = raw.Contains("frequency", StringComparison.OrdinalIgnoreCase)
-                        || raw.Contains("limit", StringComparison.OrdinalIgnoreCase)
-                        || raw.Contains("once per day", StringComparison.OrdinalIgnoreCase)
-                        || raw.Contains("24 hour", StringComparison.OrdinalIgnoreCase);
-        var message = throttled
+        var throttled = detail.Contains("frequency", StringComparison.OrdinalIgnoreCase)
+                        || detail.Contains("limit", StringComparison.OrdinalIgnoreCase)
+                        || detail.Contains("once per day", StringComparison.OrdinalIgnoreCase)
+                        || detail.Contains("24 hour", StringComparison.OrdinalIgnoreCase);
+        var message = !OperatingSystem.IsWindows() || throttled
             ? DailyLimitMessage
-            : string.IsNullOrEmpty(firstLine)
+            : detail.Length == 0
                 ? "Restore point failed — registry backup created instead."
-                : $"Restore point failed ({firstLine}) — registry backup created instead.";
+                : $"Restore point failed: {detail} Registry backup created instead.";
 
         var fallback = new RestorePointResult(false, true, message, dir);
         lock (_sync) _sessionOutcome ??= fallback;
@@ -85,6 +88,45 @@ public class RestorePointService
     public void ResetSession()
     {
         lock (_sync) _sessionOutcome = null;
+    }
+
+    private static string ExtractFailure(ShellResult result)
+    {
+        var stdout = result.StdOut ?? string.Empty;
+        string? note = null;
+        string? error = null;
+        foreach (var rawLine in stdout.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            var line = rawLine.Trim();
+            if (line.StartsWith(NoteMarker, StringComparison.Ordinal))
+            {
+                note ??= line[NoteMarker.Length..].Trim();
+            }
+            else if (line.StartsWith(ErrorMarker, StringComparison.Ordinal))
+            {
+                error = line[ErrorMarker.Length..].Trim();
+            }
+        }
+
+        if (!string.IsNullOrEmpty(error))
+        {
+            return string.IsNullOrEmpty(note) ? error : note + " — " + error;
+        }
+
+        // No clean marker: use the first readable line of stderr and skip PowerShell CLIXML noise.
+        var raw = string.IsNullOrWhiteSpace(result.StdErr) ? result.StdOut : result.StdErr;
+        foreach (var rawLine in (raw ?? string.Empty).Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            var line = rawLine.Trim();
+            if (line.Length == 0) continue;
+            if (line.StartsWith("#<", StringComparison.Ordinal)) continue;
+            if (line.StartsWith("<", StringComparison.Ordinal)) continue;
+            if (line.StartsWith("</", StringComparison.Ordinal)) continue;
+            note ??= line;
+            break;
+        }
+
+        return note ?? string.Empty;
     }
 
     /// <summary>
@@ -99,7 +141,7 @@ public class RestorePointService
             "$ErrorActionPreference='Stop'",
             "$ProgressPreference='SilentlyContinue'",
             "$drive = \"$env:SystemDrive\\\"",
-            "try { Enable-ComputerRestore -Drive $drive -ErrorAction Stop } catch { }",
+            "try { Enable-ComputerRestore -Drive $drive -ErrorAction Stop } catch { Write-Output ('" + NoteMarker + "' + $_.Exception.Message) }",
             $"$key = '{key}'",
             "$oldFreq = $null; $hadFreq = $false; $changed = $false",
             "try { $p = Get-ItemProperty -Path $key -Name SystemRestorePointCreationFrequency -ErrorAction Stop; $oldFreq = $p.SystemRestorePointCreationFrequency; $hadFreq = $true } catch { }",
@@ -109,7 +151,9 @@ public class RestorePointService
             "  $pts = @(Get-ComputerRestorePoint -ErrorAction Stop)",
             "  if ($pts.Count -eq 0) { throw 'Windows did not save a restore point.' }",
             "  $last = $pts | Sort-Object SequenceNumber -Descending | Select-Object -First 1",
-            "  Write-Output ('RESTORE_POINT_OK|' + $last.SequenceNumber + '|' + $last.Description)",
+            "  Write-Output ('" + OkMarker + "' + $last.SequenceNumber + '|' + $last.Description)",
+            "} catch {",
+            "  Write-Output ('" + ErrorMarker + "' + $_.Exception.Message); throw",
             "} finally {",
             "  if ($changed) { try { if ($hadFreq) { New-ItemProperty -Path $key -Name SystemRestorePointCreationFrequency -Value $oldFreq -PropertyType DWord -Force -ErrorAction Stop | Out-Null } else { Remove-ItemProperty -Path $key -Name SystemRestorePointCreationFrequency -ErrorAction Stop } } catch { } }",
             "}");

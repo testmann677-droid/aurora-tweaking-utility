@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
 
@@ -23,13 +24,13 @@ public sealed record DiskScanResult(
     DiskNode Root,
     int FolderCount,
     int FileCount,
-    TimeSpan Elapsed,
-    IReadOnlyList<string> TreeRoots);
+    TimeSpan Elapsed);
 
 /// <summary>
 /// Scans a drive or folder like TreeSize: every folder is listed with its real size, and every
-/// file of 40 MB or more is listed as well. Windows system locations are marked protected so the
-/// app never offers to delete them. Junctions and other reparse points are skipped.
+/// file of 40 MB or more is listed as well. The walk runs on several worker threads, skips
+/// junctions and other reparse points, and marks Windows system locations as protected so the
+/// app never offers to delete them.
 /// </summary>
 public sealed class DiskSpaceScanner
 {
@@ -68,6 +69,7 @@ public sealed class DiskSpaceScanner
         ("Config.Msi", "Windows installer rollback data"),
         ("Documents and Settings", "Windows compatibility junction"),
         ("OneDriveTemp", "OneDrive system cache"),
+        ("ModifiableWindowsApps", "Microsoft Store games"),
     ];
 
     public Task<DiskScanResult> ScanAsync(string rootPath, IProgress<DiskScanProgress>? progress, CancellationToken ct) =>
@@ -78,14 +80,13 @@ public sealed class DiskSpaceScanner
         var stopwatch = Stopwatch.StartNew();
         var fullRoot = Path.GetFullPath(rootPath);
         var driveRoot = Path.GetPathRoot(fullRoot) ?? fullRoot;
-        var isDriveRoot = string.Equals(
-            fullRoot.TrimEnd(Path.DirectorySeparatorChar),
-            driveRoot.TrimEnd(Path.DirectorySeparatorChar),
-            StringComparison.OrdinalIgnoreCase);
+        var trimmedRoot = fullRoot.TrimEnd(Path.DirectorySeparatorChar);
+        var trimmedDrive = driveRoot.TrimEnd(Path.DirectorySeparatorChar);
+        var isDriveRoot = string.Equals(trimmedRoot, trimmedDrive, StringComparison.OrdinalIgnoreCase);
 
         var root = new DiskNode
         {
-            Name = isDriveRoot ? driveRoot : Path.GetFileName(fullRoot.TrimEnd(Path.DirectorySeparatorChar)),
+            Name = isDriveRoot ? driveRoot : Path.GetFileName(trimmedRoot),
             FullPath = fullRoot,
             IsDirectory = true,
             IsProtected = true,
@@ -93,12 +94,14 @@ public sealed class DiskSpaceScanner
         };
 
         var all = new List<DiskNode> { root };
-        var stack = new Stack<DiskNode>();
-        stack.Push(root);
+        var allLock = new object();
+        var queue = new ConcurrentQueue<DiskNode>();
+        queue.Enqueue(root);
+        var remaining = 1;
         var folderCount = 0;
         var fileCount = 0;
         var skipped = 0;
-        var lastReport = 0L;
+        var lastReportTicks = 0L;
 
         var dirOptions = new EnumerationOptions
         {
@@ -114,39 +117,37 @@ public sealed class DiskSpaceScanner
             ReturnSpecialDirectories = false,
         };
 
-        while (stack.Count > 0)
+        void EnumerateNode(DiskNode node)
         {
-            ct.ThrowIfCancellationRequested();
-            var node = stack.Pop();
-            folderCount++;
-
+            Interlocked.Increment(ref folderCount);
             try
             {
                 var info = new DirectoryInfo(node.FullPath);
                 foreach (var dirInfo in info.EnumerateDirectories("*", dirOptions))
                 {
                     ct.ThrowIfCancellationRequested();
-                    var dir = dirInfo.FullName;
                     var name = dirInfo.Name;
                     if (name.Length == 0) continue;
-                    var (isProtected, reason) = Classify(dir, isDirectory: true, driveRoot);
+                    var path = dirInfo.FullName;
+                    var (isProtected, reason) = ClassifyRelative(path, name, isDirectory: true, driveRoot);
                     var child = new DiskNode
                     {
                         Name = name,
-                        FullPath = dir,
+                        FullPath = path,
                         IsDirectory = true,
                         IsProtected = isProtected,
                         ProtectedReason = reason,
                         Parent = node,
                     };
                     node.Children.Add(child);
-                    all.Add(child);
-                    stack.Push(child);
+                    lock (allLock) all.Add(child);
+                    Interlocked.Increment(ref remaining);
+                    queue.Enqueue(child);
                 }
 
                 foreach (var fileInfo in info.EnumerateFiles("*", fileOptions))
                 {
-                    var file = fileInfo.FullName;
+                    ct.ThrowIfCancellationRequested();
                     var name = fileInfo.Name;
                     if (name.Length == 0) continue;
                     long length;
@@ -159,13 +160,17 @@ public sealed class DiskSpaceScanner
                         continue;
                     }
 
-                    var (isProtected, reason) = Classify(file, isDirectory: false, driveRoot);
+                    var knownSystem = ProtectedFileNames.Contains(name);
+                    if (length < LargeFileBytes && !knownSystem) continue;
+
+                    var path = fileInfo.FullName;
+                    var (isProtected, reason) = ClassifyRelative(path, name, isDirectory: false, driveRoot);
                     if (length < LargeFileBytes && !isProtected) continue;
 
                     var child = new DiskNode
                     {
                         Name = name,
-                        FullPath = file,
+                        FullPath = path,
                         IsDirectory = false,
                         IsProtected = isProtected,
                         ProtectedReason = reason,
@@ -173,8 +178,8 @@ public sealed class DiskSpaceScanner
                         Parent = node,
                     };
                     node.Children.Add(child);
-                    all.Add(child);
-                    fileCount++;
+                    lock (allLock) all.Add(child);
+                    Interlocked.Increment(ref fileCount);
                 }
             }
             catch (OperationCanceledException)
@@ -183,16 +188,61 @@ public sealed class DiskSpaceScanner
             }
             catch
             {
-                skipped++;
+                Interlocked.Increment(ref skipped);
             }
 
-            var now = stopwatch.ElapsedMilliseconds;
-            if (progress is not null && now - lastReport >= 140)
+            if (progress is not null)
             {
-                lastReport = now;
-                progress.Report(new DiskScanProgress(node.FullPath, folderCount, fileCount));
+                var now = stopwatch.ElapsedMilliseconds;
+                var last = Interlocked.Read(ref lastReportTicks);
+                if (now - last >= 140 && Interlocked.CompareExchange(ref lastReportTicks, now, last) == last)
+                {
+                    progress.Report(new DiskScanProgress(node.FullPath, Volatile.Read(ref folderCount), Volatile.Read(ref fileCount)));
+                }
             }
         }
+
+        var workerCount = Math.Clamp(Environment.ProcessorCount, 2, 8);
+        var workers = new Task[workerCount];
+        for (var w = 0; w < workerCount; w++)
+        {
+            workers[w] = Task.Run(() =>
+            {
+                while (true)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    if (queue.TryDequeue(out var node))
+                    {
+                        try
+                        {
+                            EnumerateNode(node);
+                        }
+                        finally
+                        {
+                            Interlocked.Decrement(ref remaining);
+                        }
+                        continue;
+                    }
+
+                    if (Volatile.Read(ref remaining) <= 0)
+                    {
+                        return;
+                    }
+                    Thread.Sleep(1);
+                }
+            }, ct);
+        }
+
+        try
+        {
+            Task.WaitAll(workers, ct);
+        }
+        catch (AggregateException ex) when (ex.InnerExceptions.All(e => e is OperationCanceledException))
+        {
+            throw new OperationCanceledException(ct);
+        }
+
+        ct.ThrowIfCancellationRequested();
 
         // Roll sizes up from the leaves. Children always come after their parent in the list.
         for (var i = all.Count - 1; i >= 1; i--)
@@ -220,7 +270,7 @@ public sealed class DiskSpaceScanner
         }
 
         stopwatch.Stop();
-        return new DiskScanResult(root, folderCount, fileCount, stopwatch.Elapsed, Array.Empty<string>());
+        return new DiskScanResult(root, folderCount, fileCount, stopwatch.Elapsed);
     }
 
     /// <summary>Returns true when the path is a Windows system location or file that must not be removed.</summary>
@@ -228,15 +278,18 @@ public sealed class DiskSpaceScanner
     {
         var path = Path.GetFullPath(fullPath);
         var root = driveRoot ?? Path.GetPathRoot(path) ?? path;
-        var trimmedPath = path.TrimEnd(Path.DirectorySeparatorChar);
-        var trimmedRoot = root.TrimEnd(Path.DirectorySeparatorChar);
+        var name = Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar));
+        return ClassifyRelative(path, name, isDirectory, root);
+    }
 
+    private static (bool IsProtected, string Reason) ClassifyRelative(string path, string name, bool isDirectory, string driveRoot)
+    {
+        var trimmedPath = path.TrimEnd(Path.DirectorySeparatorChar);
+        var trimmedRoot = driveRoot.TrimEnd(Path.DirectorySeparatorChar);
         if (string.Equals(trimmedPath, trimmedRoot, StringComparison.OrdinalIgnoreCase))
         {
             return (true, "Drive root");
         }
-
-        var name = Path.GetFileName(trimmedPath);
 
         if (!isDirectory && ProtectedFileNames.Contains(name))
         {
@@ -244,18 +297,29 @@ public sealed class DiskSpaceScanner
         }
 
         string relative;
-        try
+        if (path.Length > driveRoot.Length && path.StartsWith(driveRoot, StringComparison.OrdinalIgnoreCase))
         {
-            relative = Path.GetRelativePath(root, path);
+            relative = path[driveRoot.Length..].TrimStart(Path.DirectorySeparatorChar);
         }
-        catch
+        else
         {
-            relative = path;
+            try
+            {
+                relative = Path.GetRelativePath(driveRoot, path);
+            }
+            catch
+            {
+                relative = path;
+            }
+            if (relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative))
+            {
+                return (false, string.Empty);
+            }
         }
 
-        if (relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative))
+        if (relative.Length == 0)
         {
-            return (false, string.Empty);
+            return (true, "Drive root");
         }
 
         foreach (var (prefix, reason) in ProtectedFolderPrefixes)
@@ -281,9 +345,11 @@ public sealed class DiskSpaceScanner
         return (false, string.Empty);
     }
 
-    private static bool IsUnder(string relative, string prefix) =>
-        relative.Equals(prefix, StringComparison.OrdinalIgnoreCase)
-        || relative.StartsWith(prefix + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+    private static bool IsUnder(string relative, string prefix)
+    {
+        if (!relative.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return false;
+        return relative.Length == prefix.Length || relative[prefix.Length] == Path.DirectorySeparatorChar;
+    }
 
     public static string FormatSize(long bytes)
     {

@@ -67,7 +67,7 @@ public class ShellService
         {
             var encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(
                 "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'; " + command));
-            return ("powershell.exe", $"-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand {encoded}");
+            return ("powershell.exe", $"-NoLogo -NoProfile -NonInteractive -OutputFormat Text -ExecutionPolicy Bypass -EncodedCommand {encoded}");
         }
 
         var escaped = command.Replace("\"", "\\\"");

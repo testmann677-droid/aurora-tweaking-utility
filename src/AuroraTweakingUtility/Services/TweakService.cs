@@ -181,6 +181,11 @@ public sealed class TweakService
                     {
                         note = RestorePointService.DailyLimitMessage;
                     }
+                    else if (result.Message.Contains("registry backup created instead", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var noteIndex = result.Message.IndexOf("Restore point failed", StringComparison.OrdinalIgnoreCase);
+                        note = noteIndex >= 0 ? result.Message[noteIndex..].Trim() : result.Message;
+                    }
                 }
                 else if (result.Skipped)
                 {

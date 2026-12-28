@@ -63,7 +63,7 @@ public class FakeShellService : ShellService
         if (command.Contains("Checkpoint-Computer", StringComparison.OrdinalIgnoreCase))
         {
             return Task.FromResult(CheckpointSucceeds
-                ? new ShellResult(0, "", "")
+                ? new ShellResult(0, "RESTORE_POINT_OK|1|Aurora Tweaks", "")
                 : new ShellResult(1, "", "A restore point could not be created: the frequency limit was reached."));
         }
         return Task.FromResult(new ShellResult(0, "", ""));

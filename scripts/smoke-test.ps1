@@ -518,8 +518,20 @@ try {
     # Cleaning tab: the disk scan starts by itself, then expand a top folder to show the tree.
     Select-Radio -Window $mainWindow -Name "Cleaning"
     Start-Sleep -Milliseconds 800
-    $scanDone = Find-TextContaining -Window $mainWindow -Text "Scanned" -TimeoutSec 300
-    if ($null -eq $scanDone) { Show-AppCrashInfo; throw "The disk scan did not finish on the Cleaning page." }
+    $scanDone = $null
+    $scanDeadline = (Get-Date).AddSeconds(300)
+    while ((Get-Date) -lt $scanDeadline -and $null -eq $scanDone) {
+        $scanDone = Find-TextContaining -Window $mainWindow -Text "Scanned" -TimeoutSec 1
+        if ($null -ne $scanDone) { break }
+        $scanFailed = Find-TextContaining -Window $mainWindow -Text "Scan failed" -TimeoutSec 1
+        if ($null -ne $scanFailed) { break }
+    }
+    if ($null -eq $scanDone) {
+        $scanLog = Join-Path $env:LOCALAPPDATA "AuroraTweakingUtility\disk-scan.log"
+        if (Test-Path -LiteralPath $scanLog) { Write-Host "Disk scan log:"; Get-Content -LiteralPath $scanLog -Tail 6 | ForEach-Object { Write-Host $_ } }
+        Show-AppCrashInfo
+        throw "The disk scan did not finish on the Cleaning page."
+    }
     Write-Host "Disk scan: $($scanDone.Current.Name)"
     Start-Sleep -Milliseconds 600
     Move-CursorAway

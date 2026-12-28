@@ -23,12 +23,32 @@ public partial class CleaningView : UserControl
     private string _lastRoot;
     private bool _scanning;
     private bool _deleting;
+    private DateTime _lastScanLog = DateTime.MinValue;
 
     public DialogOverlay? Dialogs { get; set; }
     public event Action? UninstallerRequested;
     public event Action<string>? NotifyRequested;
 
     private static string DefaultRoot => Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\";
+
+    private static string ScanLogPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "AuroraTweakingUtility",
+        "disk-scan.log");
+
+    private static void LogScan(string line)
+    {
+        try
+        {
+            var dir = Path.GetDirectoryName(ScanLogPath);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            File.AppendAllText(ScanLogPath, $"{DateTime.Now:HH:mm:ss} {line}{Environment.NewLine}");
+        }
+        catch
+        {
+            // Diagnostics must never break a scan.
+        }
+    }
 
     public CleaningView()
     {
@@ -70,11 +90,18 @@ public partial class CleaningView : UserControl
         _root = null;
         _expanded.Clear();
 
+        LogScan($"start {path}");
+        _lastScanLog = DateTime.Now;
         var progress = new Progress<DiskScanProgress>(p =>
         {
             if (ReferenceEquals(_scanCts, cts) && !cts.IsCancellationRequested)
             {
                 ScanStatus.Text = $"Scanning {label}… {p.Folders:N0} folders";
+                if ((DateTime.Now - _lastScanLog).TotalSeconds >= 10)
+                {
+                    _lastScanLog = DateTime.Now;
+                    LogScan($"progress folders={p.Folders} files={p.Files}");
+                }
             }
         });
 
@@ -92,6 +119,7 @@ public partial class CleaningView : UserControl
             ScanButtonLabel.Text = "Rescan";
             var seconds = result.Elapsed.TotalSeconds < 0.1 ? "<0.1" : result.Elapsed.TotalSeconds.ToString("0.#");
             ScanStatus.Text = $"Scanned {result.FolderCount:N0} folders in {seconds} s";
+            LogScan($"done folders={result.FolderCount} files={result.FileCount} seconds={result.Elapsed.TotalSeconds:0.0}");
             UpdateSummary();
             RenderTree();
         }
@@ -103,6 +131,7 @@ public partial class CleaningView : UserControl
         {
             ScanStatus.Text = "Scan failed";
             ScanSummary.Text = "Nothing scanned.";
+            LogScan("error " + ex.Message);
             NotifyRequested?.Invoke("Disk scan failed: " + ex.Message);
         }
         finally
