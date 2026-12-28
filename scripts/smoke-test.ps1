@@ -515,9 +515,15 @@ try {
     [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
     Start-Sleep -Milliseconds 700
 
-    # Cleaning tab: the disk scan starts by itself, then expand a top folder to show the tree.
+    # Cleaning tab: scan Program Files (shows both normal apps and red Windows folders), then expand one app folder.
     Select-Radio -Window $mainWindow -Name "Cleaning"
-    Start-Sleep -Milliseconds 800
+    Start-Sleep -Milliseconds 600
+    $pathBox = Find-ElementByName -Window $mainWindow -Name "Folder or drive to scan" -ControlType ([System.Windows.Automation.ControlType]::Edit) -TimeoutSec 8
+    if ($null -eq $pathBox) { throw "The scan path box was not found on the Cleaning page." }
+    $pathBox.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue("C:\Program Files")
+    $scanButton = Find-ElementByName -Window $mainWindow -Name "Scan drive" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 5
+    if ($null -eq $scanButton) { throw "The Scan drive button was not found on the Cleaning page." }
+    Invoke-Element -Element $scanButton
     $scanDone = $null
     $scanDeadline = (Get-Date).AddSeconds(300)
     while ((Get-Date) -lt $scanDeadline -and $null -eq $scanDone) {
@@ -537,8 +543,9 @@ try {
     Move-CursorAway
     Save-WindowShot -Window $mainWindow -FileName "app-cleaning.png"
 
-    $expand = Find-ElementByName -Window $mainWindow -Name "Expand Program Files" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 3
-    if ($null -eq $expand) { $expand = Find-ElementByName -Window $mainWindow -Name "Expand Windows" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 3 }
+    $expand = Find-ElementByName -Window $mainWindow -Name "Expand PowerShell" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 3
+    if ($null -eq $expand) { $expand = Find-ElementByName -Window $mainWindow -Name "Expand dotnet" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 3 }
+    if ($null -eq $expand) { $expand = Find-ElementByName -Window $mainWindow -Name "Expand WindowsApps" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 3 }
     if ($null -ne $expand) {
         Invoke-Element -Element $expand
         Start-Sleep -Milliseconds 800

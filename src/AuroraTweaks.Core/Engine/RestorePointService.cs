@@ -110,7 +110,8 @@ public class RestorePointService
 
         if (!string.IsNullOrEmpty(error))
         {
-            return string.IsNullOrEmpty(note) ? error : note + " — " + error;
+            if (string.IsNullOrEmpty(note) || string.Equals(note, error, StringComparison.OrdinalIgnoreCase)) return error;
+            return note + " — " + error;
         }
 
         // No clean marker: use the first readable line of stderr and skip PowerShell CLIXML noise.

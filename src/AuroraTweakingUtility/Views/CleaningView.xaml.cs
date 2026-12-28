@@ -54,7 +54,7 @@ public partial class CleaningView : UserControl
     {
         InitializeComponent();
         _lastRoot = DefaultRoot;
-        ScanButtonLabel.Text = "Scan " + DefaultRoot.TrimEnd('\\');
+        PathBox.Text = DefaultRoot;
     }
 
     /// <summary>Starts the first scan of the system drive when the tab is opened for the first time.</summary>
@@ -80,6 +80,7 @@ public partial class CleaningView : UserControl
         var cts = new CancellationTokenSource();
         _scanCts = cts;
         _scanning = true;
+        PathBox.Text = path;
         ScanButton.IsEnabled = false;
         ChooseFolderButton.IsEnabled = false;
         var label = path.Length <= 3 ? path : Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar));
@@ -116,7 +117,6 @@ public partial class CleaningView : UserControl
             _result = result;
             _root = result.Root;
             _lastRoot = path;
-            ScanButtonLabel.Text = "Rescan";
             var seconds = result.Elapsed.TotalSeconds < 0.1 ? "<0.1" : result.Elapsed.TotalSeconds.ToString("0.#");
             ScanStatus.Text = $"Scanned {result.FolderCount:N0} folders in {seconds} s";
             LogScan($"done folders={result.FolderCount} files={result.FileCount} seconds={result.Elapsed.TotalSeconds:0.0}");
@@ -510,7 +510,20 @@ public partial class CleaningView : UserControl
 
     private void OnUninstallerClick(object sender, RoutedEventArgs e) => UninstallerRequested?.Invoke();
 
-    private void OnScanClick(object sender, RoutedEventArgs e) => _ = ScanAsync(_lastRoot);
+    private void OnScanClick(object sender, RoutedEventArgs e)
+    {
+        var typed = PathBox.Text.Trim().Trim('"');
+        _ = ScanAsync(string.IsNullOrWhiteSpace(typed) ? _lastRoot : typed);
+    }
+
+    private void OnPathKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Enter)
+        {
+            e.Handled = true;
+            OnScanClick(sender, e);
+        }
+    }
 
     private void OnChooseFolderClick(object sender, RoutedEventArgs e)
     {
@@ -530,6 +543,7 @@ public partial class CleaningView : UserControl
 
         if (dialog.ShowDialog() == true && !string.IsNullOrWhiteSpace(dialog.FolderName))
         {
+            PathBox.Text = dialog.FolderName;
             _ = ScanAsync(dialog.FolderName);
         }
     }
