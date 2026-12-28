@@ -109,13 +109,9 @@ public partial class HomeView : UserControl
     public void RefreshStats()
     {
         var on = _tweaks.AppliedCount;
+        var total = _tweaks.TotalCount;
         TweaksCountText.Text = on.ToString();
-        TweaksHintText.Text = on switch
-        {
-            0 => "Nothing applied yet.",
-            1 => "1 tweak switched on.",
-            _ => $"{on} tweaks switched on.",
-        };
+        TweaksHintText.Text = $"applied out of {total}";
     }
 
     public async Task RefreshBackupsAsync()

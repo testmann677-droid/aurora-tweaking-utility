@@ -16,6 +16,8 @@ public static class TweakCatalog
     public static IReadOnlyList<TweakCard> AllCards { get; private set; } = Array.Empty<TweakCard>();
     public static IReadOnlyList<TweakCard> QuickMisc { get; private set; } = Array.Empty<TweakCard>();
     public static IReadOnlyList<TweakCard> QuickQol { get; private set; } = Array.Empty<TweakCard>();
+    public static IReadOnlyList<TweakCard> RixsmCards { get; private set; } = Array.Empty<TweakCard>();
+    public static IReadOnlyList<TweakPack> RixsmPacks { get; private set; } = Array.Empty<TweakPack>();
 
     public static TweakCard? Find(string key) => CardsByKey.TryGetValue(key, out var card) ? card : null;
 
@@ -178,20 +180,40 @@ public static class TweakCatalog
                 {
                     new TweakTab("All", Sorted(networkCore.Concat(networkAdvanced).ToList())),
                 }),
-            new TweakPage(
-                "advanced",
-                "Advanced",
-                "Rixsm Tweaks — original tweak scripts by Risxm, repackaged for Aurora. Credits to Risxm. Process lowering, mouse, network, Windows, CPU, cleanup, gaming, NVIDIA and AMD packs.",
-                new[]
-                {
-                    new TweakTab("Rixsm Tweaks", SortedRixsm(advRixsm)),
-                }),
         };
 
+        RixsmCards = SortedRixsm(advRixsm);
+        RixsmPacks = BuildRixsmPacks(RixsmCards);
         AllCards = CardsByKey.Values.ToList();
         QuickMisc = CardsFor(CatalogLayout.QuickMisc);
         QuickQol = Sorted(qol);
     }
+
+    private static readonly IReadOnlyDictionary<string, (string Description, string Icon)> PackInfo =
+        new Dictionary<string, (string Description, string Icon)>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Lowering Processes"] = ("Stops background processes you do not need: Bluetooth, Store, printer and more.", "cpu"),
+            ["Mouse Tweaks"] = ("Mouse acceleration and input queue tweaks for a faster, more direct feel.", "sliders"),
+            ["Network"] = ("AFD and network throttling tweaks for lower ping and steadier online play.", "network"),
+            ["Windows Tweaks"] = ("Telemetry, Explorer settings, I/O priority, menu delay and CPU tweaks.", "window"),
+            ["Cleanup and Debloat"] = ("Clear temp files, remove preinstalled apps and shut down Edge background tasks.", "trash"),
+            ["Gaming"] = ("Fortnite settings tweak from Risxm's pack.", "gaming"),
+            ["NVIDIA Pack"] = ("NVIDIA service and telemetry tweaks. For NVIDIA graphics cards only.", "gpu"),
+            ["AMD Pack"] = ("AMD power, clock gating, latency, media and UMD tweaks. For AMD graphics cards only.", "gpu"),
+        };
+
+    private static IReadOnlyList<TweakPack> BuildRixsmPacks(IReadOnlyList<TweakCard> cards) => cards
+        .GroupBy(c => c.Group, StringComparer.OrdinalIgnoreCase)
+        .Where(g => !string.IsNullOrWhiteSpace(g.Key))
+        .OrderBy(g => g.Min(c => c.GroupOrder))
+        .Select(g =>
+        {
+            var info = PackInfo.TryGetValue(g.Key, out var known)
+                ? known
+                : (Description: "Tweaks from Risxm's pack.", Icon: "folder");
+            return new TweakPack(g.Key, info.Description, info.Icon, g.ToList());
+        })
+        .ToList();
 
     private static TweakCard CreateCard(AuroraTweaks.Core.Abstractions.IOptimization tweak, string group, int groupOrder)
     {

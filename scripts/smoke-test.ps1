@@ -400,6 +400,25 @@ try {
     $debloatLock = Find-TextContaining -Window $win -Text "Debloat is locked" -TimeoutSec 5
     if ($null -eq $debloatLock) { throw "Debloat was not locked in Free." }
 
+    Select-Radio -Window $win -Name "Advanced"
+    Start-Sleep -Milliseconds 900
+    $rixsmTab = Find-ElementByName -Window $win -Name "Rixsm Tweaks" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 8
+    if ($null -eq $rixsmTab) { throw "The Advanced page did not show the Rixsm Tweaks creator tab." }
+    Move-CursorAway
+    Save-WindowShot -Window $win -FileName "free-advanced.png"
+    Invoke-Element -Element $rixsmTab
+    Start-Sleep -Milliseconds 700
+    $pack = Find-ElementByName -Window $win -Name "Lowering Processes" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 8
+    if ($null -eq $pack) { throw "The Rixsm Tweaks folder cards did not appear." }
+    Move-CursorAway
+    Save-WindowShot -Window $win -FileName "free-advanced-packs.png"
+    Invoke-Element -Element $pack
+    Start-Sleep -Milliseconds 700
+    $packTweak = Find-TextContaining -Window $win -Text "Disable Bluetooth Services" -TimeoutSec 6
+    if ($null -eq $packTweak) { throw "The Lowering Processes folder did not show its tweaks." }
+    Move-CursorAway
+    Save-WindowShot -Window $win -FileName "free-advanced-tweaks.png"
+
     Select-Radio -Window $win -Name "General"
     Start-Sleep -Milliseconds 1100
     $freeTweaks = @(
@@ -498,6 +517,20 @@ try {
     Move-CursorAway
     Save-WindowShot -Window $win -FileName "free-settings.png"
     Write-Host "Language switch German and back to English worked."
+
+    $soundTitle = Find-TextContaining -Window $win -Text "Click sounds" -TimeoutSec 6
+    if ($null -eq $soundTitle) { throw "Settings did not show the click sound section." }
+    $soundVolume = Find-ElementByName -Window $win -Name "Click sound volume" -ControlType ([System.Windows.Automation.ControlType]::Slider) -TimeoutSec 6
+    if ($null -eq $soundVolume) { throw "Settings did not show the click sound volume slider." }
+    Select-Radio -Window $win -Name "Click sound Click 2"
+    Start-Sleep -Milliseconds 500
+    Select-Radio -Window $win -Name "Click sound Click 1"
+    Start-Sleep -Milliseconds 500
+    Scroll-At -X 520 -Y 480 -Delta -480
+    Start-Sleep -Milliseconds 700
+    Move-CursorAway
+    Save-WindowShot -Window $win -FileName "free-settings-sounds.png"
+    Write-Host "Click sound choices and volume slider worked."
 }
 finally {
     Stop-Quietly -Process $free
@@ -531,6 +564,14 @@ try {
     $chooseSafe = Find-ElementByName -Window $win -Name "Choose Safe" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 10
     if ($null -eq $chooseSafe) { throw "The Quick Setup Safe tier dialog did not open." }
     Invoke-Element -Element $chooseSafe
+    $pickApply = Find-ElementByName -Window $win -Name "Apply selected tweaks" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 12
+    if ($null -eq $pickApply) { Show-AppCrashInfo; throw "The Quick Setup tweak list did not open before applying." }
+    $pickList = Find-TextContaining -Window $win -Text "Tweaks in this set" -TimeoutSec 5
+    if ($null -eq $pickList) { throw "The Quick Setup tweak list was not shown." }
+    Start-Sleep -Milliseconds 500
+    Move-CursorAway
+    Save-WindowShot -Window $win -FileName "premium-quick-picker.png"
+    Invoke-Element -Element $pickApply
     $quickToast = Find-TextContaining -Window $win -Text "Safe set done" -TimeoutSec 120
     if ($null -eq $quickToast) { Show-AppCrashInfo; throw "The Quick Setup Safe bundle did not finish." }
     Write-Host "Premium Quick Setup toast: $($quickToast.Current.Name)"
@@ -548,6 +589,19 @@ try {
     Move-CursorAway
     Save-WindowShot -Window $win -FileName "premium-quick-values.png"
 
+    $editCpu = Find-ElementByName -Window $win -Name "Edit CPU tweaks" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 8
+    if ($null -eq $editCpu) { throw "Quick Setup did not show the Edit tweaks button after applying." }
+    Invoke-Element -Element $editCpu
+    $applyChanges = Find-ElementByName -Window $win -Name "Apply changes" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 8
+    if ($null -eq $applyChanges) { Show-AppCrashInfo; throw "The Quick Setup edit tweak list did not open." }
+    Start-Sleep -Milliseconds 400
+    Move-CursorAway
+    Save-WindowShot -Window $win -FileName "premium-quick-edit.png"
+    $cancelEdit = Find-ElementByName -Window $win -Name "Cancel" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 5
+    if ($null -eq $cancelEdit) { throw "The Quick Setup edit Cancel button was not found." }
+    Invoke-Element -Element $cancelEdit
+    Start-Sleep -Milliseconds 600
+
     $scoreAfter = Find-TextContaining -Window $win -Text "PC score" -TimeoutSec 8
     $gainText = Find-TextContaining -Window $win -Text "from tweaks" -TimeoutSec 8
     $behave = Find-TextContaining -Window $win -Text "behaves like" -TimeoutSec 2
@@ -560,9 +614,21 @@ try {
     Start-Sleep -Milliseconds 700
     Move-CursorAway
     Save-WindowShot -Window $win -FileName "premium-quick-tweaks.png"
+    $qolText = Find-TextContaining -Window $win -Text "Quality of life" -TimeoutSec 5
+    if ($null -eq $qolText) { throw "The Quality of life Quick Setup bundle was not shown." }
+    for ($scrollIndex = 0; $scrollIndex -lt 10; $scrollIndex++) {
+        Scroll-At -X 700 -Y 430 -Delta -720
+    }
+    Start-Sleep -Milliseconds 700
+    Move-CursorAway
+    Save-WindowShot -Window $win -FileName "premium-quick-qol.png"
 
     Select-Radio -Window $win -Name "Home"
     Start-Sleep -Milliseconds 1000
+    $homeCount = Find-TextContaining -Window $win -Text "applied out of" -TimeoutSec 8
+    if ($null -eq $homeCount) { throw "Home did not show the applied-out-of-total tweak count." }
+    Move-CursorAway
+    Save-WindowShot -Window $win -FileName "premium-home.png"
     $viewApplied = Find-ElementByName -Window $win -Name "View applied tweaks" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 8
     if ($null -eq $viewApplied) { throw "The View applied tweaks link was not found on Home." }
     Invoke-Element -Element $viewApplied
@@ -585,6 +651,15 @@ try {
     if ($null -eq $premiumBoost) { throw "The Premium Best performance sort showed no estimated gain labels." }
 
     Select-Filter -Window $win -Name "Sort Name"
+    Select-Radio -Window $win -Name "Network"
+    Start-Sleep -Milliseconds 800
+    $networkPerf = Find-ElementByName -Window $win -Name "Sort Best performance" -ControlType ([System.Windows.Automation.ControlType]::RadioButton) -TimeoutSec 2
+    if ($null -ne $networkPerf) { throw "Network still shows the Best performance sort." }
+    $networkLatency = Find-ElementByName -Window $win -Name "Sort Best latency" -ControlType ([System.Windows.Automation.ControlType]::RadioButton) -TimeoutSec 6
+    if ($null -eq $networkLatency) { throw "Network lost the other sort filters." }
+    Move-CursorAway
+    Save-WindowShot -Window $win -FileName "premium-network.png"
+
     Select-Radio -Window $win -Name "Performance"
     Start-Sleep -Milliseconds 2200
     Move-CursorAway
@@ -596,8 +671,40 @@ try {
 
     Select-Radio -Window $win -Name "Cleaning"
     Start-Sleep -Milliseconds 1100
+    $tempButton = Find-ElementByName -Window $win -Name "Clear temp files" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 8
+    if ($null -eq $tempButton) { throw "Cleaning did not show the Clear temp files card." }
+    $uninstallerDesc = Find-TextContaining -Window $win -Text "gets even the most hidden data left behind" -TimeoutSec 5
+    if ($null -eq $uninstallerDesc) { throw "The new app uninstaller description was not shown." }
     Move-CursorAway
     Save-WindowShot -Window $win -FileName "premium-cleaning.png"
+
+    Select-Radio -Window $win -Name "Advanced"
+    Start-Sleep -Milliseconds 800
+    $advRixsm = Find-ElementByName -Window $win -Name "Rixsm Tweaks" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 8
+    if ($null -eq $advRixsm) { throw "Advanced did not show the Rixsm Tweaks creator tab." }
+    Move-CursorAway
+    Save-WindowShot -Window $win -FileName "premium-advanced.png"
+    Invoke-Element -Element $advRixsm
+    Start-Sleep -Milliseconds 650
+    $advPack = Find-ElementByName -Window $win -Name "Lowering Processes" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 8
+    if ($null -eq $advPack) { throw "Rixsm Tweaks did not show its folder cards." }
+    Move-CursorAway
+    Save-WindowShot -Window $win -FileName "premium-advanced-packs.png"
+    Invoke-Element -Element $advPack
+    Start-Sleep -Milliseconds 650
+    $advTweak = Find-TextContaining -Window $win -Text "Disable Bluetooth Services" -TimeoutSec 6
+    if ($null -eq $advTweak) { throw "The Lowering Processes folder did not show its tweaks." }
+    Move-CursorAway
+    Save-WindowShot -Window $win -FileName "premium-advanced-tweaks.png"
+
+    Select-Radio -Window $win -Name "Settings"
+    Start-Sleep -Milliseconds 800
+    $premiumSound = Find-TextContaining -Window $win -Text "Click sounds" -TimeoutSec 5
+    if ($null -eq $premiumSound) { throw "Settings did not show the click sound options." }
+    Scroll-At -X 520 -Y 480 -Delta -480
+    Start-Sleep -Milliseconds 650
+    Move-CursorAway
+    Save-WindowShot -Window $win -FileName "premium-settings-sounds.png"
 }
 finally {
     Stop-Quietly -Process $premium

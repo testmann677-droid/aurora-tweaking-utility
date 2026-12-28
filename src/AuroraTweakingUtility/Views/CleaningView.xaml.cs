@@ -23,6 +23,7 @@ public partial class CleaningView : UserControl
     private string _lastRoot;
     private bool _scanning;
     private bool _deleting;
+    private bool _clearingTemp;
     private bool _hideCritical;
     private DateTime _lastScanLog = DateTime.MinValue;
     private string _summaryPrefix = string.Empty;
@@ -546,6 +547,70 @@ public partial class CleaningView : UserControl
     }
 
     private void OnUninstallerClick(object sender, RoutedEventArgs e) => UninstallerRequested?.Invoke();
+
+    private async void OnClearTempClick(object sender, RoutedEventArgs e)
+    {
+        if (_clearingTemp || Dialogs is null)
+        {
+            return;
+        }
+
+        var folders = TempFilesService.TempFolders();
+        var list = folders.Count == 0 ? "the Windows temp folders" : string.Join(", ", folders);
+        var confirmed = await Dialogs.ConfirmAsync(new ConfirmRequest
+        {
+            Title = "Clear temp files?",
+            Intro = "Aurora removes the contents of the Windows temp folders. Files in use are skipped.",
+            Message = $"Folders: {list}. Deleted files cannot be restored.",
+            IconKey = "trash",
+            Danger = true,
+            ConfirmLabel = "Clear temp files",
+            CancelLabel = "Cancel",
+            FootNote = "Windows and apps rebuild the files they need.",
+        });
+        if (!confirmed || _clearingTemp)
+        {
+            return;
+        }
+
+        _clearingTemp = true;
+        ClearTempButton.IsEnabled = false;
+        TempCleanResult? result = null;
+        var error = await Dialogs.RunProgressAsync(
+            "Clear temp files",
+            "Removing files from the temp folders…",
+            "trash",
+            async (progress, ct) =>
+            {
+                result = await TempFilesService.ClearAsync(progress, ct);
+            });
+        _clearingTemp = false;
+        ClearTempButton.IsEnabled = true;
+
+        if (error is OperationCanceledException)
+        {
+            NotifyRequested?.Invoke("Temp cleanup cancelled. Files already removed stay removed.");
+            return;
+        }
+        if (error is not null)
+        {
+            NotifyRequested?.Invoke("Temp cleanup failed: " + error.Message);
+            return;
+        }
+        if (result is null)
+        {
+            return;
+        }
+
+        var message = result.FilesRemoved == 0
+            ? "No temp files could be removed. They may all be in use."
+            : $"Cleared {DiskSpaceScanner.FormatSize(result.BytesFreed)} from temp files ({result.FilesRemoved:N0} files removed).";
+        if (result.ItemsSkipped > 0)
+        {
+            message += $" {result.ItemsSkipped:N0} items were in use and skipped.";
+        }
+        NotifyRequested?.Invoke(message);
+    }
 
     private void OnScanClick(object sender, RoutedEventArgs e)
     {

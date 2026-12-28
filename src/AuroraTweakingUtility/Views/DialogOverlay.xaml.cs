@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
+using AuroraTweakingUtility.Controls;
 using AuroraTweakingUtility.Models;
 using AuroraTweakingUtility.Services;
 
@@ -42,6 +43,17 @@ public sealed class ChooseRequest
     public string CancelLabel { get; init; } = "Cancel";
 }
 
+public sealed class TweakPickRequest
+{
+    public required string Title { get; init; }
+    public string Intro { get; init; } = string.Empty;
+    public string IconKey { get; init; } = "spark";
+    public IReadOnlyList<TweakCard> Cards { get; init; } = Array.Empty<TweakCard>();
+    public IReadOnlyList<string> InitialKeys { get; init; } = Array.Empty<string>();
+    public string ConfirmLabel { get; init; } = "Apply selected tweaks";
+    public string CancelLabel { get; init; } = "Cancel";
+}
+
 /// <summary>
 /// Shared modal dialog layer: confirmations (with red danger styling for risky tweaks),
 /// option pickers (power plans, optimization tiers) and a blocking progress dialog.
@@ -50,6 +62,16 @@ public partial class DialogOverlay : UserControl
 {
     private TaskCompletionSource<bool>? _confirmTcs;
     private TaskCompletionSource<int?>? _chooseTcs;
+    private TaskCompletionSource<IReadOnlyList<string>?>? _pickTcs;
+    private readonly List<string> _pickOrder = new();
+    private readonly HashSet<string> _pickSelected = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, TweakCard> _pickCards = new(StringComparer.OrdinalIgnoreCase);
+    private StackPanel? _pickListPanel;
+    private StackPanel? _pickResultsPanel;
+    private TextBlock? _pickCount;
+    private Button? _pickApply;
+    private TextBox? _pickSearch;
+    private TextBlock? _pickEmpty;
     private TextBlock? _progressText;
     private Button? _progressCancelButton;
     private CancellationTokenSource? _progressCts;
@@ -70,6 +92,8 @@ public partial class DialogOverlay : UserControl
     {
         _confirmTcs?.TrySetResult(false);
         _chooseTcs?.TrySetResult(null);
+        _pickTcs?.TrySetResult(null);
+        _pickTcs = null;
         var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         _confirmTcs = tcs;
         _chooseTcs = null;
@@ -204,6 +228,8 @@ public partial class DialogOverlay : UserControl
         _confirmTcs?.TrySetResult(false);
         _confirmTcs = null;
         _chooseTcs?.TrySetResult(null);
+        _pickTcs?.TrySetResult(null);
+        _pickTcs = null;
         var tcs = new TaskCompletionSource<int?>(TaskCreationOptions.RunContinuationsAsynchronously);
         _chooseTcs = tcs;
 
@@ -315,6 +341,8 @@ public partial class DialogOverlay : UserControl
         _confirmTcs = null;
         _chooseTcs?.TrySetResult(null);
         _chooseTcs = null;
+        _pickTcs?.TrySetResult(null);
+        _pickTcs = null;
         _isProgress = true;
         var cts = new CancellationTokenSource();
         _progressCts = cts;
@@ -404,6 +432,404 @@ public partial class DialogOverlay : UserControl
         return error;
     }
 
+    /// <summary>
+    /// Shows a list of tweaks with switches, so the user can turn some off or add their own
+    /// before anything is applied. Returns the chosen keys, or null when cancelled.
+    /// </summary>
+    public Task<IReadOnlyList<string>?> PickTweaksAsync(TweakPickRequest request)
+    {
+        _confirmTcs?.TrySetResult(false);
+        _confirmTcs = null;
+        _chooseTcs?.TrySetResult(null);
+        _chooseTcs = null;
+        _pickTcs?.TrySetResult(null);
+        var tcs = new TaskCompletionSource<IReadOnlyList<string>?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _pickTcs = tcs;
+
+        _pickCards.Clear();
+        _pickOrder.Clear();
+        _pickSelected.Clear();
+        foreach (var card in request.Cards)
+        {
+            _pickCards[card.Key] = card;
+        }
+        foreach (var key in request.InitialKeys)
+        {
+            if (_pickCards.ContainsKey(key) && !_pickOrder.Contains(key, StringComparer.OrdinalIgnoreCase))
+            {
+                _pickOrder.Add(key);
+                _pickSelected.Add(key);
+            }
+        }
+
+        PrepareHeader(request.Title, request.Intro, request.IconKey, false);
+        BodyPanel.Children.Clear();
+        ButtonsPanel.Children.Clear();
+
+        _pickCount = new TextBlock
+        {
+            FontSize = 12.5,
+            FontWeight = FontWeights.Medium,
+            Foreground = (Brush)FindResource("TextBrush"),
+            Margin = new Thickness(0, 14, 0, 0),
+        };
+        BodyPanel.Children.Add(_pickCount);
+
+        BodyPanel.Children.Add(new TextBlock
+        {
+            Text = "Tweaks in this set",
+            Style = (Style)FindResource("SectionLabel"),
+            Margin = new Thickness(0, 14, 0, 7),
+        });
+
+        _pickListPanel = new StackPanel();
+        BodyPanel.Children.Add(_pickListPanel);
+
+        BodyPanel.Children.Add(new Border
+        {
+            Height = 1,
+            Background = (Brush)FindResource("HairlineBrush"),
+            Margin = new Thickness(0, 12, 0, 12),
+        });
+
+        BodyPanel.Children.Add(new TextBlock
+        {
+            Text = "Add your own tweaks",
+            Style = (Style)FindResource("SectionLabel"),
+            Margin = new Thickness(0, 0, 0, 7),
+        });
+
+        var searchBorder = new Border
+        {
+            Background = (Brush)FindResource("InsetBrush"),
+            BorderBrush = (Brush)FindResource("CardBorderBrush"),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(10),
+            Height = 36,
+        };
+        var searchGrid = new Grid();
+        searchGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        searchGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        searchGrid.Children.Add(new Path
+        {
+            Data = (Geometry)FindResource("IconSearch"),
+            Width = 14,
+            Height = 14,
+            Stretch = Stretch.Uniform,
+            Stroke = (Brush)FindResource("TextMutedBrush"),
+            StrokeThickness = 1.7,
+            StrokeLineJoin = PenLineJoin.Round,
+            StrokeStartLineCap = PenLineCap.Round,
+            StrokeEndLineCap = PenLineCap.Round,
+            Margin = new Thickness(11, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+        var hint = new TextBlock
+        {
+            Text = "Search all tweaks to add",
+            FontSize = 12.5,
+            Foreground = (Brush)FindResource("TextMutedBrush"),
+            Margin = new Thickness(8, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            IsHitTestVisible = false,
+        };
+        Grid.SetColumn(hint, 1);
+        searchGrid.Children.Add(hint);
+        _pickSearch = new TextBox
+        {
+            Style = (Style)FindResource("InputBoxStyle"),
+            Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            Height = 34,
+            Padding = new Thickness(8, 0, 10, 0),
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0),
+        };
+        AutomationProperties.SetName(_pickSearch, "Search tweaks to add");
+        Grid.SetColumn(_pickSearch, 1);
+        searchGrid.Children.Add(_pickSearch);
+        searchBorder.Child = searchGrid;
+        BodyPanel.Children.Add(searchBorder);
+
+        _pickSearch.GotKeyboardFocus += (_, _) => hint.Visibility = Visibility.Collapsed;
+        _pickSearch.LostKeyboardFocus += (_, _) =>
+            hint.Visibility = string.IsNullOrEmpty(_pickSearch.Text) ? Visibility.Visible : Visibility.Collapsed;
+        _pickSearch.TextChanged += (_, _) =>
+        {
+            hint.Visibility = string.IsNullOrEmpty(_pickSearch.Text) && !_pickSearch.IsKeyboardFocused
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+            BuildPickResults();
+        };
+
+        _pickResultsPanel = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
+        BodyPanel.Children.Add(_pickResultsPanel);
+
+        _pickEmpty = new TextBlock
+        {
+            Text = "No tweaks match your search.",
+            FontSize = 12.5,
+            Foreground = (Brush)FindResource("TextSecondaryBrush"),
+            Margin = new Thickness(0, 7, 0, 0),
+            Visibility = Visibility.Collapsed,
+        };
+        BodyPanel.Children.Add(_pickEmpty);
+
+        var cancel = new Button
+        {
+            Content = request.CancelLabel,
+            Style = (Style)FindResource("QuietButton"),
+            Height = 38,
+            Margin = new Thickness(0, 0, 8, 0),
+        };
+        AutomationProperties.SetName(cancel, request.CancelLabel);
+        cancel.Click += (_, _) => FinishPick(null);
+
+        _pickApply = new Button
+        {
+            Style = (Style)FindResource("PrimaryButton"),
+            Height = 38,
+            Padding = new Thickness(18, 0, 18, 0),
+        };
+        AutomationProperties.SetName(_pickApply, request.ConfirmLabel);
+        _pickApply.Click += (_, _) =>
+        {
+            var keys = _pickOrder.Where(k => _pickSelected.Contains(k)).ToList();
+            FinishPick(keys);
+        };
+
+        ButtonsPanel.Children.Add(cancel);
+        ButtonsPanel.Children.Add(_pickApply);
+
+        BuildPickList();
+        BuildPickResults();
+        UpdatePickCount();
+        ShowAnimated(cancel);
+        return tcs.Task;
+    }
+
+    private void BuildPickList()
+    {
+        if (_pickListPanel is null)
+        {
+            return;
+        }
+        _pickListPanel.Children.Clear();
+        if (_pickOrder.Count == 0)
+        {
+            _pickListPanel.Children.Add(new TextBlock
+            {
+                Text = "Nothing is selected yet. Add tweaks below.",
+                FontSize = 12.5,
+                Foreground = (Brush)FindResource("TextSecondaryBrush"),
+                Margin = new Thickness(0, 4, 0, 4),
+            });
+            return;
+        }
+
+        foreach (var key in _pickOrder)
+        {
+            if (_pickCards.TryGetValue(key, out var card))
+            {
+                _pickListPanel.Children.Add(BuildPickRow(card));
+            }
+        }
+    }
+
+    private Border BuildPickRow(TweakCard card)
+    {
+        var row = new Border
+        {
+            Background = new SolidColorBrush(Color.FromRgb(0x18, 0x18, 0x18)),
+            BorderBrush = (Brush)FindResource("CardBorderBrush"),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(12, 9, 12, 9),
+            Margin = new Thickness(0, 0, 0, 6),
+        };
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var texts = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        var head = new StackPanel { Orientation = Orientation.Horizontal };
+        head.Children.Add(new TextBlock
+        {
+            Text = card.Title,
+            FontSize = 13,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = (Brush)FindResource("TextBrush"),
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+        if (card.HasRisk)
+        {
+            head.Children.Add(new Border
+            {
+                Background = card.IsRisky ? (Brush)FindResource("RiskSurfaceBrush") : (Brush)FindResource("ChipBrush"),
+                BorderBrush = card.IsRisky ? (Brush)FindResource("RiskBorderBrush") : Brushes.Transparent,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(5),
+                Padding = new Thickness(5, 1, 5, 1),
+                Margin = new Thickness(7, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock
+                {
+                    Text = card.RiskLabel,
+                    FontSize = 10.5,
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = card.IsRisky ? (Brush)FindResource("RiskSoftBrush") : (Brush)FindResource("TextSecondaryBrush"),
+                },
+            });
+        }
+        texts.Children.Add(head);
+        texts.Children.Add(new TextBlock
+        {
+            Text = card.Summary,
+            FontSize = 12,
+            Foreground = (Brush)FindResource("TextSecondaryBrush"),
+            TextWrapping = TextWrapping.Wrap,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            MaxHeight = 34,
+            LineHeight = 16,
+            Margin = new Thickness(0, 3, 0, 0),
+        });
+        grid.Children.Add(texts);
+
+        var toggle = new ToggleSwitch
+        {
+            Style = (Style)FindResource("ToggleSwitchStyle"),
+            IsChecked = _pickSelected.Contains(card.Key),
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(12, 0, 0, 0),
+        };
+        AutomationProperties.SetName(toggle, card.Title);
+        toggle.Checked += (_, _) =>
+        {
+            _pickSelected.Add(card.Key);
+            UpdatePickCount();
+        };
+        toggle.Unchecked += (_, _) =>
+        {
+            _pickSelected.Remove(card.Key);
+            UpdatePickCount();
+        };
+        Grid.SetColumn(toggle, 1);
+        grid.Children.Add(toggle);
+
+        row.Child = grid;
+        return row;
+    }
+
+    private void BuildPickResults()
+    {
+        if (_pickResultsPanel is null || _pickSearch is null)
+        {
+            return;
+        }
+        _pickResultsPanel.Children.Clear();
+        var query = _pickSearch.Text.Trim();
+        if (query.Length == 0 || _pickEmpty is null)
+        {
+            if (_pickEmpty is not null) _pickEmpty.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var words = query.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var matches = _pickCards.Values
+            .Where(c => !_pickOrder.Contains(c.Key, StringComparer.OrdinalIgnoreCase))
+            .Where(c => words.All(word =>
+                c.Title.Contains(word, StringComparison.OrdinalIgnoreCase)
+                || c.Summary.Contains(word, StringComparison.OrdinalIgnoreCase)
+                || c.CategoryName.Contains(word, StringComparison.OrdinalIgnoreCase)
+                || c.Tags.Any(tag => tag.Contains(word, StringComparison.OrdinalIgnoreCase))))
+            .OrderBy(c => c.Title, StringComparer.OrdinalIgnoreCase)
+            .Take(8)
+            .ToList();
+
+        _pickEmpty.Visibility = matches.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var card in matches)
+        {
+            var row = new Border
+            {
+                Background = new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16)),
+                BorderBrush = (Brush)FindResource("CardBorderBrush"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(9),
+                Padding = new Thickness(11, 7, 9, 7),
+                Margin = new Thickness(0, 0, 0, 5),
+            };
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var texts = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            texts.Children.Add(new TextBlock
+            {
+                Text = card.Title,
+                FontSize = 12.5,
+                FontWeight = FontWeights.Medium,
+                Foreground = (Brush)FindResource("TextBrush"),
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            });
+            texts.Children.Add(new TextBlock
+            {
+                Text = card.Summary,
+                FontSize = 11.5,
+                Foreground = (Brush)FindResource("TextMutedBrush"),
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                Margin = new Thickness(0, 2, 0, 0),
+            });
+            grid.Children.Add(texts);
+
+            var add = new Button
+            {
+                Content = "Add",
+                Style = (Style)FindResource("SubtleButton"),
+                Height = 27,
+                Padding = new Thickness(11, 0, 11, 0),
+                Margin = new Thickness(10, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            AutomationProperties.SetName(add, "Add " + card.Title);
+            add.Click += (_, _) =>
+            {
+                if (!_pickOrder.Contains(card.Key, StringComparer.OrdinalIgnoreCase))
+                {
+                    _pickOrder.Add(card.Key);
+                    _pickSelected.Add(card.Key);
+                }
+                BuildPickList();
+                BuildPickResults();
+                UpdatePickCount();
+            };
+            Grid.SetColumn(add, 1);
+            grid.Children.Add(add);
+            row.Child = grid;
+            _pickResultsPanel.Children.Add(row);
+        }
+    }
+
+    private void UpdatePickCount()
+    {
+        if (_pickCount is not null)
+        {
+            _pickCount.Text = $"{_pickSelected.Count} of {_pickOrder.Count} selected";
+        }
+        if (_pickApply is not null)
+        {
+            _pickApply.Content = $"Apply selected ({_pickSelected.Count})";
+            _pickApply.IsEnabled = _pickSelected.Count > 0;
+        }
+    }
+
+    private void FinishPick(IReadOnlyList<string>? keys)
+    {
+        var tcs = _pickTcs;
+        _pickTcs = null;
+        HideAnimated();
+        tcs?.TrySetResult(keys);
+    }
+
     /// <summary>Asks the running work to stop. The dialog closes when the work returns.</summary>
     private void RequestCancel()
     {
@@ -440,6 +866,11 @@ public partial class DialogOverlay : UserControl
         if (_chooseTcs is not null)
         {
             FinishChoose(null);
+            return;
+        }
+        if (_pickTcs is not null)
+        {
+            FinishPick(null);
             return;
         }
         HideAnimated();

@@ -30,6 +30,7 @@
   <ItemGroup>
     <Resource Include="..\..\assets\aurora.ico" Link="Assets\aurora.ico" />
     <Resource Include="..\..\assets\icon.png" Link="Assets\icon.png" />
+    <Resource Include="Assets\Sounds\*.wav" />
     <Compile Include="..\Shared\AuroraMark.cs" Link="Branding\AuroraMark.cs" />
     <Compile Include="..\Shared\Localization.cs" Link="Shared\Localization.cs" />
   </ItemGroup>

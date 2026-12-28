@@ -26,17 +26,80 @@ public sealed record HardwareReport(IReadOnlyList<DetectedComponent> Components,
 /// <summary>Reads the real CPU, GPU, memory, system drive and network adapter, then scores each one.</summary>
 public sealed class HardwareProbe
 {
-    private readonly ShellService _shell = new();
+    private sealed record CacheDto(DetectedComponent[] Components, DateTime SampledAtUtc);
+
+    private static readonly string CachePath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "AuroraTweakingUtility",
+        "hardware-cache.json");
+
+    private static bool _cacheLoaded;
+    private static HardwareReport? _cached;
+
+    /// <summary>The last saved hardware report, so Quick Setup shows the parts at once.</summary>
+    public static HardwareReport? Cached
+    {
+        get
+        {
+            EnsureCacheLoaded();
+            return _cached;
+        }
+    }
+
+    private static void EnsureCacheLoaded()
+    {
+        if (_cacheLoaded)
+        {
+            return;
+        }
+        _cacheLoaded = true;
+        try
+        {
+            if (!File.Exists(CachePath))
+            {
+                return;
+            }
+            var dto = JsonSerializer.Deserialize<CacheDto>(File.ReadAllText(CachePath));
+            if (dto?.Components is { Length: > 0 })
+            {
+                _cached = new HardwareReport(dto.Components, dto.SampledAtUtc);
+            }
+        }
+        catch
+        {
+            // A broken cache is ignored. A new scan replaces it.
+        }
+    }
+
+    public static void SaveCache(HardwareReport report)
+    {
+        try
+        {
+            var dir = Path.GetDirectoryName(CachePath);
+            if (!string.IsNullOrEmpty(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
+            var dto = new CacheDto(report.Components.ToArray(), report.SampledAtUtc);
+            File.WriteAllText(CachePath, JsonSerializer.Serialize(dto));
+            _cached = report;
+            _cacheLoaded = true;
+        }
+        catch
+        {
+            // The cache is an optimization only.
+        }
+    }
 
     public async Task<HardwareReport> ProbeAsync()
     {
         var wmiTask = Task.Run(ProbeWmi);
-        var diskTask = ProbeDiskAsync();
+        var storageTask = Task.Run(ProbeStorage);
         var networkTask = Task.Run(ProbeNetwork);
-        await Task.WhenAll(wmiTask, diskTask, networkTask).ConfigureAwait(true);
+        await Task.WhenAll(wmiTask, storageTask, networkTask).ConfigureAwait(true);
 
         var wmi = wmiTask.Result;
-        var storage = diskTask.Result;
+        var storage = storageTask.Result;
         var network = networkTask.Result;
 
         var cpuScore = ComponentScorer.ScoreCpu(wmi.Cpu);
@@ -229,7 +292,7 @@ public sealed class HardwareProbe
 
     // ------------------------------------------------------------------ Storage
 
-    private async Task<StorageFacts> ProbeDiskAsync()
+    private static StorageFacts ProbeStorage()
     {
         var root = Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\";
         double sizeGb = 0;
@@ -252,28 +315,61 @@ public sealed class HardwareProbe
         var media = "Unknown";
         var bus = "Unknown";
 
+        // Fast WMI query with no PowerShell process. MSFT_PhysicalDisk gives the real media type.
         try
         {
-            var letter = root.TrimEnd('\\', ':');
-            var script =
-                $"try {{ $disk = Get-Partition -DriveLetter '{letter}' -ErrorAction Stop | Get-Disk | Select-Object -First 1 }} catch {{ $disk = $null }}; " +
-                "if (-not $disk) { try { $disk = Get-PhysicalDisk | Sort-Object Size -Descending | Select-Object -First 1 } catch {} }; " +
-                "if ($disk) { [pscustomobject]@{ Model = [string]$disk.FriendlyName; Media = [string]$disk.MediaType; Bus = [string]$disk.BusType; SizeGb = [double]$disk.Size / 1GB } | ConvertTo-Json -Compress } else { '{}' }";
-            var result = await _shell.RunAsync(script, 25).ConfigureAwait(false);
-            if (result.Success && result.StdOut.TrimStart().StartsWith('{'))
+            using var searcher = new ManagementObjectSearcher(
+                @"root\Microsoft\Windows\Storage",
+                "SELECT FriendlyName, MediaType, BusType, Size FROM MSFT_PhysicalDisk");
+            ulong bestSize = 0;
+            foreach (var item in searcher.Get())
             {
-                using var doc = JsonDocument.Parse(result.StdOut.Trim());
-                var rootElement = doc.RootElement;
-                model = GetString(rootElement, "Model");
-                media = NormalizeMedia(GetString(rootElement, "Media"));
-                bus = NormalizeBus(GetString(rootElement, "Bus"));
-                var size = GetDouble(rootElement, "SizeGb");
-                if (sizeGb <= 0 && size > 0) sizeGb = size;
+                using var obj = (ManagementObject)item;
+                var size = ToULong(obj["Size"]);
+                var name = Convert.ToString(obj["FriendlyName"])?.Trim() ?? string.Empty;
+                if (name.Length == 0)
+                {
+                    continue;
+                }
+                if (string.IsNullOrEmpty(model) || size > bestSize)
+                {
+                    bestSize = size;
+                    model = name;
+                    var candidateMedia = NormalizeMedia(Convert.ToString(obj["MediaType"]));
+                    var candidateBus = NormalizeBus(Convert.ToString(obj["BusType"]));
+                    if (candidateMedia != "Unknown") media = candidateMedia;
+                    if (candidateBus != "Unknown") bus = candidateBus;
+                }
             }
         }
         catch
         {
-            // PowerShell is best-effort. The registry hint below still finds NVMe drives.
+            // Fall through to Win32_DiskDrive and the registry hint.
+        }
+
+        if (string.IsNullOrWhiteSpace(model))
+        {
+            try
+            {
+                using var searcher = new ManagementObjectSearcher("SELECT Model, Size FROM Win32_DiskDrive");
+                ulong bestSize = 0;
+                foreach (var item in searcher.Get())
+                {
+                    using var obj = (ManagementObject)item;
+                    var candidate = Convert.ToString(obj["Model"])?.Trim();
+                    if (string.IsNullOrWhiteSpace(candidate)) continue;
+                    var size = ToULong(obj["Size"]);
+                    if (string.IsNullOrEmpty(model) || size > bestSize)
+                    {
+                        bestSize = size;
+                        model = candidate;
+                    }
+                }
+            }
+            catch
+            {
+                // Keep the generic name.
+            }
         }
 
         if (media == "Unknown")
@@ -305,28 +401,6 @@ public sealed class HardwareProbe
         if (media == "SSD" && bus == "Unknown")
         {
             bus = "SATA";
-        }
-
-        if (string.IsNullOrWhiteSpace(model))
-        {
-            try
-            {
-                using var searcher = new ManagementObjectSearcher("SELECT Model FROM Win32_DiskDrive");
-                foreach (var item in searcher.Get())
-                {
-                    using var obj = (ManagementObject)item;
-                    var candidate = Convert.ToString(obj["Model"])?.Trim();
-                    if (!string.IsNullOrWhiteSpace(candidate))
-                    {
-                        model = candidate;
-                        break;
-                    }
-                }
-            }
-            catch
-            {
-                // Keep the generic name.
-            }
         }
 
         return new StorageFacts(model, media, bus, sizeGb, freePercent);

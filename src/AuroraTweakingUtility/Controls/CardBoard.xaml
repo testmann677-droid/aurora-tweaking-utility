@@ -1,0 +1,54 @@
+<UserControl x:Class="AuroraTweakingUtility.Controls.CardBoard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AuroraTweakingUtility.Controls">
+    <UserControl.Resources>
+        <DataTemplate x:Key="RowTemplate">
+            <ItemsControl ItemsSource="{Binding Cards}" Focusable="False">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Rows="1" Columns="{Binding Columns}" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <controls:TweakCardView Margin="0,0,12,12"
+                                                CardActivated="OnCardActivated"
+                                                ToggleRequested="OnToggleRequested" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </DataTemplate>
+
+        <Style TargetType="ListBoxItem">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <ContentPresenter />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <!-- A virtualized list of card rows. Only the rows on screen are built, so big pages open at once. -->
+    <ListBox x:Name="List"
+             Background="Transparent"
+             BorderThickness="0"
+             Padding="0"
+             Focusable="False"
+             SelectionMode="Single"
+             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+             ScrollViewer.VerticalScrollBarVisibility="Auto"
+             ScrollViewer.CanContentScroll="True"
+             VirtualizingPanel.IsVirtualizing="True"
+             VirtualizingPanel.VirtualizationMode="Standard"
+             VirtualizingPanel.ScrollUnit="Pixel"
+             VirtualizingPanel.CacheLength="1"
+             VirtualizingPanel.CacheLengthUnit="Page"
+             ItemTemplate="{StaticResource RowTemplate}" />
+</UserControl>

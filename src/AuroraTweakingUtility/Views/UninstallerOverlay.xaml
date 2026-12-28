@@ -60,7 +60,7 @@
                                    FontSize="19"
                                    FontWeight="SemiBold"
                                    Foreground="{StaticResource TextBrush}" />
-                        <TextBlock Text="Remove any installed program, then clean up the folders and registry keys it leaves behind."
+                        <TextBlock Text="Removes apps and gets even the most hidden data left behind."
                                    FontSize="12.5"
                                    Foreground="{StaticResource TextSecondaryBrush}"
                                    Margin="0,4,0,0"

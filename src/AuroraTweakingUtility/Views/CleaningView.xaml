@@ -13,7 +13,7 @@
                        FontWeight="SemiBold"
                        FontFamily="{StaticResource DisplayFont}"
                        Foreground="{StaticResource TextBrush}" />
-            <TextBlock Text="Uninstall apps with their leftovers, and find the folders and files that fill your drive."
+            <TextBlock Text="Clear temp files, uninstall apps, and find the folders and files that fill your drive."
                        FontSize="12.5"
                        Foreground="{StaticResource TextSecondaryBrush}"
                        Margin="0,5,0,0" />
@@ -21,6 +21,7 @@
 
         <Grid Grid.Row="1" Margin="0,18,0,20">
             <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
@@ -50,7 +51,7 @@
                                    FontSize="15.5"
                                    FontWeight="SemiBold"
                                    Foreground="{StaticResource TextBrush}" />
-                        <TextBlock Text="Works like Revo Uninstaller: runs the app's own uninstaller, then finds leftover registry keys, folders and Start menu shortcuts for you to remove."
+                        <TextBlock Text="Removes apps and gets even the most hidden data left behind."
                                    FontSize="12.5"
                                    Foreground="{StaticResource TextSecondaryBrush}"
                                    TextWrapping="Wrap"
@@ -77,8 +78,60 @@
                 </Grid>
             </Border>
 
+            <!-- Clear temp files -->
+            <Border Grid.Row="1" Style="{StaticResource CardSurfaceStyle}" Padding="18,15,18,15" Margin="0,12,0,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Width="38" Height="38" CornerRadius="10"
+                            Background="{StaticResource ChipBrush}"
+                            BorderBrush="{StaticResource CardBorderBrush}"
+                            BorderThickness="1"
+                            VerticalAlignment="Center">
+                        <Path Data="{StaticResource IconFolder}" Width="18" Height="18" Stretch="Uniform"
+                              Stroke="{StaticResource TextBrush}" StrokeThickness="1.7"
+                              StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+
+                    <StackPanel Grid.Column="1" Margin="13,0,14,0" VerticalAlignment="Center">
+                        <TextBlock Text="Clear temp files"
+                                   FontSize="15.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextBrush}" />
+                        <TextBlock Text="Clears %TEMP% (the Win+R temp folder), Windows Temp and the other temp folders. Files in use are skipped."
+                                   FontSize="12.5"
+                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap"
+                                   LineHeight="18"
+                                   Margin="0,4,0,0" />
+                    </StackPanel>
+
+                    <Button x:Name="ClearTempButton"
+                            Grid.Column="2"
+                            Style="{StaticResource SubtleButton}"
+                            Height="36"
+                            Padding="14,0,16,0"
+                            VerticalAlignment="Center"
+                            Click="OnClearTempClick"
+                            AutomationProperties.Name="Clear temp files">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconTrash}" Width="14" Height="14" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  VerticalAlignment="Center" />
+                            <TextBlock Text="Clear temp files" FontSize="13" FontWeight="Medium" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+
             <!-- Disk space analyzer -->
-            <Border Grid.Row="1" Style="{StaticResource CardSurfaceStyle}" Margin="0,12,0,0" Padding="18,15,18,14">
+            <Border Grid.Row="2" Style="{StaticResource CardSurfaceStyle}" Margin="0,12,0,0" Padding="18,15,18,14">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -8,6 +9,7 @@ using System.Windows.Threading;
 using AuroraTweaks.Core.Engine;
 using AuroraTweaks.Core.Insights;
 using AuroraTweaks.Core.Models;
+using AuroraTweakingUtility.Controls;
 using AuroraTweakingUtility.Data;
 using AuroraTweakingUtility.Interop;
 using AuroraTweakingUtility.Models;
@@ -27,6 +29,7 @@ public partial class MainWindow : Window
     private QuickSetupView? _quick;
     private HomeView? _home;
     private CleaningView? _cleaning;
+    private AdvancedView? _advanced;
     private string _currentKey = string.Empty;
 
     public MainWindow()
@@ -56,6 +59,7 @@ public partial class MainWindow : Window
         DetailOverlay.ApplyRequested += OnDetailApplyRequested;
         UninstallerOverlay.Dialogs = Dialog;
         _tweaks.StateChanged += OnTweakStateChanged;
+        AddHandler(PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler(OnGlobalMouseDown), true);
         AuroraShared.Loc.Changed += OnLanguageChanged;
         ApplyLanguageTexts();
         UpdateEditionBar();
@@ -99,23 +103,23 @@ public partial class MainWindow : Window
         {
             await _home.RefreshBackupsAsync();
         }
-        if (_quick is not null && _tweaks.StatesLoaded)
-        {
-            _quick.RefreshFromCards();
-        }
     }
 
     private void OnTweakStateChanged()
     {
+        // Quick Setup rebuilds its cards only when it is shown again. Rebuilding on every
+        // tweak during a bundle made the app stutter.
         _home?.RefreshStats();
-        _quick?.RefreshFromCards();
         UpdateEditionBar();
     }
 
     private void RefreshViews()
     {
         _home?.RefreshStats();
-        _quick?.RefreshFromCards();
+        if (_currentPage is QuickSetupView)
+        {
+            _quick?.RefreshFromCards();
+        }
         UpdateEditionBar();
     }
 
@@ -297,8 +301,16 @@ public partial class MainWindow : Window
             _quick.ToggleRequested += OnCardToggle;
             _quick.CardActivated += DetailOverlay.Open;
             _quick.OptimizeRequested += OnQuickOptimizeRequested;
+            _quick.EditRequested += OnQuickEditRequested;
             _quick.RescanRequested += OnQuickRescan;
             page = _quick;
+        }
+        else if (key.Equals("advanced", StringComparison.OrdinalIgnoreCase))
+        {
+            _advanced = new AdvancedView(_tweaks, TweakCatalog.RixsmPacks);
+            _advanced.CardActivated += DetailOverlay.Open;
+            _advanced.ToggleRequested += OnCardToggle;
+            page = _advanced;
         }
         else if (key.Equals("cleaning", StringComparison.OrdinalIgnoreCase))
         {
@@ -545,6 +557,22 @@ public partial class MainWindow : Window
         await RunOptimizeFlowAsync(plan, component);
     }
 
+    private async void OnQuickEditRequested(OptimizationPlan plan, DetectedComponent? component, OptimizeTier tier, IReadOnlyList<string> currentKeys)
+    {
+        try
+        {
+            await EditQuickSetAsync(plan, component, tier, currentKeys);
+        }
+        catch (Exception ex)
+        {
+            ShowToast("Could not update the set: " + ShortLine(ex.Message));
+            CrashReporter.WriteHandled("QuickEdit", ex);
+        }
+    }
+
+    private static IReadOnlyList<TweakCard> AllPickableCards() =>
+        TweakCatalog.AllCards.Where(c => c.IsSupported && !c.IsPowerPlanGroup).ToList();
+
     private async Task RunOptimizeFlowAsync(OptimizationPlan plan, DetectedComponent? component)
     {
         if (Dialog.IsProgressRunning || Dialog.IsOpen)
@@ -611,10 +639,34 @@ public partial class MainWindow : Window
         }
 
         var chosen = (OptimizeTier)choice.Value;
-        var chosenCards = _tweaks.CardsForKeys(OptimizationBundles.KeysFor(plan, chosen, vendor));
-        if (chosenCards.Count == 0)
+        var initialCards = _tweaks.CardsForKeys(OptimizationBundles.KeysFor(plan, chosen, vendor))
+            .Where(c => c.IsSupported)
+            .ToList();
+        if (initialCards.Count == 0)
         {
             ShowToast("No tweaks in that tier apply to this PC.");
+            return;
+        }
+
+        // Nothing is applied yet. Show the list, let the user switch items off or add their own.
+        var picked = await Dialog.PickTweaksAsync(new TweakPickRequest
+        {
+            Title = $"{title} · {TierLabel(plan, chosen)}",
+            Intro = "Switch off anything you do not want, or add your own tweaks. Nothing is applied until you press Apply.",
+            IconKey = iconKey,
+            Cards = AllPickableCards(),
+            InitialKeys = initialCards.Select(c => c.Key).ToList(),
+            ConfirmLabel = "Apply selected tweaks",
+        });
+        if (picked is null)
+        {
+            return;
+        }
+
+        var chosenCards = _tweaks.CardsForKeys(picked).Where(c => c.IsSupported).ToList();
+        if (chosenCards.Count == 0)
+        {
+            ShowToast("No tweaks selected.");
             return;
         }
 
@@ -632,6 +684,10 @@ public partial class MainWindow : Window
         {
             var cancelled = error is OperationCanceledException;
             ShowToast(cancelled ? $"{plan.Title}: cancelled." : $"{plan.Title}: {ShortLine(error.Message)}");
+            if (!plan.Id.Equals("apps", StringComparison.OrdinalIgnoreCase) && outcome is not null)
+            {
+                _quick?.SetAppliedSelection(plan.Id, chosen, chosenCards.Select(c => c.Key).ToList());
+            }
             RefreshViews();
             return;
         }
@@ -642,13 +698,91 @@ public partial class MainWindow : Window
 
         if (!plan.Id.Equals("apps", StringComparison.OrdinalIgnoreCase))
         {
-            _quick?.SetAppliedTier(plan.Id, chosen);
+            _quick?.SetAppliedSelection(plan.Id, chosen, chosenCards.Select(c => c.Key).ToList());
         }
         RefreshViews();
         ShowToast(BuildBulkToast(plan, chosen, outcome));
         if (outcome.Applied > 0 || outcome.AlreadyOn > 0)
         {
             await PromptRestartAsync(chosenCards);
+        }
+    }
+
+    private async Task EditQuickSetAsync(OptimizationPlan plan, DetectedComponent? component, OptimizeTier tier, IReadOnlyList<string> currentKeys)
+    {
+        if (Dialog.IsProgressRunning || Dialog.IsOpen)
+        {
+            return;
+        }
+
+        var opened = _tweaks.CardsForKeys(currentKeys).Where(c => c.IsSupported).ToList();
+        var iconKey = component?.Icon ?? (plan.Id == "qol" ? "qol" : "spark");
+        var picked = await Dialog.PickTweaksAsync(new TweakPickRequest
+        {
+            Title = $"Edit {plan.Title} set",
+            Intro = "Switch tweaks on or off in this set, or add your own. Changes take effect when you press Apply.",
+            IconKey = iconKey,
+            Cards = AllPickableCards(),
+            InitialKeys = opened.Select(c => c.Key).ToList(),
+            ConfirmLabel = "Apply changes",
+        });
+        if (picked is null)
+        {
+            return;
+        }
+
+        var selectedKeys = picked.ToList();
+        var selectedSet = selectedKeys.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var cards = _tweaks.CardsForKeys(selectedKeys).Where(c => c.IsSupported).ToList();
+        var added = cards.Where(c => !c.IsOn).ToList();
+        var removed = currentKeys
+            .Where(k => !selectedSet.Contains(k))
+            .Select(k => _tweaks.FindCard(k))
+            .Where(c => c is not null && c.IsOn && !c.IsPowerPlanGroup)
+            .Cast<TweakCard>()
+            .ToList();
+
+        BulkOutcome? outcome = null;
+        if (added.Count > 0)
+        {
+            var applyError = await Dialog.RunProgressAsync(
+                $"Updating {plan.Title}",
+                $"Applying {added.Count} new tweak{(added.Count == 1 ? string.Empty : "s")}… Cancel stops after the current tweak.",
+                iconKey,
+                async (progress, ct) =>
+                {
+                    outcome = await _tweaks.ApplyManyAsync(added, progress, ct);
+                });
+            if (applyError is not null && applyError is not OperationCanceledException)
+            {
+                ShowToast($"{plan.Title}: {ShortLine(applyError.Message)}");
+            }
+        }
+
+        var removedCount = 0;
+        foreach (var card in removed)
+        {
+            var result = await _tweaks.SetAsync(card, false);
+            if (result.Success)
+            {
+                removedCount++;
+            }
+        }
+
+        _quick?.SetAppliedSelection(plan.Id, tier, selectedKeys);
+        RefreshViews();
+
+        var appliedCount = outcome?.Applied ?? 0;
+        var message = $"{plan.Title} set updated: {appliedCount} added, {removedCount} removed.";
+        if (outcome is { Failed: > 0 } && outcome.Errors.Count > 0)
+        {
+            message += " " + ShortLine(outcome.Errors[0]);
+        }
+        ShowToast(message);
+
+        if (added.Count > 0)
+        {
+            await PromptRestartAsync(cards);
         }
     }
 
@@ -913,8 +1047,56 @@ public partial class MainWindow : Window
         MaximizeGlyph.Data = (Geometry)FindResource(WindowState == WindowState.Maximized ? "IconRestore" : "IconMaximize");
     }
 
+    private void OnGlobalMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton != MouseButton.Left)
+        {
+            return;
+        }
+        if (ShouldPlayClick(e.OriginalSource as DependencyObject))
+        {
+            ClickSoundService.PlayClick();
+        }
+    }
+
+    private static bool ShouldPlayClick(DependencyObject? source)
+    {
+        while (source is not null)
+        {
+            if (source is TextBoxBase || source is Slider)
+            {
+                return false;
+            }
+            if (source is ButtonBase button)
+            {
+                // The Settings sound choice plays the new sound itself when it is selected.
+                if (button is RadioButton { GroupName: "SoundChoice" })
+                {
+                    return false;
+                }
+                return button.IsEnabled;
+            }
+            if (source is TweakCardView card)
+            {
+                return card.DataContext is TweakCard model && !model.IsLocked && !model.IsBusy;
+            }
+            source = source is Visual || source is System.Windows.Media.Media3D.Visual3D
+                ? VisualTreeHelper.GetParent(source)
+                : LogicalTreeHelper.GetParent(source);
+        }
+        return false;
+    }
+
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key is Key.Enter or Key.Space
+            && Keyboard.FocusedElement is ButtonBase focused
+            && focused.IsEnabled
+            && Keyboard.FocusedElement is not TextBoxBase)
+        {
+            ClickSoundService.PlayClick();
+        }
+
         if (e.Key != Key.Escape)
         {
             return;

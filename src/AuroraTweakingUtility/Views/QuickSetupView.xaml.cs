@@ -19,6 +19,7 @@ public partial class QuickSetupView : UserControl
     private readonly TweakService _tweaks;
     private readonly HardwareProbe _probe = new();
     private readonly Dictionary<string, OptimizeTier> _tiers = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, List<string>> _selection = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _expanded = new(StringComparer.OrdinalIgnoreCase);
 
     private HardwareReport? _report;
@@ -27,6 +28,7 @@ public partial class QuickSetupView : UserControl
     public event Action<TweakCard>? ToggleRequested;
     public event Action<TweakCard>? CardActivated;
     public event Action<OptimizationPlan, DetectedComponent?>? OptimizeRequested;
+    public event Action<OptimizationPlan, DetectedComponent?, OptimizeTier, IReadOnlyList<string>>? EditRequested;
     public event Action? RescanRequested;
 
     public static readonly OptimizationPlan MiscPlan = BuildMiscPlan();
@@ -36,6 +38,7 @@ public partial class QuickSetupView : UserControl
     {
         _tweaks = tweaks;
         InitializeComponent();
+        _report = HardwareProbe.Cached;
         TitleText.Text = AuroraShared.Loc.T("nav.quick", "Quick Setup");
         RescanLabel.Text = AuroraShared.Loc.T("common.rescan", "Rescan");
 
@@ -64,15 +67,20 @@ public partial class QuickSetupView : UserControl
         _scanning = true;
         RescanButton.IsEnabled = false;
         ScanText.Text = AuroraShared.Loc.T("quick.scanning", "Scanning your PC…");
-        Render();
+        if (_report is null)
+        {
+            Render();
+        }
 
         try
         {
-            _report = await _probe.ProbeAsync();
+            var report = await _probe.ProbeAsync();
+            _report = report;
+            HardwareProbe.SaveCache(report);
         }
         catch
         {
-            _report = null;
+            // Keep the cached report if there is one.
         }
         finally
         {
@@ -86,6 +94,15 @@ public partial class QuickSetupView : UserControl
     public void SetAppliedTier(string planId, OptimizeTier tier)
     {
         _tiers[planId] = tier;
+        _selection.Remove(planId);
+        _expanded.Add(planId);
+        Render();
+    }
+
+    public void SetAppliedSelection(string planId, OptimizeTier tier, IReadOnlyList<string> keys)
+    {
+        _tiers[planId] = tier;
+        _selection[planId] = keys.ToList();
         _expanded.Add(planId);
         Render();
     }
@@ -208,7 +225,9 @@ public partial class QuickSetupView : UserControl
     {
         var tier = _tiers.TryGetValue(bundle.Id, out var applied) ? applied : (OptimizeTier?)null;
         var vendor = bundle.Component?.Vendor;
-        var keys = tier is { } t ? OptimizationBundles.KeysFor(bundle.Plan, t, vendor) : Array.Empty<string>();
+        IReadOnlyList<string> keys = tier is { } t
+            ? (_selection.TryGetValue(bundle.Id, out var picked) ? picked : OptimizationBundles.KeysFor(bundle.Plan, t, vendor))
+            : Array.Empty<string>();
         IReadOnlyList<TweakCard> cards = keys.Count > 0 ? _tweaks.CardsForKeys(keys).Where(c => c.IsSupported).ToList() : [];
         var onCount = cards.Count(c => c.IsOn);
         var expanded = _expanded.Contains(bundle.Id);
@@ -385,8 +404,21 @@ public partial class QuickSetupView : UserControl
                     TextWrapping = TextWrapping.Wrap,
                 });
             }
-            else
+            else if (tier is { } chosenTier)
             {
+                var edit = new Button
+                {
+                    Style = (Style)FindResource("SubtleButton"),
+                    Height = 30,
+                    Padding = new Thickness(12, 0, 12, 0),
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    Margin = new Thickness(0, 0, 0, 9),
+                    Content = MakeButtonContent("spark", AuroraShared.Loc.T("quick.editSet", "Add or remove tweaks")),
+                };
+                AutomationProperties.SetName(edit, $"Edit {bundle.Title} tweaks");
+                var currentKeys = cards.Select(c => c.Key).ToList();
+                edit.Click += (_, _) => EditRequested?.Invoke(bundle.Plan, bundle.Component, chosenTier, currentKeys);
+                stack.Children.Add(edit);
                 stack.Children.Add(MakeCardsControl(cards));
             }
 

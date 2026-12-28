@@ -122,17 +122,20 @@ jobs:
           **What is new in 1.2.0**
 
           - **Home and Performance**: CPU, Memory and GPU tiles with live GPU readings. The Disk and Network tiles are gone. Performance adds a Background processes card and a Graphics card row.
-          - **Tweak pages**: a search bar and a sort filter on the right: Name, Best performance, Best privacy, Best latency. Best performance shows the estimated gain on each card, for example "Est. +3% FPS".
+          - **Tweak pages**: a search bar and a sort filter on the right: Name, Best performance, Best privacy, Best latency. Best performance shows the estimated gain on each card, for example "Est. +3% FPS". Network keeps Name, Best privacy and Best latency only.
           - **Calmer look**: tabs are simple filled pills with no underline. Hover and tab switches are smooth and quick, and card badges no longer show a question-mark cursor.
-          - **Tweak organization**: General is one list of all general tweaks. Debloat has All, Apps, Services, Tasks and New users. Network collects the network tweaks. Advanced keeps System, Gaming, GPU and Security. The app uninstaller moved to Cleaning, and the Debloat and Cleaning icons are swapped.
+          - **Tweak organization**: General is one list of all general tweaks. Debloat has All, Apps, Services, Tasks and New users. Network collects the network tweaks. Advanced holds creator packs. The app uninstaller moved to Cleaning, and the Debloat and Cleaning icons are swapped.
           - **Disk space like TreeSize**: every folder and file is listed, largest first. Right-click a row for "Go to path" or "Delete" in the app style. Each row shows a share bar and the percent of its parent on the right. "Hide critical" hides all red Windows items and leaves only safe items. Row buttons are gone.
           - **Cancel while applying**: the progress dialog has a Cancel button. It stops after the current tweak and keeps the tweaks already applied.
           - **Restart prompt**: after tweaks that need a restart, Aurora asks "Restart your PC?" with Restart now or Later.
           - **Applied tweaks and backups on Home**: "View" next to Tweaks applied opens the list of applied tweaks, each with a Restore button. Backups lists every backup as "Aurora Tweaks Backup - date and time", including those made with Create restore point.
           - **Quick Setup**: the PC value, "behaves like" line and saved euro text are removed. The PC score stays.
-          - **Settings**: rebuilt with the same row and card style as the rest of the app.
+          - **Settings**: rebuilt with the same row and card style as the rest of the app, and click sounds from the Prefire repo: turn them on or off, pick Click 1, 2 or 3, and set the volume.
           - **App icon**: the new rounded tile with the bold "A".
-          - **Rixsm Tweaks**: a new tab under Advanced with Risxm's tweak scripts as one-click Aurora cards, with credits to Risxm. Aurora duplicates that Rixsm replaces are hidden, and NVIDIA and AMD cards only show on the matching graphics card.
+          - **Advanced and Rixsm Tweaks**: Advanced now lists creator tabs. Open Rixsm Tweaks, pick a pack folder (Lowering Processes, Mouse Tweaks, Network, Windows Tweaks, Cleanup and Debloat, Gaming, NVIDIA Pack, AMD Pack) and get the real tweak cards inside. NVIDIA and AMD packs only show on the matching graphics card. Credits to Risxm.
+          - **Smoother app**: tweak pages use virtualized card rows, so switching tabs and pages is instant. Quick Setup keeps its parts in a local cache, shows them at once and scrolls down to Misc and Quality of life.
+          - **Quick Setup set preview**: choosing a tier no longer applies it at once. A list shows every tweak in the set; switch off any, add your own, then press Apply. After that, "Add or remove tweaks" edits the set again. Home shows "applied out of" the total tweak count.
+          - **Cleaning**: new Clear temp files card above Disk space. It clears %TEMP% (the Win+R temp folder), Windows Temp and the other temp folders. The app uninstaller description is now "Removes apps and gets even the most hidden data left behind."
           - **Disk space fix**: only core Windows items are red now. "Hide critical" hides them and keeps every safe file and folder. Program Files and user folders are never critical.
           - **Search box fix**: the placeholder no longer sits behind the text cursor.
           - **Steadier tweaks**: a failed tweak apply shows a message instead of closing the app.

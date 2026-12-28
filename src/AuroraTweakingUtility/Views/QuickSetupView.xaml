@@ -15,7 +15,6 @@
         <Grid x:Name="ContentRoot" Margin="32,14,26,0">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 

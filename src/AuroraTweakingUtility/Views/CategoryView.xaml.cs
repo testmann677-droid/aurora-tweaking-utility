@@ -2,9 +2,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Threading;
-using AuroraTweakingUtility.Controls;
 using AuroraTweakingUtility.Models;
 using AuroraTweakingUtility.Services;
 
@@ -17,7 +15,6 @@ public partial class CategoryView : UserControl
     private readonly DispatcherTimer _searchDebounce;
     private int _activeTab = -1;
     private int _sort;
-    private int _applyVersion;
 
     public event Action<TweakCard>? CardActivated;
     public event Action<TweakCard>? ToggleRequested;
@@ -43,6 +40,9 @@ public partial class CategoryView : UserControl
             ApplyTab();
         };
 
+        Board.CardActivated += card => CardActivated?.Invoke(card);
+        Board.ToggleRequested += card => ToggleRequested?.Invoke(card);
+
         BuildSortRow();
         BuildTabs();
 
@@ -59,35 +59,38 @@ public partial class CategoryView : UserControl
 
     private void BuildSortRow()
     {
-        var labels = new[]
+        // Network keeps Name, Best privacy and Best latency. Best performance is removed there.
+        var options = new List<(string Label, int Kind)>
         {
-            AuroraShared.Loc.T("sort.name", "Name"),
-            AuroraShared.Loc.T("sort.performance", "Best performance"),
-            AuroraShared.Loc.T("sort.privacy", "Best privacy"),
-            AuroraShared.Loc.T("sort.latency", "Best latency"),
+            (AuroraShared.Loc.T("sort.name", "Name"), 0),
         };
-
-        for (var i = 0; i < labels.Length; i++)
+        if (!_page.Key.Equals("network", StringComparison.OrdinalIgnoreCase))
         {
-            var index = i;
+            options.Add((AuroraShared.Loc.T("sort.performance", "Best performance"), 1));
+        }
+        options.Add((AuroraShared.Loc.T("sort.privacy", "Best privacy"), 2));
+        options.Add((AuroraShared.Loc.T("sort.latency", "Best latency"), 3));
+
+        foreach (var (label, kind) in options)
+        {
             var button = new RadioButton
             {
-                Content = labels[i],
+                Content = label,
                 Style = (Style)FindResource("TabButtonStyle"),
                 GroupName = _page.Key + "-sort",
                 Margin = new Thickness(4, 0, 0, 0),
                 FontSize = 12.5,
-                IsChecked = i == 0,
+                IsChecked = kind == 0,
                 Focusable = true,
             };
-            AutomationProperties.SetName(button, "Sort " + labels[i]);
+            AutomationProperties.SetName(button, "Sort " + label);
             button.Checked += (_, _) =>
             {
-                if (_sort == index)
+                if (_sort == kind)
                 {
                     return;
                 }
-                _sort = index;
+                _sort = kind;
                 ApplyTab();
             };
             SortPanel.Children.Add(button);
@@ -98,30 +101,10 @@ public partial class CategoryView : UserControl
     {
         if (_page.Tabs.Count <= 1)
         {
-            _activeTab = 0;
-            if (_page.Key.Equals("advanced", StringComparison.OrdinalIgnoreCase) && _page.Tabs.Count == 1)
-            {
-                // Advanced shows the single Rixsm Tweaks pack as a visible tab.
-                TabsHost.Visibility = Visibility.Visible;
-                var onlyTab = new RadioButton
-                {
-                    Content = _page.Tabs[0].Name,
-                    Style = (Style)FindResource("TabButtonStyle"),
-                    GroupName = _page.Key + "-tabs",
-                    Margin = new Thickness(0, 0, 4, 0),
-                    IsChecked = true,
-                    Focusable = true,
-                };
-                AutomationProperties.SetName(onlyTab, _page.Tabs[0].Name);
-                _tabs.Add(onlyTab);
-                TabsPanel.Children.Add(onlyTab);
-                ApplyTab(false);
-                return;
-            }
-
             // A page with one list needs no tab row.
             TabsHost.Visibility = Visibility.Collapsed;
-            ApplyTab(false);
+            _activeTab = 0;
+            ApplyTab();
             return;
         }
 
@@ -203,9 +186,7 @@ public partial class CategoryView : UserControl
         _ => cards.OrderBy(c => c.Title, StringComparer.OrdinalIgnoreCase),
     };
 
-    private void ApplyTab() => ApplyTab(true);
-
-    private void ApplyTab(bool animate)
+    private void ApplyTab()
     {
         var query = SearchBox.Text.Trim();
         IEnumerable<TweakCard> cards = SourceCards().Where(c => c.IsSupported);
@@ -217,68 +198,12 @@ public partial class CategoryView : UserControl
 
         var list = SortCards(cards).ToList();
         UpdateBoostLabels(list);
+        Board.SetCards(list);
 
-        var grouped = list.Any(c => !string.IsNullOrWhiteSpace(c.Group));
-        if (grouped)
-        {
-            CardsItems.ItemsSource = null;
-            CardsItems.Visibility = Visibility.Collapsed;
-            GroupsHost.Visibility = Visibility.Visible;
-            GroupsHost.Children.Clear();
-            foreach (var group in list.GroupBy(c => c.Group).OrderBy(g => g.Min(c => c.GroupOrder)).ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
-            {
-                GroupsHost.Children.Add(new TextBlock
-                {
-                    Text = string.IsNullOrWhiteSpace(group.Key) ? "More Tweaks" : group.Key,
-                    FontSize = 13,
-                    FontWeight = FontWeights.SemiBold,
-                    Foreground = (Brush)FindResource("TextSecondaryBrush"),
-                    Margin = new Thickness(2, 4, 0, 10),
-                });
-                var control = new ItemsControl
-                {
-                    Focusable = false,
-                    ItemsSource = group.ToList(),
-                    ItemsPanel = (ItemsPanelTemplate)FindResource("TweakCardsPanel"),
-                    ItemTemplate = (DataTemplate)FindResource("TweakCardTemplate"),
-                    Margin = new Thickness(0, 0, 0, 12),
-                };
-                GroupsHost.Children.Add(control);
-            }
-        }
-        else
-        {
-            GroupsHost.Visibility = Visibility.Collapsed;
-            GroupsHost.Children.Clear();
-            CardsItems.Visibility = Visibility.Visible;
-            CardsItems.ItemsSource = list;
-        }
         CountText.Text = list.Count == 1 ? "1 tweak" : $"{list.Count} tweaks";
         EmptyText.Visibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyText.Text = query.Length > 0 ? $"No tweaks match \"{query}\"." : "No tweaks on this tab yet.";
-        Scroller.ScrollToTop();
-
-        var version = ++_applyVersion;
-        CardsRoot.BeginAnimation(OpacityProperty, null);
-        if (!animate || !IsLoaded)
-        {
-            CardsRoot.Opacity = 1;
-            return;
-        }
-
-        CardsRoot.Opacity = 0;
-        var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(130))
-        {
-            EasingFunction = Motion.Ease,
-        };
-        fade.Completed += (_, _) =>
-        {
-            if (version == _applyVersion)
-            {
-                CardsRoot.Opacity = 1;
-            }
-        };
-        CardsRoot.BeginAnimation(OpacityProperty, fade);
+        Board.ScrollToTop();
     }
 
     private void UpdateBoostLabels(IReadOnlyList<TweakCard> visible)
@@ -301,22 +226,6 @@ public partial class CategoryView : UserControl
                 3 when card.PingGainMs > 0 => AuroraShared.Loc.F("boost.ping", "Est. −{0} ms ping", card.PingGainMs),
                 _ => string.Empty,
             };
-        }
-    }
-
-    private void OnCardActivated(object? sender, EventArgs e)
-    {
-        if (sender is TweakCardView view && view.DataContext is TweakCard card)
-        {
-            CardActivated?.Invoke(card);
-        }
-    }
-
-    private void OnToggleRequested(object? sender, EventArgs e)
-    {
-        if (sender is TweakCardView view && view.DataContext is TweakCard card)
-        {
-            ToggleRequested?.Invoke(card);
         }
     }
 

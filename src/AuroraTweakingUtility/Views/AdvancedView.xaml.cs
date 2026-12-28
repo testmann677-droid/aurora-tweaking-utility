@@ -1,0 +1,295 @@
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Shapes;
+using AuroraTweakingUtility.Controls;
+using AuroraTweakingUtility.Models;
+using AuroraTweakingUtility.Services;
+
+namespace AuroraTweakingUtility.Views;
+
+/// <summary>
+/// Advanced page: a list of creator tabs (currently Rixsm Tweaks), then the pack folders,
+/// then the real tweak cards inside the chosen folder. More creators can be added below Rixsm.
+/// </summary>
+public partial class AdvancedView : UserControl
+{
+    private sealed record Creator(string Name, string Description, string Icon, IReadOnlyList<TweakPack> Packs);
+
+    private readonly TweakService _tweaks;
+    private readonly IReadOnlyList<Creator> _creators;
+    private TweakPack? _openPack;
+    private bool _inCreator;
+
+    public event Action<TweakCard>? CardActivated;
+    public event Action<TweakCard>? ToggleRequested;
+
+    public AdvancedView(TweakService tweaks, IReadOnlyList<TweakPack> rixsmPacks)
+    {
+        _tweaks = tweaks;
+        InitializeComponent();
+        _creators = new[]
+        {
+            new Creator(
+                "Rixsm Tweaks",
+                "Original tweak scripts by Risxm, repackaged for Aurora. Pick a folder to open its tweaks.",
+                "folder",
+                rixsmPacks),
+        };
+
+        _tweaks.StateChanged += OnStateChanged;
+        Unloaded += (_, _) => _tweaks.StateChanged -= OnStateChanged;
+        ShowCreators();
+    }
+
+    private void OnStateChanged()
+    {
+        if (_openPack is not null)
+        {
+            var pack = FindSupportedPack(_openPack.Name);
+            if (pack is null)
+            {
+                ShowPacks(_creators[0]);
+            }
+            else
+            {
+                ShowPack(pack);
+            }
+        }
+        else if (_inCreator)
+        {
+            ShowPacks(_creators[0]);
+        }
+    }
+
+    private static IReadOnlyList<TweakCard> Supported(TweakPack pack) =>
+        pack.Cards.Where(c => c.IsSupported).ToList();
+
+    private TweakPack? FindSupportedPack(string name)
+    {
+        foreach (var creator in _creators)
+        {
+            var pack = creator.Packs.FirstOrDefault(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+            if (pack is not null)
+            {
+                var cards = Supported(pack);
+                return cards.Count > 0 ? pack with { Cards = cards } : null;
+            }
+        }
+        return null;
+    }
+
+    // ------------------------------------------------------------------ level 1: creators
+
+    private void ShowCreators()
+    {
+        _openPack = null;
+        _inCreator = false;
+        PageTitle.Text = "Advanced";
+        PageSubtitle.Visibility = Visibility.Collapsed;
+        BackButton.Visibility = Visibility.Collapsed;
+        Scroller.ScrollToTop();
+
+        ShowCreatorsHost();
+        PacksList.Visibility = Visibility.Collapsed;
+        TweaksList.Visibility = Visibility.Collapsed;
+        PackCountText.Visibility = Visibility.Collapsed;
+        TweakCountText.Visibility = Visibility.Collapsed;
+    }
+
+    private void ShowCreatorsHost()
+    {
+        CreatorsHost.Children.Clear();
+        CreatorsHost.Visibility = Visibility.Visible;
+        foreach (var creator in _creators)
+        {
+            var button = new Button
+            {
+                Style = (Style)FindResource("OptionButtonStyle"),
+                Margin = new Thickness(0, 0, 10, 10),
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                Content = BuildCreatorContent(creator),
+            };
+            AutomationProperties.SetName(button, creator.Name);
+            var captured = creator;
+            button.Click += (_, _) => ShowPacks(captured);
+            CreatorsHost.Children.Add(button);
+        }
+    }
+
+    private FrameworkElement BuildCreatorContent(Creator creator)
+    {
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        grid.Children.Add(BuildIconChip(creator.Icon));
+
+        var texts = new StackPanel { Margin = new Thickness(14, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
+        texts.Children.Add(new TextBlock
+        {
+            Text = creator.Name,
+            FontSize = 15.5,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = (Brush)FindResource("TextBrush"),
+        });
+        texts.Children.Add(new TextBlock
+        {
+            Text = creator.Description,
+            FontSize = 12.5,
+            Foreground = (Brush)FindResource("TextSecondaryBrush"),
+            TextWrapping = TextWrapping.Wrap,
+            LineHeight = 18,
+            Margin = new Thickness(0, 4, 0, 0),
+        });
+        texts.Children.Add(new TextBlock
+        {
+            Text = $"{creator.Packs.Count} folders",
+            FontSize = 12,
+            Foreground = (Brush)FindResource("TextMutedBrush"),
+            Margin = new Thickness(0, 5, 0, 0),
+        });
+        Grid.SetColumn(texts, 1);
+        grid.Children.Add(texts);
+
+        var chevron = new Path
+        {
+            Data = (Geometry)FindResource("IconChevronRight"),
+            Width = 14,
+            Height = 14,
+            Stretch = Stretch.Uniform,
+            Stroke = (Brush)FindResource("TextSecondaryBrush"),
+            StrokeThickness = 1.8,
+            StrokeLineJoin = PenLineJoin.Round,
+            StrokeStartLineCap = PenLineCap.Round,
+            StrokeEndLineCap = PenLineCap.Round,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        Grid.SetColumn(chevron, 2);
+        grid.Children.Add(chevron);
+        return grid;
+    }
+
+    // ------------------------------------------------------------------ level 2: pack folders
+
+    private void ShowPacks(Creator creator)
+    {
+        _openPack = null;
+        _inCreator = true;
+        PageTitle.Text = creator.Name;
+        PageSubtitle.Text = "Pick a folder. Credits to Risxm for the original scripts.";
+        PageSubtitle.Visibility = Visibility.Visible;
+        BackButton.Visibility = Visibility.Visible;
+        BackLabel.Text = "Advanced";
+        AutomationProperties.SetName(BackButton, "Back to Advanced");
+        Scroller.ScrollToTop();
+
+        var packs = creator.Packs
+            .Select(pack => pack with { Cards = Supported(pack) })
+            .Where(pack => pack.Cards.Count > 0)
+            .ToList();
+
+        CreatorsHost.Visibility = Visibility.Collapsed;
+        PacksList.ItemsSource = packs;
+        PacksList.Visibility = Visibility.Visible;
+        PackCountText.Text = packs.Count == 1 ? "1 folder" : $"{packs.Count} folders";
+        PackCountText.Visibility = Visibility.Visible;
+        TweaksList.Visibility = Visibility.Collapsed;
+        TweakCountText.Visibility = Visibility.Collapsed;
+    }
+
+    private void OnPackClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement element && element.DataContext is TweakPack pack)
+        {
+            var cards = pack.Cards.Where(c => c.IsSupported).ToList();
+            if (cards.Count > 0)
+            {
+                ShowPack(pack with { Cards = cards });
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ level 3: pack tweaks
+
+    private void ShowPack(TweakPack pack)
+    {
+        _openPack = pack;
+        _inCreator = true;
+        var cards = pack.Cards.Where(c => c.IsSupported).ToList();
+        PageTitle.Text = pack.Name;
+        PageSubtitle.Text = pack.Description;
+        PageSubtitle.Visibility = Visibility.Visible;
+        BackButton.Visibility = Visibility.Visible;
+        BackLabel.Text = "Rixsm Tweaks";
+        AutomationProperties.SetName(BackButton, "Back to Rixsm Tweaks");
+        Scroller.ScrollToTop();
+
+        CreatorsHost.Visibility = Visibility.Collapsed;
+        PacksList.Visibility = Visibility.Collapsed;
+        PackCountText.Visibility = Visibility.Collapsed;
+        TweakCountText.Text = cards.Count == 1 ? "1 tweak" : $"{cards.Count} tweaks";
+        TweakCountText.Visibility = Visibility.Visible;
+        TweaksList.ItemsSource = cards;
+        TweaksList.Visibility = Visibility.Visible;
+    }
+
+    private void OnCardActivated(object? sender, EventArgs e)
+    {
+        if (sender is TweakCardView view && view.DataContext is TweakCard card)
+        {
+            CardActivated?.Invoke(card);
+        }
+    }
+
+    private void OnToggleRequested(object? sender, EventArgs e)
+    {
+        if (sender is TweakCardView view && view.DataContext is TweakCard card)
+        {
+            ToggleRequested?.Invoke(card);
+        }
+    }
+
+    private void OnBackClick(object sender, RoutedEventArgs e)
+    {
+        if (_openPack is not null)
+        {
+            ShowPacks(_creators[0]);
+        }
+        else
+        {
+            ShowCreators();
+        }
+    }
+
+    private UIElement BuildIconChip(string iconKey)
+    {
+        return new Border
+        {
+            Width = 40,
+            Height = 40,
+            CornerRadius = new CornerRadius(10),
+            Background = (Brush)FindResource("ChipBrush"),
+            BorderBrush = (Brush)FindResource("CardBorderBrush"),
+            BorderThickness = new Thickness(1),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = new Path
+            {
+                Data = IconLibrary.Get(iconKey),
+                Width = 18,
+                Height = 18,
+                Stretch = Stretch.Uniform,
+                Stroke = (Brush)FindResource("TextBrush"),
+                StrokeThickness = 1.7,
+                StrokeLineJoin = PenLineJoin.Round,
+                StrokeStartLineCap = PenLineCap.Round,
+                StrokeEndLineCap = PenLineCap.Round,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            },
+        };
+    }
+}
