@@ -90,13 +90,18 @@ jobs:
           $notes = @'
           Aurora Tweaking Utility 1.0.0 for Windows 10 (1809 or newer) and Windows 11, x64.
 
-          This build is connected to the real Aurora tweak engine. General, Debloat, Network and Advanced hold the real tweaks with undo records, risk confirmations and the Aurora Performance Plan. Quick Setup reads your hardware, scores each part out of 10 and applies Safe, Moderate or Maximum tweaks for it. Debloat adds Optimize apps and an app uninstaller that cleans leftovers.
+          This build is connected to the real Aurora tweak engine. General, Debloat, Network and Advanced hold the real tweaks with undo records, risk confirmations and the Aurora Performance Plan. Quick Setup reads your hardware, scores each part out of 10 and applies Safe, Moderate or Maximum tweaks for it. A new Cleaning tab adds a TreeSize-style disk space tree and the Revo-style app uninstaller.
 
           **Highlights**
 
+          - Home: a Create restore point button that switches System Protection on when needed, lifts the once-a-day throttle for the call, creates a real System Restore point and checks that Windows lists it.
+          - More tweaks: 29 new real tweaks across performance, privacy, network and quality of life (crash dumps, NTFS last access, 8.3 names, long paths, Edge reports, typing personalization, Remote Desktop, SMB guest sign-in, DNS cache, QoS bandwidth, taskbar layout, search highlights and more).
+          - Quick Setup applies bigger sets: CPU Safe now adds 12 tweaks, Graphics Safe 6, Memory Safe 7, Storage Safe 3 and Moderate 10, and Misc Safe adds background and privacy tweaks. Each applied tweak stays listed with a switch.
+          - Cleaning tab: open the Revo-style uninstaller, and scan any drive or folder like TreeSize. Every folder shows its real size with the largest first; files of 40 MB or more are listed. Windows system folders and files (C:\Windows, Program Files\WindowsApps, ProgramData\Microsoft, pagefile.sys and more) are red, marked Do not remove, and have no Delete button. Other items can be opened in Explorer or moved to the Recycle Bin after a confirmation.
+          - App uninstaller: runs the app's own uninstaller, then finds leftover registry keys (including App Paths and stale uninstall entries), leftover folders and Start menu shortcuts for you to remove.
           - Real tweaks: each card shows a 3-bar impact rating. Risky tweaks show a red lock, list what they break on hover, and ask for confirmation before they apply.
           - Quick Setup: honest 0-10 scores for CPU, graphics card, memory, storage and network. Pick Optimize, then Safe, Moderate or Maximum. Maximum warns clearly about breakage and extra heat. The score improves after you apply, and every applied tweak stays listed with a switch so you can turn it off again. Misc and quality-of-life bundles are included.
-          - Debloat: remove preinstalled apps, background services and scheduled tasks, use Optimize apps (Light / Standard / Aggressive), or uninstall any installed program and clean the folders and registry keys it leaves behind.
+          - Debloat: remove preinstalled apps, background services and scheduled tasks, use Optimize apps (Light / Standard / Aggressive), or uninstall any installed program and clean the leftovers.
           - Aurora Performance Plan replaces the old power plan name. High performance and Balanced presets are also available.
           - Design: rounded corners on the app and the setup window, smooth hover fades on the shared ease-out curve, one flat dark surface, larger text and no helper lines under buttons.
           - The app asks for administrator rights because it changes Windows settings.

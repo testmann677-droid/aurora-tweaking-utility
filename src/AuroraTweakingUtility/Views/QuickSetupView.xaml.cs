@@ -140,9 +140,9 @@ public partial class QuickSetupView : UserControl
             Id = MiscPlan.Id,
             Title = "Misc",
             Icon = "spark",
-            Model = "Cortana, background apps and background tasks",
+            Model = "Cortana, background apps, telemetry and privacy",
             Detail = $"{CatalogLayout.QuickMisc.Count} tweaks in 3 tiers",
-            Why = "Quieter background: no Copilot or Cortana pop-ups, fewer apps waking up, less telemetry and fewer maintenance tasks running behind your back.",
+            Why = "Quieter and more private: no Copilot or Cortana pop-ups, fewer apps waking up, less telemetry, no ad tracking and fewer maintenance tasks running behind your back.",
             Plan = MiscPlan,
         }));
 
@@ -631,6 +631,13 @@ public partial class QuickSetupView : UserControl
             "perf.disable-edge-background-mode",
             "perf.disable-edge-startup-boost",
             "task.startupapptask.disabled",
+            "privacy.disable-advertising-id",
+            "privacy.disable-tailored-experiences",
+            "privacy.disable-feedback-requests",
+            "privacy.disable-cloud-content",
+            "privacy.disable-app-launch-tracking",
+            "privacy.disable-activity-history",
+            "privacy.disable-handwriting-sharing",
         }.Where(quick.Contains).ToList();
         var moderate = new List<string>
         {
@@ -657,7 +664,7 @@ public partial class QuickSetupView : UserControl
             "misc", "Misc",
             safe, moderate, maximum,
             "Safe", "Moderate", "Maximum",
-            "Only safe background tweaks: fewer startup apps, less Edge background work and no Store auto-updates.",
+            "Only safe background and privacy tweaks: fewer startup apps, less Edge background work, no Store auto-updates, and ad tracking and feedback requests off.",
             "Adds Cortana, Widgets, telemetry services and background maintenance tasks. Removed apps can be put back from the Microsoft Store.",
             "Everything, including Copilot and Recall. Read the warning before you apply.",
             "Moderate removes Cortana, Widgets and some Microsoft apps, disables telemetry services and turns off background maintenance tasks. Windows Update and Store updates still work when you start them yourself.",

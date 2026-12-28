@@ -278,7 +278,7 @@ public partial class UninstallerOverlay : UserControl
         }
 
         _busy = false;
-        _leftovers = outcome.Success ? outcome.Leftovers.ToList() : new List<LeftoverItem>();
+        _leftovers = outcome.Leftovers.ToList();
         ShowResult(outcome);
     }
 
@@ -312,7 +312,7 @@ public partial class UninstallerOverlay : UserControl
             _ = LoadAppsAsync();
         };
 
-        if (outcome.Success && _leftovers.Count > 0)
+        if (_leftovers.Count > 0)
         {
             LeftoverSection.Visibility = Visibility.Visible;
             LeftoverHeader.Text = $"Leftovers found ({_leftovers.Count})";

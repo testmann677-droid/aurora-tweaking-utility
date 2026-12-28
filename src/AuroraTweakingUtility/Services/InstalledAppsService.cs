@@ -49,6 +49,7 @@ public sealed class LeftoverItem : INotifyPropertyChanged
     public required string Path { get; init; }
     public string Detail { get; init; } = string.Empty;
     public bool IsDirectory { get; init; }
+    public bool IsFile { get; init; }
     public string Hive { get; init; } = "HKLM";
     public string View { get; init; } = "64";
     public string KeyPath { get; init; } = string.Empty;
@@ -271,6 +272,14 @@ public sealed class InstalledAppsService
                     }
                     removed++;
                 }
+                else if (item.IsFile)
+                {
+                    if (File.Exists(item.Path))
+                    {
+                        File.Delete(item.Path);
+                    }
+                    removed++;
+                }
                 else
                 {
                     var hive = item.Hive.Equals("HKCU", StringComparison.OrdinalIgnoreCase) ? RegistryHive.CurrentUser : RegistryHive.LocalMachine;
@@ -300,8 +309,22 @@ public sealed class InstalledAppsService
 
         void Add(LeftoverItem item)
         {
-            if (items.Count >= 24) return;
+            if (items.Count >= 32) return;
             if (seen.Add(item.Kind + "|" + item.Path + "|" + item.KeyPath)) items.Add(item);
+        }
+
+        // 0) The app's own Uninstall entry, when the uninstaller left it behind.
+        if (stillListed)
+        {
+            Add(new LeftoverItem
+            {
+                Kind = "Uninstall entry",
+                Path = $@"{app.RegistryHive}\{app.KeyPath}",
+                Detail = $"Leftover uninstall entry ({app.RegistryView}-bit)",
+                Hive = app.RegistryHive,
+                View = app.RegistryView,
+                KeyPath = app.KeyPath,
+            });
         }
 
         // 1) Registry keys under HKCU\Software and HKLM\Software (64-bit and 32-bit).
@@ -368,7 +391,66 @@ public sealed class InstalledAppsService
             }
         }
 
-        // 2) Folders left in the usual install and data locations.
+        // 2) App Paths entries: HKCU/HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths.
+        foreach (var (hive, hiveName) in new[] { (RegistryHive.CurrentUser, "HKCU"), (RegistryHive.LocalMachine, "HKLM") })
+        {
+            try
+            {
+                using var baseKey = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64);
+                using var appPaths = baseKey.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths");
+                if (appPaths is null) continue;
+                foreach (var sub in appPaths.GetSubKeyNames())
+                {
+                    var bare = sub.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? sub[..^4] : sub;
+                    if (!Matches(bare, displayTokens, displayNorm)) continue;
+                    Add(new LeftoverItem
+                    {
+                        Kind = "Registry key",
+                        Path = $@"{hiveName}\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\{sub}",
+                        Detail = "App Paths entry in the registry",
+                        Hive = hiveName,
+                        View = "64",
+                        KeyPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\" + sub,
+                    });
+                }
+            }
+            catch
+            {
+                // Skip keys that cannot be opened.
+            }
+        }
+
+        // 3) Start menu shortcuts that point to the removed program or its publisher.
+        var startRoots = new (string Path, string Label)[]
+        {
+            (Environment.GetFolderPath(Environment.SpecialFolder.CommonStartMenu), "Start menu (all users)"),
+            (Environment.GetFolderPath(Environment.SpecialFolder.StartMenu), "Start menu"),
+        };
+        foreach (var (root, label) in startRoots)
+        {
+            if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) continue;
+            try
+            {
+                foreach (var file in Directory.EnumerateFiles(root, "*.lnk", SearchOption.AllDirectories))
+                {
+                    var name = System.IO.Path.GetFileNameWithoutExtension(file);
+                    if (!Matches(name, allTokens, displayNorm)) continue;
+                    Add(new LeftoverItem
+                    {
+                        Kind = "Shortcut",
+                        Path = file,
+                        Detail = $"Shortcut in {label}",
+                        IsFile = true,
+                    });
+                }
+            }
+            catch
+            {
+                // Skip shortcuts that cannot be listed.
+            }
+        }
+
+        // 4) Folders left in the usual install and data locations.
         var roots = new (string Path, string Label)[]
         {
             (Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Program Files"),

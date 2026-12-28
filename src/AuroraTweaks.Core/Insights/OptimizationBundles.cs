@@ -49,10 +49,19 @@ public static class OptimizationBundles
             "perf.mmcss-system-responsiveness",
             "perf.enable-global-timer-resolution",
             "perf.enable-game-mode",
+            "perf.disable-windows-animations",
+            "perf.disable-transparency",
+            "perf.disable-taskbar-thumbnail-previews",
+            "perf.reduce-menu-show-delay",
+            "perf.disable-startup-delay",
+            "perf.disable-background-apps",
+            "perf.disable-store-auto-updates",
         ],
         ModerateKeys:
         [
             "perf.win32-priority-separation",
+            "perf.ntfs-memory-usage",
+            "perf.disable-ntfs-last-access",
             "perf.disable-core-parking",
             "perf.disable-cpu-idle-states",
             "perf.install-timer-resolution-holder",
@@ -85,6 +94,9 @@ public static class OptimizationBundles
             "perf.disable-game-dvr",
             "perf.disable-game-bar",
             "perf.disable-fullscreen-optimizations",
+            "perf.disable-mouse-acceleration",
+            "ux.disable-window-animations",
+            "ux.disable-taskbar-animations",
         ],
         ModerateKeys:
         [
@@ -120,6 +132,10 @@ public static class OptimizationBundles
             "perf.disable-edge-background-mode",
             "perf.disable-edge-startup-boost",
             "task.startupapptask.disabled",
+            "privacy.disable-app-launch-tracking",
+            "privacy.disable-activity-history",
+            "privacy.disable-feedback-requests",
+            "privacy.disable-handwriting-sharing",
         ],
         ModerateKeys:
         [
@@ -149,16 +165,21 @@ public static class OptimizationBundles
         SafeKeys:
         [
             "power.disable-hard-disk-sleep",
+            "task.regidlebackup.disabled",
+            "task.silentcleanup.disabled",
         ],
         ModerateKeys:
         [
             "perf.disable-prefetch-superfetch",
             "svc.sysmain.disabled",
             "task.scheduleddefrag.disabled",
-            "task.regidlebackup.disabled",
             "task.winsat.disabled",
-            "task.silentcleanup.disabled",
             "power.disable-hibernation",
+            "perf.disable-crash-dump",
+            "perf.disable-auto-reboot-on-bugcheck",
+            "perf.disable-ntfs-last-access",
+            "perf.disable-8dot3-names",
+            "perf.ntfs-memory-usage",
         ],
         MaximumKeys:
         [
@@ -166,11 +187,11 @@ public static class OptimizationBundles
             "task.diskdiagnosticdatacollector.disabled",
         ],
         SafeName: "Safe", ModerateName: "Moderate", MaximumName: "Maximum",
-        SafeSummary: "Stops drives parking while plugged in. Nothing breaks.",
-        ModerateSummary: "Cuts background disk work and removes hiberfil.sys. Scheduled TRIM, Disk Cleanup and registry backups stop.",
+        SafeSummary: "Stops drives parking while plugged in, plus the idle registry backup and automatic Disk Cleanup task.",
+        ModerateSummary: "Cuts background disk work, removes hiberfil.sys and adds file system tweaks: no crash dumps, short names or last-access writes, plus more NTFS cache.",
         MaximumSummary: "Everything, including Windows Search indexing. Read the warning.",
-        ModerateWarning: "Moderate turns off ScheduledDefrag (which includes the weekly SSD TRIM), Disk Cleanup, registry idle backups and hibernation. Drives stay fast for a while, but maintenance is manual from now on.",
-        MaxWarning: "Maximum also turns off Windows Search indexing, so Start menu and File Explorer searches become slow and incomplete. Drive maintenance tasks are off: the SSD will not be trimmed automatically, Disk Cleanup no longer runs, and hibernation is removed (hiberfil.sys is deleted). Temp files and error reports pile up until you clean them yourself. Every item can be turned back on below.");
+        ModerateWarning: "Moderate turns off ScheduledDefrag (which includes the weekly SSD TRIM) and hibernation, stops crash dumps, 8.3 short names and last-access updates, and gives NTFS more cache memory. Older installers can fail, crash diagnosis loses its dump, and PCs with 8 GB of RAM or less lose free RAM. File system tweaks need a restart.",
+        MaxWarning: "Maximum also turns off Windows Search indexing, so Start menu and File Explorer searches become slow and incomplete. Drive maintenance tasks are off: the SSD will not be trimmed automatically and hibernation is removed (hiberfil.sys is deleted). Crash dumps are off, so a blue screen gives no dump file. Temp files and error reports pile up until you clean them yourself. Every item can be turned back on below.");
 
     public static readonly OptimizationPlan Network = new(
         "network", "Network",

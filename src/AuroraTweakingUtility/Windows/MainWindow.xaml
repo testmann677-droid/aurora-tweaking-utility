@@ -99,6 +99,13 @@
                                 </StackPanel>
                             </RadioButton>
 
+                            <RadioButton x:Name="NavCleaning" Style="{StaticResource NavButtonStyle}" Tag="cleaning" GroupName="Nav" AutomationProperties.Name="Cleaning">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IconClean}" Width="17" Height="17" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />
+                                    <TextBlock Text="Cleaning" FontSize="13" FontWeight="Medium" Margin="11,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+
                             <RadioButton x:Name="NavNetwork" Style="{StaticResource NavButtonStyle}" Tag="network" GroupName="Nav" AutomationProperties.Name="Network">
                                 <StackPanel Orientation="Horizontal">
                                     <Path Data="{StaticResource IconGlobe}" Width="17" Height="17" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" />

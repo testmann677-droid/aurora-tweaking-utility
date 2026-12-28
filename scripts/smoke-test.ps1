@@ -346,6 +346,26 @@ try {
     Move-CursorAway
     Start-Sleep -Milliseconds 300
 
+    # Home restore point button: creates a real System Restore point, or reports why Windows refused.
+    $restoreButton = Find-ElementByName -Window $mainWindow -Name "Create restore point" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 8
+    if ($null -eq $restoreButton) { throw "The Create restore point button was not found on Home." }
+    Invoke-Element -Element $restoreButton
+    $restoreToast = $null
+    $restoreDeadline = (Get-Date).AddSeconds(330)
+    while ((Get-Date) -lt $restoreDeadline -and $null -eq $restoreToast) {
+        foreach ($needle in @("Restore point created", "registry backup created", "Restore point failed:")) {
+            $candidate = Find-TextContaining -Window $mainWindow -Text $needle -TimeoutSec 1
+            if ($null -ne $candidate) { $restoreToast = $candidate; break }
+        }
+        if ($null -eq $restoreToast) { Start-Sleep -Milliseconds 200 }
+    }
+    if ($null -eq $restoreToast) { Show-AppCrashInfo; throw "The restore point result toast did not appear." }
+    Write-Host "Restore point result: $($restoreToast.Current.Name)"
+    Start-Sleep -Milliseconds 150
+    Move-CursorAway
+    Save-WindowShot -Window $mainWindow -FileName "app-home-restore.png"
+    Start-Sleep -Milliseconds 4300
+
     Write-Step "2/7 General: apply and revert a safe tweak, switch the power plan"
     Select-Radio -Window $mainWindow -Name "General"
     Start-Sleep -Milliseconds 1100
@@ -434,7 +454,7 @@ try {
     Save-WindowShot -Window $mainWindow -FileName "app-powerplan-toast.png"
     Start-Sleep -Milliseconds 1200
 
-    Write-Step "3/7 Quick Setup, Debloat uninstaller and the remaining pages"
+    Write-Step "3/7 Quick Setup, Cleaning, Debloat uninstaller and the remaining pages"
     Select-Radio -Window $mainWindow -Name "Quick Setup"
     Start-Sleep -Milliseconds 900
     $optimizeCpu = Find-ElementByName -Window $mainWindow -Name "Optimize CPU" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 60
@@ -494,6 +514,25 @@ try {
     Start-Sleep -Milliseconds 250
     [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
     Start-Sleep -Milliseconds 700
+
+    # Cleaning tab: the disk scan starts by itself, then expand a top folder to show the tree.
+    Select-Radio -Window $mainWindow -Name "Cleaning"
+    Start-Sleep -Milliseconds 800
+    $scanDone = Find-TextContaining -Window $mainWindow -Text "Scanned" -TimeoutSec 300
+    if ($null -eq $scanDone) { Show-AppCrashInfo; throw "The disk scan did not finish on the Cleaning page." }
+    Write-Host "Disk scan: $($scanDone.Current.Name)"
+    Start-Sleep -Milliseconds 600
+    Move-CursorAway
+    Save-WindowShot -Window $mainWindow -FileName "app-cleaning.png"
+
+    $expand = Find-ElementByName -Window $mainWindow -Name "Expand Program Files" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 3
+    if ($null -eq $expand) { $expand = Find-ElementByName -Window $mainWindow -Name "Expand Windows" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 3 }
+    if ($null -ne $expand) {
+        Invoke-Element -Element $expand
+        Start-Sleep -Milliseconds 800
+        Move-CursorAway
+        Save-WindowShot -Window $mainWindow -FileName "app-cleaning-tree.png"
+    }
 
     Select-Radio -Window $mainWindow -Name "Network"
     Start-Sleep -Milliseconds 1000

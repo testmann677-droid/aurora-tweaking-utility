@@ -55,7 +55,13 @@ public static class CatalogLayout
         "perf.enable-hags",
         "perf.disable-power-throttling",
         "perf.disable-fullscreen-optimizations",
-        "perf.ifeo-valorant-priority");
+        "perf.ifeo-valorant-priority",
+        "perf.disable-crash-dump",
+        "perf.disable-auto-reboot-on-bugcheck",
+        "perf.disable-ntfs-last-access",
+        "perf.disable-8dot3-names",
+        "perf.ntfs-memory-usage",
+        "perf.enable-long-paths");
 
     public static readonly IReadOnlySet<string> AdvancedGamingExtra = Set(
         "perf.mmcss-system-responsiveness",
@@ -109,6 +115,13 @@ public static class CatalogLayout
         "perf.disable-edge-startup-boost",
         "privacy.disable-telemetry",
         "privacy.disable-consumer-features",
+        "privacy.disable-advertising-id",
+        "privacy.disable-tailored-experiences",
+        "privacy.disable-feedback-requests",
+        "privacy.disable-cloud-content",
+        "privacy.disable-app-launch-tracking",
+        "privacy.disable-activity-history",
+        "privacy.disable-handwriting-sharing",
         "svc.diagtrack.disabled",
         "svc.sysmain.disabled",
         "svc.wersvc.disabled",

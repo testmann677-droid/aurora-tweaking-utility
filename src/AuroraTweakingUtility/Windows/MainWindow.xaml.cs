@@ -25,6 +25,7 @@ public partial class MainWindow : Window
     private FrameworkElement? _currentPage;
     private QuickSetupView? _quick;
     private HomeView? _home;
+    private CleaningView? _cleaning;
     private string _currentKey = string.Empty;
 
     public MainWindow()
@@ -45,7 +46,7 @@ public partial class MainWindow : Window
             HideToast();
         };
 
-        foreach (var button in new[] { NavHome, NavQuick, NavGeneral, NavDebloat, NavNetwork, NavAdvanced, NavPerformance })
+        foreach (var button in new[] { NavHome, NavQuick, NavGeneral, NavDebloat, NavCleaning, NavNetwork, NavAdvanced, NavPerformance })
         {
             _navButtons[(string)button.Tag] = button;
             button.Checked += OnNavChecked;
@@ -142,6 +143,10 @@ public partial class MainWindow : Window
             homeView.RefreshStats();
             _ = homeView.RefreshBackupsAsync();
         }
+        else if (page is CleaningView cleaning)
+        {
+            _ = cleaning.EnsureScannedAsync();
+        }
         else if (page is QuickSetupView quick)
         {
             if (!_pages.ContainsKey("quick-shown"))
@@ -203,6 +208,14 @@ public partial class MainWindow : Window
             _quick.OptimizeRequested += OnQuickOptimizeRequested;
             _quick.RescanRequested += OnQuickRescan;
             page = _quick;
+        }
+        else if (key.Equals("cleaning", StringComparison.OrdinalIgnoreCase))
+        {
+            _cleaning = new CleaningView();
+            _cleaning.Dialogs = Dialog;
+            _cleaning.UninstallerRequested += () => UninstallerOverlay.Open();
+            _cleaning.NotifyRequested += ShowToast;
+            page = _cleaning;
         }
         else if (key.Equals("performance", StringComparison.OrdinalIgnoreCase))
         {
@@ -582,11 +595,11 @@ public partial class MainWindow : Window
 
         if (result.Success)
         {
-            ShowToast("Restore point created.");
+            ShowToast("Restore point created. Windows System Protection lists it as \"Aurora Tweaks\".");
         }
         else if (result.UsedFallback)
         {
-            ShowToast("Daily restore point limit reached — Aurora saved a registry backup instead.");
+            ShowToast(result.Message);
         }
         else
         {
