@@ -22,6 +22,7 @@ public partial class AdvancedView : UserControl
     private readonly IReadOnlyList<Creator> _creators;
     private TweakPack? _openPack;
     private bool _inCreator;
+    private string _supportSignature = string.Empty;
 
     public event Action<TweakCard>? CardActivated;
     public event Action<TweakCard>? ToggleRequested;
@@ -42,10 +43,33 @@ public partial class AdvancedView : UserControl
         _tweaks.StateChanged += OnStateChanged;
         Unloaded += (_, _) => _tweaks.StateChanged -= OnStateChanged;
         ShowCreators();
+        _supportSignature = BuildSupportSignature();
+    }
+
+    private string BuildSupportSignature()
+    {
+        var parts = new List<string>();
+        foreach (var creator in _creators)
+        {
+            foreach (var pack in creator.Packs)
+            {
+                parts.Add($"{pack.Name}:{Supported(pack).Count}");
+            }
+        }
+        return string.Join("|", parts);
     }
 
     private void OnStateChanged()
     {
+        // Only rebuild when the supported set changes (for example when GPU vendor checks finish).
+        // Toggling a card must not reset the pack view or scroll position.
+        var signature = BuildSupportSignature();
+        if (signature == _supportSignature)
+        {
+            return;
+        }
+        _supportSignature = signature;
+
         if (_openPack is not null)
         {
             var pack = FindSupportedPack(_openPack.Name);
@@ -61,6 +85,10 @@ public partial class AdvancedView : UserControl
         else if (_inCreator)
         {
             ShowPacks(_creators[0]);
+        }
+        else
+        {
+            ShowCreatorsHost();
         }
     }
 
@@ -145,9 +173,10 @@ public partial class AdvancedView : UserControl
             LineHeight = 18,
             Margin = new Thickness(0, 4, 0, 0),
         });
+        var visibleFolders = creator.Packs.Count(pack => pack.Cards.Any(card => card.IsSupported));
         texts.Children.Add(new TextBlock
         {
-            Text = $"{creator.Packs.Count} folders",
+            Text = visibleFolders == 1 ? "1 folder" : $"{visibleFolders} folders",
             FontSize = 12,
             Foreground = (Brush)FindResource("TextMutedBrush"),
             Margin = new Thickness(0, 5, 0, 0),

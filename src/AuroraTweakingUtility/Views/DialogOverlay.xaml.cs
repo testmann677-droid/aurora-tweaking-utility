@@ -51,6 +51,7 @@ public sealed class TweakPickRequest
     public IReadOnlyList<TweakCard> Cards { get; init; } = Array.Empty<TweakCard>();
     public IReadOnlyList<string> InitialKeys { get; init; } = Array.Empty<string>();
     public string ConfirmLabel { get; init; } = "Apply selected tweaks";
+    public string ConfirmShortLabel { get; init; } = "Apply selected";
     public string CancelLabel { get; init; } = "Cancel";
 }
 
@@ -70,6 +71,7 @@ public partial class DialogOverlay : UserControl
     private StackPanel? _pickResultsPanel;
     private TextBlock? _pickCount;
     private Button? _pickApply;
+    private string _pickApplyVerb = "Apply selected";
     private TextBox? _pickSearch;
     private TextBlock? _pickEmpty;
     private TextBlock? _progressText;
@@ -592,6 +594,7 @@ public partial class DialogOverlay : UserControl
             Padding = new Thickness(18, 0, 18, 0),
         };
         AutomationProperties.SetName(_pickApply, request.ConfirmLabel);
+        _pickApplyVerb = request.ConfirmShortLabel;
         _pickApply.Click += (_, _) =>
         {
             var keys = _pickOrder.Where(k => _pickSelected.Contains(k)).ToList();
@@ -817,7 +820,7 @@ public partial class DialogOverlay : UserControl
         }
         if (_pickApply is not null)
         {
-            _pickApply.Content = $"Apply selected ({_pickSelected.Count})";
+            _pickApply.Content = $"{_pickApplyVerb} ({_pickSelected.Count})";
             _pickApply.IsEnabled = _pickSelected.Count > 0;
         }
     }

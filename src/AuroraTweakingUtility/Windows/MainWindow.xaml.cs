@@ -725,6 +725,7 @@ public partial class MainWindow : Window
             Cards = AllPickableCards(),
             InitialKeys = opened.Select(c => c.Key).ToList(),
             ConfirmLabel = "Apply changes",
+            ConfirmShortLabel = "Apply changes",
         });
         if (picked is null)
         {

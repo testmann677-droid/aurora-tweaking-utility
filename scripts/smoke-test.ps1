@@ -526,7 +526,9 @@ try {
     Start-Sleep -Milliseconds 500
     Select-Radio -Window $win -Name "Click sound Click 1"
     Start-Sleep -Milliseconds 500
-    Scroll-At -X 520 -Y 480 -Delta -480
+    for ($scrollIndex = 0; $scrollIndex -lt 6; $scrollIndex++) {
+        Scroll-At -X 520 -Y 480 -Delta -480
+    }
     Start-Sleep -Milliseconds 700
     Move-CursorAway
     Save-WindowShot -Window $win -FileName "free-settings-sounds.png"
@@ -616,7 +618,7 @@ try {
     Save-WindowShot -Window $win -FileName "premium-quick-tweaks.png"
     $qolText = Find-TextContaining -Window $win -Text "Quality of life" -TimeoutSec 5
     if ($null -eq $qolText) { throw "The Quality of life Quick Setup bundle was not shown." }
-    for ($scrollIndex = 0; $scrollIndex -lt 10; $scrollIndex++) {
+    for ($scrollIndex = 0; $scrollIndex -lt 40; $scrollIndex++) {
         Scroll-At -X 700 -Y 430 -Delta -720
     }
     Start-Sleep -Milliseconds 700
@@ -701,7 +703,9 @@ try {
     Start-Sleep -Milliseconds 800
     $premiumSound = Find-TextContaining -Window $win -Text "Click sounds" -TimeoutSec 5
     if ($null -eq $premiumSound) { throw "Settings did not show the click sound options." }
-    Scroll-At -X 520 -Y 480 -Delta -480
+    for ($scrollIndex = 0; $scrollIndex -lt 6; $scrollIndex++) {
+        Scroll-At -X 520 -Y 480 -Delta -480
+    }
     Start-Sleep -Milliseconds 650
     Move-CursorAway
     Save-WindowShot -Window $win -FileName "premium-settings-sounds.png"
