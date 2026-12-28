@@ -413,7 +413,12 @@ try {
         if ($null -eq $toggle) { $toggle = Find-ElementByName -Window $win -Name $name -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 8 }
         if ($null -eq $toggle) { Show-AppCrashInfo; throw "Free tweak switch was not found: $name" }
         $togglePattern = $toggle.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
-        $togglePattern.Toggle()
+        try {
+            Invoke-Element -Element $toggle
+        }
+        catch {
+            $toggle.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
+        }
         $deadline = (Get-Date).AddSeconds(45)
         $isOn = $false
         while ((Get-Date) -lt $deadline) {
@@ -433,8 +438,18 @@ try {
     }
 
     Start-Sleep -Milliseconds 1200
-    $limit = Find-TextContaining -Window $win -Text "10/10 free tweaks applied" -TimeoutSec 8
-    if ($null -eq $limit) { throw "The Free progress bar did not reach 10/10." }
+    $limit = $null
+    $limitDeadline = (Get-Date).AddSeconds(15)
+    while ((Get-Date) -lt $limitDeadline -and $null -eq $limit) {
+        $limit = Find-TextContaining -Window $win -Text "10/10 free tweaks applied" -TimeoutSec 1
+    }
+    if ($null -eq $limit) {
+        $prog = Find-TextContaining -Window $win -Text "free tweaks applied" -TimeoutSec 2
+        if ($null -ne $prog) { Write-Host "Progress text seen: $($prog.Current.Name)" }
+        Move-CursorAway
+        Save-WindowShot -Window $win -FileName "free-limit-failed.png"
+        throw "The Free progress bar did not reach 10/10."
+    }
     Write-Host "Free progress end: $($limit.Current.Name)"
     $locked = Find-TextContaining -Window $win -Text "Locked" -TimeoutSec 6
     if ($null -eq $locked) { throw "The remaining tweaks were not marked Locked after 10 applied." }
