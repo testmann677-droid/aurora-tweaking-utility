@@ -37,12 +37,11 @@
             </StackPanel>
         </Grid>
 
-        <ScrollViewer Grid.Row="1"
-                      VerticalScrollBarVisibility="Auto"
-                      HorizontalScrollBarVisibility="Disabled"
-                      Focusable="False"
-                      Margin="0,18,0,0">
-            <StackPanel Margin="0,0,0,22">
+        <Grid Grid.Row="1" Margin="0,18,0,22">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" MaxHeight="400" />
+            </Grid.RowDefinitions>
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -56,7 +55,7 @@
                     <controls:MetricTile x:Name="PerfNetwork" Grid.Column="3" />
                 </Grid>
 
-                <Grid Height="296" Margin="0,12,0,0">
+                <Grid Grid.Row="1" Margin="0,12,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="1.62*" />
                         <ColumnDefinition Width="*" />
@@ -186,7 +185,6 @@
                         </Grid>
                     </Border>
                 </Grid>
-            </StackPanel>
-        </ScrollViewer>
+        </Grid>
     </Grid>
 </UserControl>

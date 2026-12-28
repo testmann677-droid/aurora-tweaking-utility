@@ -38,12 +38,12 @@
             </StackPanel>
         </Grid>
 
-        <ScrollViewer Grid.Row="1"
-                      VerticalScrollBarVisibility="Auto"
-                      HorizontalScrollBarVisibility="Disabled"
-                      Focusable="False"
-                      Margin="0,18,0,0">
-            <StackPanel Margin="0,0,0,22">
+        <Grid Grid.Row="1" Margin="0,18,0,20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" MaxHeight="310" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -57,7 +57,7 @@
                     <controls:MetricTile x:Name="TileNetwork" Grid.Column="3" />
                 </Grid>
 
-                <Grid Height="228" Margin="0,12,0,0">
+                <Grid Grid.Row="1" Margin="0,12,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="1.62*" />
                         <ColumnDefinition Width="*" />
@@ -228,11 +228,11 @@
                     </Border>
                 </Grid>
 
+                <StackPanel Grid.Row="2" Margin="0,16,0,0">
                 <TextBlock Text="Quick start"
                            FontSize="13"
                            FontWeight="SemiBold"
-                           Foreground="{StaticResource TextBrush}"
-                           Margin="0,18,0,0" />
+                           Foreground="{StaticResource TextBrush}" />
 
                 <Border x:Name="QuickStartCard"
                         Style="{StaticResource CardSurfaceStyle}"
@@ -315,7 +315,7 @@
                         </Button>
                     </Grid>
                 </Border>
-            </StackPanel>
-        </ScrollViewer>
+                </StackPanel>
+        </Grid>
     </Grid>
 </UserControl>
