@@ -415,35 +415,31 @@ try {
         "Disable Sticky Keys Hotkey"
     )
     $winHandle = [IntPtr]$win.Current.NativeWindowHandle
+    $searchBox = Find-ElementByName -Window $win -Name "Search tweaks" -ControlType ([System.Windows.Automation.ControlType]::Edit) -TimeoutSec 8
+    if ($null -eq $searchBox) { throw "The tweak search box was not found." }
+    $searchValue = $searchBox.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
+    $wr = New-Object Native+RECT
+    [void][Native]::GetWindowRect($winHandle, [ref]$wr)
     foreach ($name in $freeTweaks) {
+        # Type the name in the search bar so the card is the first one in the list.
+        $searchValue.SetValue($name)
+        Start-Sleep -Milliseconds 700
         $title = $null
-        for ($try = 0; $try -lt 80 -and $null -eq $title; $try++) {
-            $wr = New-Object Native+RECT
-            [void][Native]::GetWindowRect($winHandle, [ref]$wr)
-            $wrWidth = $wr.Right - $wr.Left
-            $wrHeight = $wr.Bottom - $wr.Top
-            $sx = [int]($wr.Left + $wrWidth * 0.62)
-            $sy = [int]($wr.Top + $wrHeight * 0.60)
+        $titleDeadline = (Get-Date).AddSeconds(8)
+        while ((Get-Date) -lt $titleDeadline -and $null -eq $title) {
             $candidate = Find-ElementByName -Window $win -Name $name -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 1
-            if ($null -eq $candidate) {
-                Scroll-At -X $sx -Y $sy -Delta -480
-                Start-Sleep -Milliseconds 350
-                continue
+            if ($null -ne $candidate) {
+                $rect = $candidate.Current.BoundingRectangle
+                $centerY = $rect.Top + $rect.Height / 2
+                if ($rect.Width -gt 0 -and $centerY -gt ($wr.Top + 180) -and $centerY -lt ($wr.Bottom - 60)) { $title = $candidate; break }
             }
-            $rect = $candidate.Current.BoundingRectangle
-            $cy = $rect.Top + $rect.Height / 2
-            $minY = $wr.Top + 235
-            $maxY = $wr.Bottom - 70
-            if ($cy -ge $minY -and $cy -le $maxY) { $title = $candidate; break }
-            $delta = if ($cy -lt $minY) { 480 } else { -480 }
-            Scroll-At -X $sx -Y $sy -Delta $delta
-            Start-Sleep -Milliseconds 350
+            Start-Sleep -Milliseconds 250
         }
         if ($null -eq $title) {
             Move-CursorAway
             Save-WindowShot -Window $win -FileName "free-tweak-failed.png"
             Show-AppCrashInfo
-            throw "Free tweak card was not found: $name"
+            throw "Free tweak card was not found after searching: $name"
         }
         Get-ElementCenter $title
         Start-Sleep -Milliseconds 900
@@ -470,6 +466,7 @@ try {
         Write-Host "Free applied: $name"
         Start-Sleep -Milliseconds 400
     }
+    $searchValue.SetValue("")
 
     Start-Sleep -Milliseconds 1200
     $limit = $null
