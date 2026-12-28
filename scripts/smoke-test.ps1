@@ -362,8 +362,8 @@ try {
     $handle = [IntPtr]$mainWindow.Current.NativeWindowHandle
     $windowRect = New-Object Native+RECT
     [void][Native]::GetWindowRect($handle, [ref]$windowRect)
-    $cardTitle = Find-ElementByName -Window $mainWindow -Name "Disable Windows Animations" -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 8
-    if ($null -eq $cardTitle) { throw "The Disable Windows Animations card was not found." }
+    $cardTitle = Find-ElementByName -Window $mainWindow -Name "Disable Window and Taskbar Animations" -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 8
+    if ($null -eq $cardTitle) { throw "The Disable Window and Taskbar Animations card was not found." }
     $titleRect = $cardTitle.Current.BoundingRectangle
     Click-At -X ([int]($titleRect.Left + $titleRect.Width / 2)) -Y ([int]($titleRect.Top + $titleRect.Height / 2))
     Start-Sleep -Milliseconds 900
@@ -384,7 +384,7 @@ try {
     Start-Sleep -Milliseconds 1500
 
     # Open the same card again. It is on now, so the dialog button reads Revert.
-    $cardTitle = Find-ElementByName -Window $mainWindow -Name "Disable Windows Animations" -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 8
+    $cardTitle = Find-ElementByName -Window $mainWindow -Name "Disable Window and Taskbar Animations" -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 8
     if ($null -eq $cardTitle) { throw "The card was not found for the revert check." }
     $titleRect = $cardTitle.Current.BoundingRectangle
     Click-At -X ([int]($titleRect.Left + $titleRect.Width / 2)) -Y ([int]($titleRect.Top + $titleRect.Height / 2))
