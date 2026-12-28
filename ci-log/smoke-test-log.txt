@@ -1,0 +1,26 @@
+
+== 1/7 Aurora Tweaks Free: locked look, progress bar, GPU tile, sort filter, search, 10 tweak limit, Settings language
+Saved free-home.png
+Free progress start: 0/10 free tweaks applied
+Saved free-general.png
+Free boost label: Est. +3% FPS
+Saved free-sort-filter.png
+Saved free-quick-locked.png
+Saved free-debloat-locked.png
+Free applied: Disable Transparency Effects
+Free applied: Hide Xbox Game Bar Startup Panel
+Free applied: Disable Aero Shake
+Free applied: Remove Explorer Startup Delay
+Free applied: Delay Taskbar Thumbnail Previews
+Free applied: Show Only Window Outlines While Dragging
+Free applied: Disable Sticky Keys Hotkey
+Free applied: Disable Toggle Keys Hotkey
+Free applied: Disable Filter Keys Hotkey
+Saved free-tweak-failed.png
+The Free tweak did not turn on: Disable Microsoft Store App Auto-Updates
+At D:\a\aurora-tweaking-utility\aurora-tweaking-utility\scripts\smoke-test.ps1:460 char:136
++ ... "; Show-AppCrashInfo; throw "The Free tweak did not turn on: $name" }
++                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (The Free tweak ...pp Auto-Updates:String) [], RuntimeException
+    + FullyQualifiedErrorId : The Free tweak did not turn on: Disable Microsoft Store App Auto-Updates
+ 
