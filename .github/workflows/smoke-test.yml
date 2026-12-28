@@ -80,31 +80,67 @@ jobs:
 
       - name: Publish release with setup, app exe, screenshots and checksums
         if: success() && github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v1.0.0
-          name: Aurora Tweaking Utility 1.0.0
-          make_latest: true
-          overwrite_files: true
-          draft: false
-          prerelease: false
-          body: |
-            Aurora Tweaking Utility 1.0.0 for Windows 10 (1809 or newer) and Windows 11, x64.
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = 'v1.0.0'
+          $title = 'Aurora Tweaking Utility 1.0.0'
+          $notes = @'
+          Aurora Tweaking Utility 1.0.0 for Windows 10 (1809 or newer) and Windows 11, x64.
 
-            This release contains the new interface and the custom setup. The tweak backend is not connected yet: switches, presets and Apply buttons are visual placeholders and make no system changes.
+          This release contains the new interface and the custom setup. The tweak backend is not connected yet: switches, presets and Apply buttons are visual placeholders and make no system changes.
 
-            **Downloads**
+          **Downloads**
 
-            - `AuroraTweakingUtility-Setup.exe` — the installer (recommended). Run it again at any time to update the installed app in place.
-            - `AuroraTweakingUtility-1.0.0-win-x64.exe` — standalone single-file app. No install needed; it opens the same interface.
-            - `AuroraTweaks-shots.zip` — screenshots captured by the Windows smoke test for this build.
-            - `SHA256SUMS.txt` — SHA-256 checksums for the setup, the standalone app and the screenshots zip.
+          - `AuroraTweakingUtility-Setup.exe` — the installer (recommended). Run it again at any time to update the installed app in place.
+          - `AuroraTweakingUtility-1.0.0-win-x64.exe` — standalone single-file app. No install needed; it opens the same interface.
+          - `AuroraTweaks-shots.zip` — screenshots captured by the Windows smoke test for this build.
+          - `SHA256SUMS.txt` — SHA-256 checksums for the setup, the standalone app and the screenshots zip.
 
-            The setup and the app are not code-signed, so Windows SmartScreen may show a warning. Choose **More info** > **Run anyway** only if you trust the file and it matches `SHA256SUMS.txt`.
+          The setup and the app are not code-signed, so Windows SmartScreen may show a warning. Choose **More info** > **Run anyway** only if you trust the file and it matches `SHA256SUMS.txt`.
 
-            Uninstall the installed app from Windows Settings > Apps, or by running `AuroraTweakingUtility.exe --uninstall`.
-          files: |
-            artifacts/AuroraTweakingUtility-Setup.exe
-            artifacts/AuroraTweakingUtility-*-win-x64.exe
-            artifacts/AuroraTweaks-shots.zip
-            SHA256SUMS.txt
+          Uninstall the installed app from Windows Settings > Apps, or by running `AuroraTweakingUtility.exe --uninstall`.
+          '@
+
+          # Upload one file at a time. Parallel uploads of the large setup can time out.
+          gh release view $tag --json tagName *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --target $env:GITHUB_SHA --title $title --notes $notes --latest
+            if ($LASTEXITCODE -ne 0) { throw 'Could not create the release.' }
+          }
+          else {
+            gh release edit $tag --title $title --notes $notes --latest
+            if ($LASTEXITCODE -ne 0) { throw 'Could not update the release.' }
+          }
+
+          $appExe = @(Get-ChildItem -LiteralPath 'artifacts' -File -Filter 'AuroraTweakingUtility-*-win-x64.exe')
+          if ($appExe.Count -ne 1) { throw "Expected one standalone app exe in artifacts, found $($appExe.Count)." }
+          $files = @(
+            @{ Name = 'AuroraTweakingUtility-Setup.exe'; Path = 'artifacts/AuroraTweakingUtility-Setup.exe' },
+            @{ Name = $appExe[0].Name; Path = "artifacts/$($appExe[0].Name)" },
+            @{ Name = 'AuroraTweaks-shots.zip'; Path = 'artifacts/AuroraTweaks-shots.zip' },
+            @{ Name = 'SHA256SUMS.txt'; Path = 'SHA256SUMS.txt' }
+          )
+
+          foreach ($file in $files) {
+            if (-not (Test-Path -LiteralPath $file.Path)) { throw "Missing release file: $($file.Path)" }
+            $uploaded = $false
+            for ($attempt = 1; $attempt -le 3 -and -not $uploaded; $attempt++) {
+              Write-Host "Uploading $($file.Name) (attempt $attempt)..."
+              gh release upload $tag $file.Path --clobber
+              if ($LASTEXITCODE -eq 0) { $uploaded = $true } else { Start-Sleep -Seconds 5 }
+            }
+            if (-not $uploaded) { throw "Could not upload $($file.Name)." }
+          }
+
+          $published = (gh release view $tag --json assets | ConvertFrom-Json).assets
+          foreach ($file in $files) {
+            $asset = $published | Where-Object { $_.name -eq $file.Name }
+            if ($null -eq $asset) { throw "Release asset missing after upload: $($file.Name)" }
+            $size = (Get-Item -LiteralPath $file.Path).Length
+            if ($asset.size -ne $size) { throw "Release asset size mismatch for $($file.Name)." }
+            Write-Host "Release asset: $($asset.name) ($($asset.size) bytes)"
+          }
+          Write-Host 'Release published with all four assets.'
