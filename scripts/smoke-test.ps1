@@ -411,23 +411,32 @@ try {
     $winHandle = [IntPtr]$win.Current.NativeWindowHandle
     foreach ($name in $freeTweaks) {
         $title = $null
-        for ($try = 0; $try -lt 16 -and $null -eq $title; $try++) {
-            $candidate = Find-ElementByName -Window $win -Name $name -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 2
-            if ($null -eq $candidate) { continue }
+        for ($try = 0; $try -lt 24 -and $null -eq $title; $try++) {
             $wr = New-Object Native+RECT
             [void][Native]::GetWindowRect($winHandle, [ref]$wr)
+            $sx = [int]($wr.Left + $wr.Width * 0.62)
+            $sy = [int]($wr.Top + $wr.Height * 0.60)
+            $candidate = Find-ElementByName -Window $win -Name $name -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 1
+            if ($null -eq $candidate) {
+                Scroll-At -X $sx -Y $sy -Delta -240
+                Start-Sleep -Milliseconds 500
+                continue
+            }
             $rect = $candidate.Current.BoundingRectangle
             $cy = $rect.Top + $rect.Height / 2
             $minY = $wr.Top + 185
             $maxY = $wr.Bottom - 80
             if ($cy -ge $minY -and $cy -le $maxY) { $title = $candidate; break }
-            $sx = [int]($wr.Left + $wr.Width * 0.62)
-            $sy = [int]($wr.Top + $wr.Height * 0.60)
             $delta = if ($cy -lt $minY) { 240 } else { -240 }
             Scroll-At -X $sx -Y $sy -Delta $delta
-            Start-Sleep -Milliseconds 450
+            Start-Sleep -Milliseconds 500
         }
-        if ($null -eq $title) { Show-AppCrashInfo; throw "Free tweak card was not found: $name" }
+        if ($null -eq $title) {
+            Move-CursorAway
+            Save-WindowShot -Window $win -FileName "free-tweak-failed.png"
+            Show-AppCrashInfo
+            throw "Free tweak card was not found: $name"
+        }
         Get-ElementCenter $title
         Start-Sleep -Milliseconds 900
         $apply = Find-ElementByName -Window $win -Name "Apply" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 6
