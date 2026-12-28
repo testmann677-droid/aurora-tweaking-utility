@@ -156,7 +156,7 @@ public partial class QuickSetupView : UserControl
             Title = "Misc",
             Icon = "spark",
             Model = "Cortana, background apps, telemetry and privacy",
-            Detail = $"{CatalogLayout.QuickMisc.Count} tweaks in 3 tiers",
+            Detail = $"{TweakCatalog.QuickMisc.Count} tweaks in 3 tiers",
             Why = "Quieter and more private: no Copilot or Cortana pop-ups, fewer apps waking up, less telemetry, no ad tracking and fewer maintenance tasks running behind your back.",
             Plan = MiscPlan,
         }));
@@ -209,7 +209,7 @@ public partial class QuickSetupView : UserControl
         var tier = _tiers.TryGetValue(bundle.Id, out var applied) ? applied : (OptimizeTier?)null;
         var vendor = bundle.Component?.Vendor;
         var keys = tier is { } t ? OptimizationBundles.KeysFor(bundle.Plan, t, vendor) : Array.Empty<string>();
-        var cards = keys.Count > 0 ? _tweaks.CardsForKeys(keys) : Array.Empty<TweakCard>();
+        IReadOnlyList<TweakCard> cards = keys.Count > 0 ? _tweaks.CardsForKeys(keys).Where(c => c.IsSupported).ToList() : [];
         var onCount = cards.Count(c => c.IsOn);
         var expanded = _expanded.Contains(bundle.Id);
 
@@ -362,9 +362,9 @@ public partial class QuickSetupView : UserControl
             var stack = new StackPanel();
             if (tier is null)
             {
-                var safeCount = OptimizationBundles.KeysFor(bundle.Plan, OptimizeTier.Safe, vendor).Count;
-                var moderateCount = OptimizationBundles.KeysFor(bundle.Plan, OptimizeTier.Moderate, vendor).Count;
-                var maximumCount = OptimizationBundles.KeysFor(bundle.Plan, OptimizeTier.Maximum, vendor).Count;
+                var safeCount = _tweaks.CardsForKeys(OptimizationBundles.KeysFor(bundle.Plan, OptimizeTier.Safe, vendor)).Count(c => c.IsSupported);
+                var moderateCount = _tweaks.CardsForKeys(OptimizationBundles.KeysFor(bundle.Plan, OptimizeTier.Moderate, vendor)).Count(c => c.IsSupported);
+                var maximumCount = _tweaks.CardsForKeys(OptimizationBundles.KeysFor(bundle.Plan, OptimizeTier.Maximum, vendor)).Count(c => c.IsSupported);
                 stack.Children.Add(new TextBlock
                 {
                     Text = $"Pick Optimize to choose a tier. The tweaks it applies appear here with switches, so you can turn any one off. " +

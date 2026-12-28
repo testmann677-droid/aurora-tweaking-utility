@@ -56,6 +56,9 @@ public sealed class TweakCard : INotifyPropertyChanged
         }
     }
     public string CategoryName { get; init; } = string.Empty;
+    /// <summary>Optional heading shown above this card when its tab uses groups.</summary>
+    public string Group { get; init; } = string.Empty;
+    public int GroupOrder { get; init; }
     public IReadOnlyList<string> Tags { get; init; } = Array.Empty<string>();
     /// <summary>Estimated gains used by the boost filter in every edition.</summary>
     public int FpsGain { get; init; }

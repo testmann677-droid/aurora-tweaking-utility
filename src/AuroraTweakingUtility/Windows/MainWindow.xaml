@@ -5,7 +5,7 @@
         xmlns:views="clr-namespace:AuroraTweakingUtility.Views"
         xmlns:brand="clr-namespace:AuroraBranding"
         Title="Aurora Tweaking Utility"
-        Icon="/Assets/aurora.ico"
+        Icon="/Assets/icon.png"
         Width="1280"
         Height="820"
         MinWidth="1040"

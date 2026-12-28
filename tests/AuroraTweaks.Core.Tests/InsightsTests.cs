@@ -21,6 +21,7 @@ public sealed class InsightsTests
             (nameof(CatalogLayout.AdvancedSecurity), CatalogLayout.AdvancedSecurity),
             (nameof(CatalogLayout.NetworkCore), CatalogLayout.NetworkCore),
             (nameof(CatalogLayout.InternalKeys), CatalogLayout.InternalKeys),
+            (nameof(CatalogLayout.RixsmKeys), CatalogLayout.RixsmKeys),
             (nameof(CatalogLayout.PowerPlanPresetSet), CatalogLayout.PowerPlanPresetSet),
             (nameof(CatalogLayout.QuickMisc), CatalogLayout.QuickMisc.ToHashSet(StringComparer.OrdinalIgnoreCase)),
         };
@@ -50,6 +51,21 @@ public sealed class InsightsTests
     }
 
     [Fact]
+    public void Rixsm_pack_is_complete_and_has_no_duplicate_hidden_keys_left()
+    {
+        var keys = CatalogKeys();
+        var missing = CatalogLayout.RixsmKeys.Where(k => !keys.Contains(k)).ToList();
+        Assert.True(missing.Count == 0, "Rixsm keys not in catalog: " + string.Join(", ", missing));
+        var badGroups = CatalogLayout.RixsmKeys.Where(k => !CatalogLayout.RixsmGroups.ContainsKey(k)).ToList();
+        Assert.True(badGroups.Count == 0, "Rixsm keys without a group: " + string.Join(", ", badGroups));
+        var hidden = CatalogLayout.RixsmReplaces.Keys.Where(k => !keys.Contains(k)).ToList();
+        Assert.True(hidden.Count == 0, "Hidden keys not in catalog: " + string.Join(", ", hidden));
+        var unknownReplacements = CatalogLayout.RixsmReplaces.Values
+            .Where(v => v is not null && !CatalogLayout.RixsmKeys.Contains(v)).Distinct().ToList();
+        Assert.True(unknownReplacements.Count == 0, "Replacements are not Rixsm keys: " + string.Join(", ", unknownReplacements));
+    }
+
+    [Fact]
     public void Every_performance_tweak_has_a_home()
     {
         var perf = TweakDiscovery.DiscoverAll().Where(t => t.Category == TweakCategory.Performance).ToList();
@@ -58,7 +74,8 @@ public sealed class InsightsTests
             CatalogLayout.AdvancedSystem.Contains(t.Key) ||
             CatalogLayout.AdvancedGamingExtra.Contains(t.Key) ||
             CatalogLayout.AdvancedSecurity.Contains(t.Key) ||
-            CatalogLayout.NetworkCore.Contains(t.Key)).Select(t => t.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            CatalogLayout.NetworkCore.Contains(t.Key) ||
+            CatalogLayout.RixsmKeys.Contains(t.Key)).Select(t => t.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var orphans = perf.Where(t => !assigned.Contains(t.Key)).Select(t => t.Key).ToList();
         Assert.True(orphans.Count == 0, "Performance tweaks with no tab: " + string.Join(", ", orphans));
         Assert.True(perf.Count >= 35, $"Expected the performance catalog, found {perf.Count}.");
@@ -99,10 +116,11 @@ public sealed class InsightsTests
         var amd = OptimizationBundles.KeysFor(OptimizationBundles.Gpu, OptimizeTier.Maximum, "AMD");
         var unknown = OptimizationBundles.KeysFor(OptimizationBundles.Gpu, OptimizeTier.Maximum, null);
         Assert.Contains("gpu.nvidia-disable-dynamic-pstate", nvidia);
-        Assert.DoesNotContain("gpu.amd-disable-power-gating", nvidia);
-        Assert.Contains("gpu.amd-disable-power-gating", amd);
+        Assert.Contains("rixsm.amd-power", amd);
+        Assert.DoesNotContain("rixsm.amd-power", nvidia);
         Assert.DoesNotContain("gpu.nvidia-disable-dynamic-pstate", amd);
-        Assert.DoesNotContain(nvidia, k => k.StartsWith("gpu.amd-", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(nvidia, k => k.StartsWith("gpu.amd-", StringComparison.OrdinalIgnoreCase) || k.StartsWith("rixsm.amd-", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(amd, k => k.StartsWith("gpu.nvidia-", StringComparison.OrdinalIgnoreCase) || k.StartsWith("rixsm.nvidia-", StringComparison.OrdinalIgnoreCase));
         Assert.All(unknown, k => Assert.False(k.Contains("amd-") || k.Contains("nvidia-") || k.Contains("intel-")));
 
         Assert.Equal("Safe", OptimizationBundles.Cpu.SafeName);

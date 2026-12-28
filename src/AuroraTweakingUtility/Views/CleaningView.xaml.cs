@@ -174,6 +174,11 @@ public partial class CleaningView : UserControl
     {
         for (var current = node; current is not null; current = current.Parent)
         {
+            // The scan root is always protected so it cannot be deleted, but it must not turn every child red.
+            if (current.Parent is null)
+            {
+                break;
+            }
             if (current.IsProtected)
             {
                 return true;

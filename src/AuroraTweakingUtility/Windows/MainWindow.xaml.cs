@@ -375,7 +375,18 @@ public partial class MainWindow : Window
 
     // ------------------------------------------------------------------ tweak toggles
 
-    private void OnCardToggle(TweakCard card) => _ = ToggleCardAsync(card);
+    private async void OnCardToggle(TweakCard card)
+    {
+        try
+        {
+            await ToggleCardAsync(card);
+        }
+        catch (Exception ex)
+        {
+            ShowToast("Something went wrong: " + ShortLine(ex.Message));
+            CrashReporter.WriteHandled("Toggle", ex);
+        }
+    }
 
     private async Task ToggleCardAsync(TweakCard card)
     {

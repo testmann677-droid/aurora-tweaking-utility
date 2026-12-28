@@ -403,16 +403,16 @@ try {
     Select-Radio -Window $win -Name "General"
     Start-Sleep -Milliseconds 1100
     $freeTweaks = @(
-        "Disable Game DVR",
-        "Disable Window and Taskbar Animations",
-        "Set Visual Effects to Best Performance",
-        "Delay Taskbar Thumbnail Previews",
-        "Disable Aero Peek Desktop Preview",
+        "Disable Transparency Effects",
+        "Hide Xbox Game Bar Startup Panel",
         "Disable Aero Shake",
+        "Remove Explorer Startup Delay",
+        "Delay Taskbar Thumbnail Previews",
+        "Show Only Window Outlines While Dragging",
+        "Disable Sticky Keys Hotkey",
+        "Disable Toggle Keys Hotkey",
         "Disable Filter Keys Hotkey",
-        "Disable Microsoft Edge Startup Boost",
-        "Disable Mouse Acceleration",
-        "Disable Sticky Keys Hotkey"
+        "Disable Microsoft Store App Auto-Updates"
     )
     $winHandle = [IntPtr]$win.Current.NativeWindowHandle
     $searchBox = Find-ElementByName -Window $win -Name "Search tweaks" -ControlType ([System.Windows.Automation.ControlType]::Edit) -TimeoutSec 8

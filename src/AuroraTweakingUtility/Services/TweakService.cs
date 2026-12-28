@@ -167,6 +167,20 @@ public sealed class TweakService
             card.StatusText = on ? "Applied" : "Not applied";
         }
 
+        // Evaluate conditions so GPU-vendor cards cannot be used on the wrong card.
+        foreach (var card in _cards.Values)
+        {
+            if (_tweaks.TryGetValue(card.Key, out var tweak) && tweak.Condition is not null)
+            {
+                var evaluation = await _runtime.Profiles.EvaluateAsync(tweak.Condition).ConfigureAwait(true);
+                card.IsSupported = evaluation.IsSupported;
+                if (!evaluation.IsSupported && !string.IsNullOrWhiteSpace(evaluation.Reason))
+                {
+                    card.ConditionNote = evaluation.Reason;
+                }
+            }
+        }
+
         if (AppEdition.IsFree)
         {
             LoadFreeChosen();

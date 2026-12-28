@@ -98,9 +98,29 @@ public partial class CategoryView : UserControl
     {
         if (_page.Tabs.Count <= 1)
         {
+            _activeTab = 0;
+            if (_page.Key.Equals("advanced", StringComparison.OrdinalIgnoreCase) && _page.Tabs.Count == 1)
+            {
+                // Advanced shows the single Rixsm Tweaks pack as a visible tab.
+                TabsHost.Visibility = Visibility.Visible;
+                var onlyTab = new RadioButton
+                {
+                    Content = _page.Tabs[0].Name,
+                    Style = (Style)FindResource("TabButtonStyle"),
+                    GroupName = _page.Key + "-tabs",
+                    Margin = new Thickness(0, 0, 4, 0),
+                    IsChecked = true,
+                    Focusable = true,
+                };
+                AutomationProperties.SetName(onlyTab, _page.Tabs[0].Name);
+                _tabs.Add(onlyTab);
+                TabsPanel.Children.Add(onlyTab);
+                ApplyTab(false);
+                return;
+            }
+
             // A page with one list needs no tab row.
             TabsHost.Visibility = Visibility.Collapsed;
-            _activeTab = 0;
             ApplyTab(false);
             return;
         }
@@ -136,9 +156,16 @@ public partial class CategoryView : UserControl
         ApplyTab();
     }
 
+    private void OnSearchFocusChanged(object sender, System.Windows.Input.KeyboardFocusChangedEventArgs e) => UpdateSearchHint();
+
+    private void UpdateSearchHint() =>
+        SearchHint.Visibility = string.IsNullOrEmpty(SearchBox.Text) && !SearchBox.IsKeyboardFocused
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
     private void OnSearchChanged(object sender, TextChangedEventArgs e)
     {
-        SearchHint.Visibility = string.IsNullOrEmpty(SearchBox.Text) ? Visibility.Visible : Visibility.Collapsed;
+        UpdateSearchHint();
         _searchDebounce.Stop();
         _searchDebounce.Start();
     }
@@ -181,7 +208,7 @@ public partial class CategoryView : UserControl
     private void ApplyTab(bool animate)
     {
         var query = SearchBox.Text.Trim();
-        IEnumerable<TweakCard> cards = SourceCards();
+        IEnumerable<TweakCard> cards = SourceCards().Where(c => c.IsSupported);
         if (query.Length > 0)
         {
             var words = query.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -191,7 +218,41 @@ public partial class CategoryView : UserControl
         var list = SortCards(cards).ToList();
         UpdateBoostLabels(list);
 
-        CardsItems.ItemsSource = list;
+        var grouped = list.Any(c => !string.IsNullOrWhiteSpace(c.Group));
+        if (grouped)
+        {
+            CardsItems.ItemsSource = null;
+            CardsItems.Visibility = Visibility.Collapsed;
+            GroupsHost.Visibility = Visibility.Visible;
+            GroupsHost.Children.Clear();
+            foreach (var group in list.GroupBy(c => c.Group).OrderBy(g => g.Min(c => c.GroupOrder)).ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
+            {
+                GroupsHost.Children.Add(new TextBlock
+                {
+                    Text = string.IsNullOrWhiteSpace(group.Key) ? "More Tweaks" : group.Key,
+                    FontSize = 13,
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = (Brush)FindResource("TextSecondaryBrush"),
+                    Margin = new Thickness(2, 4, 0, 10),
+                });
+                var control = new ItemsControl
+                {
+                    Focusable = false,
+                    ItemsSource = group.ToList(),
+                    ItemsPanel = (ItemsPanelTemplate)FindResource("TweakCardsPanel"),
+                    ItemTemplate = (DataTemplate)FindResource("TweakCardTemplate"),
+                    Margin = new Thickness(0, 0, 0, 12),
+                };
+                GroupsHost.Children.Add(control);
+            }
+        }
+        else
+        {
+            GroupsHost.Visibility = Visibility.Collapsed;
+            GroupsHost.Children.Clear();
+            CardsItems.Visibility = Visibility.Visible;
+            CardsItems.ItemsSource = list;
+        }
         CountText.Text = list.Count == 1 ? "1 tweak" : $"{list.Count} tweaks";
         EmptyText.Visibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyText.Text = query.Length > 0 ? $"No tweaks match \"{query}\"." : "No tweaks on this tab yet.";

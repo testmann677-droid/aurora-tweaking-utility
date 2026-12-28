@@ -84,6 +84,11 @@ public sealed class TweakCondition
         new(note ?? $"Only applies to {vendor} graphics adapters.", p =>
             p.GpuVendor is null || p.GpuVendor.Contains(vendor, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>Strict vendor match: unsupported when the GPU vendor is unknown or different.</summary>
+    public static TweakCondition GpuVendorOnly(string vendor, string? note = null) =>
+        new(note ?? $"Only applies to {vendor} graphics adapters.", p =>
+            p.GpuVendor is not null && p.GpuVendor.Contains(vendor, StringComparison.OrdinalIgnoreCase));
+
     public static TweakCondition DesktopOnly(string? note = null) =>
         new(note ?? "Not intended for laptops on battery.", p => p.IsLaptop != true);
 

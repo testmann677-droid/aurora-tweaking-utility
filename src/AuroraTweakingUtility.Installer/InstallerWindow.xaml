@@ -4,7 +4,7 @@
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:brand="clr-namespace:AuroraBranding"
         Title="Aurora Tweaking Utility Setup"
-        Icon="/Assets/aurora.ico"
+        Icon="/Assets/icon.png"
         Width="780"
         Height="540"
         ResizeMode="NoResize"

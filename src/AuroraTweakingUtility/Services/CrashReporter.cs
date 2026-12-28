@@ -62,6 +62,8 @@ public static class CrashReporter
         e.SetObserved();
     }
 
+    public static void WriteHandled(string scope, Exception exception) => Write(scope, exception);
+
     private static string Describe(Exception exception)
     {
         var builder = new StringBuilder();

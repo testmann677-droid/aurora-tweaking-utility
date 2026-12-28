@@ -41,34 +41,14 @@ public sealed class DiskSpaceScanner
         "bootmgr", "BOOTNXT", "bootsect.bak", "ntldr", "NTLDR", "bootTel.dat",
     };
 
+    // Only core Windows locations are critical. Normal installed programs and user folders stay removable.
     private static readonly (string Prefix, string Reason)[] ProtectedFolderPrefixes =
     [
         ("Windows", "Windows system folder"),
-        (@"Program Files\WindowsApps", "Microsoft Store apps"),
-        (@"Program Files\Windows Defender", "Windows security"),
-        (@"Program Files\Windows NT", "Windows system folder"),
-        (@"Program Files\Windows Media Player", "Windows system folder"),
-        (@"Program Files\Windows Photo Viewer", "Windows system folder"),
-        (@"Program Files\Windows Sidebar", "Windows system folder"),
-        (@"Program Files\Common Files", "Shared Windows components"),
-        (@"Program Files (x86)\WindowsApps", "Microsoft Store apps"),
-        (@"Program Files (x86)\Windows Defender", "Windows security"),
-        (@"Program Files (x86)\Windows NT", "Windows system folder"),
-        (@"Program Files (x86)\Windows Media Player", "Windows system folder"),
-        (@"Program Files (x86)\Common Files", "Shared Windows components"),
-        (@"ProgramData\Microsoft", "Windows data"),
-        (@"ProgramData\Package Cache", "Windows installer cache"),
         ("System Volume Information", "System protection (Restore Points)"),
-        ("$Recycle.Bin", "Recycle Bin"),
         ("Recovery", "Windows Recovery"),
         ("Boot", "Boot files"),
         ("EFI", "Boot files"),
-        ("PerfLogs", "Windows performance logs"),
-        ("MSOCache", "Microsoft Office cache"),
-        ("Config.Msi", "Windows installer rollback data"),
-        ("Documents and Settings", "Windows compatibility junction"),
-        ("OneDriveTemp", "OneDrive system cache"),
-        ("ModifiableWindowsApps", "Microsoft Store games"),
     ];
 
     public Task<DiskScanResult> ScanAsync(string rootPath, IProgress<DiskScanProgress>? progress, CancellationToken ct) =>
@@ -286,11 +266,6 @@ public sealed class DiskSpaceScanner
             return (true, "Drive root");
         }
 
-        if (!isDirectory && ProtectedFileNames.Contains(name))
-        {
-            return (true, "Windows system file");
-        }
-
         string relative;
         if (path.Length > driveRoot.Length && path.StartsWith(driveRoot, StringComparison.OrdinalIgnoreCase))
         {
@@ -317,24 +292,21 @@ public sealed class DiskSpaceScanner
             return (true, "Drive root");
         }
 
+        var systemRoot = Path.GetPathRoot(Environment.SystemDirectory);
+        var onSystemDrive = string.IsNullOrEmpty(systemRoot)
+            || string.Equals(trimmedRoot, systemRoot.TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase);
+        var isDriveRootFile = !relative.Contains(Path.DirectorySeparatorChar) && !relative.Contains(Path.AltDirectorySeparatorChar);
+        if (!isDirectory && onSystemDrive && isDriveRootFile && ProtectedFileNames.Contains(name))
+        {
+            return (true, "Windows system file");
+        }
+
         foreach (var (prefix, reason) in ProtectedFolderPrefixes)
         {
             if (IsUnder(relative, prefix))
             {
                 return (true, reason);
             }
-        }
-
-        // Windows keeps system and app data inside every user profile; protect those subtrees.
-        if (relative.Contains(@"\AppData\Local\Microsoft\Windows", StringComparison.OrdinalIgnoreCase)
-            || relative.Contains(@"\AppData\Roaming\Microsoft\Windows", StringComparison.OrdinalIgnoreCase))
-        {
-            return (true, "Windows user data");
-        }
-
-        if (relative.Contains(@"\AppData\Local\Packages", StringComparison.OrdinalIgnoreCase))
-        {
-            return (true, "Installed app data");
         }
 
         return (false, string.Empty);

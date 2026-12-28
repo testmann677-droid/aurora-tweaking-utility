@@ -4,7 +4,7 @@
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:brand="clr-namespace:AuroraBranding"
         Title="Uninstall Aurora Tweaking Utility"
-        Icon="/Assets/aurora.ico"
+        Icon="/Assets/icon.png"
         Width="470"
         Height="292"
         ResizeMode="NoResize"

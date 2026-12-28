@@ -270,6 +270,7 @@ public static class OptimizationBundles
         ],
         ModerateKeys:
         [
+            "rixsm.debloat-apps",
             "debloat.bing-news",
             "debloat.bing-weather",
             "debloat.bing-search",
@@ -376,12 +377,26 @@ public static class OptimizationBundles
         All.FirstOrDefault(p => p.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Effective keys for a tier: all keys from the lower tiers plus this tier's additions.</summary>
-    public static IReadOnlyList<string> KeysFor(OptimizationPlan plan, OptimizeTier tier) =>
-        plan.AddedKeys(OptimizeTier.Safe)
+    public static IReadOnlyList<string> KeysFor(OptimizationPlan plan, OptimizeTier tier)
+    {
+        var raw = plan.AddedKeys(OptimizeTier.Safe)
             .Concat(tier >= OptimizeTier.Moderate ? plan.AddedKeys(OptimizeTier.Moderate) : [])
-            .Concat(tier >= OptimizeTier.Maximum ? plan.AddedKeys(OptimizeTier.Maximum) : [])
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+            .Concat(tier >= OptimizeTier.Maximum ? plan.AddedKeys(OptimizeTier.Maximum) : []);
+        var result = new List<string>();
+        foreach (var key in raw)
+        {
+            if (CatalogLayout.RixsmReplaces.TryGetValue(key, out var replacement))
+            {
+                if (replacement is not null && CatalogLayout.RixsmBundleReplacements.Contains(key))
+                {
+                    result.Add(replacement);
+                }
+                continue;
+            }
+            result.Add(key);
+        }
+        return result.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    }
 
     /// <summary>Keys for a tier with vendor-specific GPU tweaks filtered to the detected GPU vendor.</summary>
     public static IReadOnlyList<string> KeysFor(OptimizationPlan plan, OptimizeTier tier, string? gpuVendor)
@@ -397,9 +412,9 @@ public static class OptimizationBundles
 
     public static bool MatchesGpuVendor(string key, string? vendor)
     {
-        if (key.StartsWith("gpu.amd-", StringComparison.OrdinalIgnoreCase))
+        if (key.StartsWith("gpu.amd-", StringComparison.OrdinalIgnoreCase) || key.StartsWith("rixsm.amd-", StringComparison.OrdinalIgnoreCase))
             return string.Equals(vendor, "AMD", StringComparison.OrdinalIgnoreCase);
-        if (key.StartsWith("gpu.nvidia-", StringComparison.OrdinalIgnoreCase))
+        if (key.StartsWith("gpu.nvidia-", StringComparison.OrdinalIgnoreCase) || key.StartsWith("rixsm.nvidia-", StringComparison.OrdinalIgnoreCase))
             return string.Equals(vendor, "NVIDIA", StringComparison.OrdinalIgnoreCase);
         if (key.StartsWith("gpu.intel-", StringComparison.OrdinalIgnoreCase))
             return string.Equals(vendor, "Intel", StringComparison.OrdinalIgnoreCase);

@@ -55,7 +55,7 @@ public partial class UninstallerOverlay : UserControl
         _busy = false;
         _opened = true;
         SearchBox.Text = string.Empty;
-        SearchHint.Visibility = Visibility.Visible;
+        UpdateSearchHint();
         ShowListState();
         _all = new List<InstalledApp>();
         AppsPanel.Children.Clear();
@@ -137,10 +137,17 @@ public partial class UninstallerOverlay : UserControl
         }
     }
 
+    private void UpdateSearchHint() =>
+        SearchHint.Visibility = SearchBox.Text.Length == 0 && !SearchBox.IsKeyboardFocused
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+    private void OnSearchFocusChanged(object sender, KeyboardFocusChangedEventArgs e) => UpdateSearchHint();
+
     private void ApplyFilter()
     {
         var query = SearchBox.Text.Trim().ToLowerInvariant();
-        SearchHint.Visibility = SearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        UpdateSearchHint();
         var filtered = query.Length == 0
             ? _all
             : _all.Where(a => a.SearchText.Contains(query, StringComparison.Ordinal)).ToList();
@@ -586,7 +593,7 @@ public partial class UninstallerOverlay : UserControl
         {
             return;
         }
-        SearchHint.Visibility = SearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        UpdateSearchHint();
         _searchTimer.Stop();
         _searchTimer.Start();
     }

@@ -37,6 +37,13 @@ internal static class TweakRating
         "net.lso-disable",
         "net.rsc-disable",
         "net.disable-network-throttling",
+        "rixsm.cpu-tweaks",
+        "rixsm.process-useless",
+        "rixsm.process-store",
+        "rixsm.amd-power",
+        "rixsm.amd-clock-gating",
+        "rixsm.amd-umd",
+        "rixsm.win-telemetry",
     };
 
     private static readonly HashSet<string> MediumImpactServices = new(StringComparer.OrdinalIgnoreCase)
@@ -76,6 +83,15 @@ internal static class TweakRating
     public static string IconFor(TweakInfo info)
     {
         var key = info.Key;
+        if (key.StartsWith("rixsm.amd-", StringComparison.OrdinalIgnoreCase) || key.StartsWith("rixsm.nvidia-", StringComparison.OrdinalIgnoreCase)) return "gpu";
+        if (key.StartsWith("rixsm.net-", StringComparison.OrdinalIgnoreCase)) return "network";
+        if (key.StartsWith("rixsm.mouse-", StringComparison.OrdinalIgnoreCase) || key.StartsWith("rixsm.input-", StringComparison.OrdinalIgnoreCase)) return "qol";
+        if (key.StartsWith("rixsm.process-", StringComparison.OrdinalIgnoreCase) || key.StartsWith("rixsm.cpu-", StringComparison.OrdinalIgnoreCase)) return "services";
+        if (key.StartsWith("rixsm.win-telemetry", StringComparison.OrdinalIgnoreCase)) return "privacy";
+        if (key.StartsWith("rixsm.game-", StringComparison.OrdinalIgnoreCase)) return "gaming";
+        if (key.StartsWith("rixsm.debloat-", StringComparison.OrdinalIgnoreCase)) return "apps";
+        if (key.StartsWith("rixsm.clean-", StringComparison.OrdinalIgnoreCase)) return "clock";
+        if (key.StartsWith("rixsm.", StringComparison.OrdinalIgnoreCase)) return "perf";
         if (key.StartsWith("power.", StringComparison.OrdinalIgnoreCase)) return "power";
         if (key.StartsWith("gpu.", StringComparison.OrdinalIgnoreCase)) return "gpu";
         if (key.StartsWith("net.", StringComparison.OrdinalIgnoreCase) || info.Category == TweakCategory.Network) return "network";

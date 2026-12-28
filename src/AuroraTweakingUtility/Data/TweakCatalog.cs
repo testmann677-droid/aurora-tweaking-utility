@@ -50,17 +50,31 @@ public static class TweakCatalog
         var advGaming = new List<TweakCard>();
         var advGpu = new List<TweakCard>();
         var advSecurity = new List<TweakCard>();
+        var advRixsm = new List<TweakCard>();
         var qol = new List<TweakCard>();
 
         foreach (var tweak in discovered)
         {
-            if (CatalogLayout.InternalKeys.Contains(tweak.Key))
+            if (CatalogLayout.InternalKeys.Contains(tweak.Key) || CatalogLayout.RixsmReplaces.ContainsKey(tweak.Key))
             {
                 continue;
             }
 
-            var card = CreateCard(tweak);
+            var group = string.Empty;
+            var groupOrder = 0;
+            if (CatalogLayout.RixsmGroups.TryGetValue(tweak.Key, out var groupInfo))
+            {
+                group = groupInfo.Group;
+                groupOrder = groupInfo.Order;
+            }
+            var card = CreateCard(tweak, group, groupOrder);
             CardsByKey[card.Key] = card;
+
+            if (CatalogLayout.RixsmKeys.Contains(tweak.Key))
+            {
+                advRixsm.Add(card);
+                continue;
+            }
 
             switch (tweak.Category)
             {
@@ -112,10 +126,26 @@ public static class TweakCatalog
             .ThenBy(c => c.Title, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
+        static IReadOnlyList<TweakCard> SortedRixsm(List<TweakCard> cards) => cards
+            .OrderBy(c => c.GroupOrder)
+            .ThenBy(c => c.Risk == TweakRisk.Safe ? 0 : c.Risk == TweakRisk.Caution ? 1 : 2)
+            .ThenByDescending(c => c.Impact)
+            .ThenBy(c => c.Title, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
         var debloatAll = Sorted(debloatApps
             .Concat(debloatServices)
             .Concat(debloatTasks)
             .Concat(debloatNewUsers)
+            .ToList());
+
+        var generalAll = Sorted(generalCore
+            .Concat(advSystem)
+            .Concat(advGaming)
+            .Concat(advGpu)
+            .Concat(advSecurity)
+            .Concat(generalPrivacy)
+            .Concat(generalPower)
             .ToList());
 
         Pages = new[]
@@ -123,10 +153,10 @@ public static class TweakCatalog
             new TweakPage(
                 "general",
                 "General",
-                "Every tweak for everyday Windows: performance, privacy and the Aurora Performance Plan.",
+                "Every everyday tweak plus the system, gaming, GPU and security tweaks from Advanced, and the Aurora Performance Plan.",
                 new[]
                 {
-                    new TweakTab("All", Sorted(generalCore.Concat(generalPrivacy).Concat(generalPower).ToList())),
+                    new TweakTab("All", generalAll),
                 }),
             new TweakPage(
                 "debloat",
@@ -151,13 +181,10 @@ public static class TweakCatalog
             new TweakPage(
                 "advanced",
                 "Advanced",
-                "System, GPU, gaming and security tweaks for careful tuning.",
+                "Rixsm Tweaks — original tweak scripts by Risxm, repackaged for Aurora. Credits to Risxm. Process lowering, mouse, network, Windows, CPU, cleanup, gaming, NVIDIA and AMD packs.",
                 new[]
                 {
-                    new TweakTab("System", Sorted(advSystem)),
-                    new TweakTab("Gaming", Sorted(advGaming)),
-                    new TweakTab("GPU", Sorted(advGpu)),
-                    new TweakTab("Security", Sorted(advSecurity)),
+                    new TweakTab("Rixsm Tweaks", SortedRixsm(advRixsm)),
                 }),
         };
 
@@ -166,7 +193,7 @@ public static class TweakCatalog
         QuickQol = Sorted(qol);
     }
 
-    private static TweakCard CreateCard(AuroraTweaks.Core.Abstractions.IOptimization tweak)
+    private static TweakCard CreateCard(AuroraTweaks.Core.Abstractions.IOptimization tweak, string group, int groupOrder)
     {
         var info = tweak.GetInfo();
         var risk = info.Risk switch
@@ -205,6 +232,8 @@ public static class TweakCatalog
             RiskNote = riskNote,
             ConditionNote = info.ConditionDescription,
             CategoryName = info.CategoryName,
+            Group = group,
+            GroupOrder = groupOrder,
             Tags = info.Tags,
             Impact = TweakRating.Impact(info),
             FpsGain = TweakRating.FpsGain(info),
