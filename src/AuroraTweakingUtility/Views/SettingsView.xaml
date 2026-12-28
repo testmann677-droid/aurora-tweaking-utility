@@ -18,7 +18,7 @@
             <Border Style="{StaticResource CardSurfaceStyle}"
                     Margin="0,10,4,0"
                     Padding="5"
-                    MaxWidth="560"
+                    Width="420"
                     HorizontalAlignment="Left">
                 <StackPanel x:Name="LanguagePanel" />
             </Border>
