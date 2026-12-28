@@ -128,6 +128,7 @@
                                         <RadioButton Style="{StaticResource PresetRadioStyle}"
                                                      GroupName="DetailPresets"
                                                      Margin="0,0,0,2"
+                                                     AutomationProperties.Name="{Binding Label}"
                                                      IsChecked="{Binding IsRecommended, Mode=OneTime}">
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="{Binding Label}" FontSize="13.5" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" />
@@ -146,7 +147,7 @@
                 <Border Grid.Row="1" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,1,0,0" Padding="28,14,28,16">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button Content="Close" Style="{StaticResource QuietButton}" Height="38" Margin="0,0,8,0" Click="OnCloseClick" />
-                        <Button x:Name="ApplyButton" Style="{StaticResource PrimaryButton}" Height="38" Width="104" Padding="0" Click="OnApplyClick">
+                        <Button x:Name="ApplyButton" Style="{StaticResource PrimaryButton}" Height="38" Width="104" Padding="0" Click="OnApplyClick" AutomationProperties.Name="Apply tweak">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="Apply" VerticalAlignment="Center" />
                                 <Path Data="{StaticResource IconArrowRight}" Width="14" Height="14" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" Margin="7,0,0,0" />

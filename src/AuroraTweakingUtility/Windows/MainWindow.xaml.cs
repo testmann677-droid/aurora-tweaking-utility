@@ -206,7 +206,7 @@ public partial class MainWindow : Window
 
     private void HideToast()
     {
-        var ease = new CubicEase { EasingMode = EasingMode.EaseIn };
+        var ease = Motion.Ease;
         var duration = TimeSpan.FromMilliseconds(190);
         var fade = new DoubleAnimation(0, duration) { EasingFunction = ease };
         fade.Completed += (_, _) =>

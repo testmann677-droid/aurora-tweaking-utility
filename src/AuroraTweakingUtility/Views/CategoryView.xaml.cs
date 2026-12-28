@@ -133,6 +133,8 @@ public partial class CategoryView : UserControl
         var outOpacity = CardsRoot.Opacity;
         var outY = CardsTranslate.Y;
 
+        // Block clicks on the fading cards so a fast click cannot open a card from the old tab.
+        CardsRoot.IsHitTestVisible = false;
         CardsRoot.BeginAnimation(OpacityProperty, null);
         CardsTranslate.BeginAnimation(TranslateTransform.YProperty, null);
         CardsRoot.Opacity = 1;
@@ -169,6 +171,7 @@ public partial class CategoryView : UserControl
         CardsItems.ItemsSource = tab.Cards;
         CountText.Text = tab.Cards.Count == 1 ? "1 tweak" : $"{tab.Cards.Count} tweaks";
         Scroller.ScrollToTop();
+        CardsRoot.IsHitTestVisible = true;
     }
 
     private void AnimateCardsIn()

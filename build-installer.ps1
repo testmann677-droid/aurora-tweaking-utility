@@ -6,7 +6,12 @@
 .DESCRIPTION
     Publishes the WPF app for win-x64, packs it into a zip payload, then publishes the
     WPF setup with that payload embedded as a single self-contained executable.
-    Writes artifacts\AuroraTweakingUtility-Setup.exe and SHA256SUMS.txt.
+    Also publishes a standalone single-file app executable with the version in its name.
+    Writes:
+      artifacts\AuroraTweakingUtility-Setup.exe
+      artifacts\AuroraTweakingUtility-<version>-win-x64.exe
+      SHA256SUMS.txt
+    The screenshots zip is added by the smoke-test workflow after the Windows run.
 
 .PARAMETER Configuration
     Build configuration. Default: Release.
@@ -41,6 +46,7 @@ $payload = Join-Path $root "src\AuroraTweakingUtility.Installer\Payload\payload.
 $setupOut = Join-Path $root "artifacts\setup"
 $setupExe = Join-Path $setupOut "AuroraTweakingUtility-Setup.exe"
 $finalExe = Join-Path $root "artifacts\AuroraTweakingUtility-Setup.exe"
+$appSingleOut = Join-Path $root "artifacts\app-single"
 $checksumFile = Join-Path $root "SHA256SUMS.txt"
 
 if (-not (Test-Path -LiteralPath $appProject)) {
@@ -50,6 +56,17 @@ if (-not (Test-Path -LiteralPath $appProject)) {
 if (-not (Test-Path -LiteralPath $setupProject)) {
     throw "Setup project was not found at: $setupProject"
 }
+
+# Read the product version from the app project so the standalone exe carries it in its name.
+$appVersion = ([xml](Get-Content -LiteralPath $appProject -Raw)).Project.PropertyGroup |
+    ForEach-Object { $_.Version } |
+    Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
+    Select-Object -First 1
+if ([string]::IsNullOrWhiteSpace($appVersion)) {
+    $appVersion = "1.0.0"
+}
+$appAssetName = "AuroraTweakingUtility-$appVersion-$Runtime.exe"
+$appAsset = Join-Path $root "artifacts\$appAssetName"
 
 if (-not $SkipAppPublish) {
     if (Test-Path -LiteralPath $appPublish) {
@@ -104,9 +121,41 @@ if (-not (Test-Path -LiteralPath $setupExe)) {
 }
 
 Copy-Item -LiteralPath $setupExe -Destination $finalExe -Force
-$hash = (Get-FileHash -LiteralPath $finalExe -Algorithm SHA256).Hash.ToLowerInvariant()
-"$hash  AuroraTweakingUtility-Setup.exe" | Out-File -LiteralPath $checksumFile -Encoding ascii
 
-$sizeMb = [math]::Round((Get-Item -LiteralPath $finalExe).Length / 1MB, 1)
-Write-Host "Setup created: $finalExe ($sizeMb MB)"
-Write-Host "SHA-256: $hash"
+# Standalone single-file app executable, published separately from the setup payload.
+Write-Host "Publishing the standalone app executable ($Configuration, $Runtime)..."
+if (Test-Path -LiteralPath $appSingleOut) {
+    Remove-Item -LiteralPath $appSingleOut -Recurse -Force
+}
+& $Dotnet publish $appProject -c $Configuration -r $Runtime --self-contained true `
+    -p:PublishSingleFile=true `
+    -p:IncludeNativeLibrariesForSelfExtract=true `
+    -p:EnableCompressionInSingleFile=true `
+    -p:DebugType=none -p:DebugSymbols=false -o $appSingleOut
+if ($LASTEXITCODE -ne 0) {
+    throw "dotnet publish of the standalone app failed with exit code $LASTEXITCODE."
+}
+
+$singleExe = Join-Path $appSingleOut "AuroraTweakingUtility.exe"
+if (-not (Test-Path -LiteralPath $singleExe)) {
+    throw "The standalone app executable was not produced at: $singleExe"
+}
+
+if (Test-Path -LiteralPath $appAsset) {
+    Remove-Item -LiteralPath $appAsset -Force
+}
+Copy-Item -LiteralPath $singleExe -Destination $appAsset -Force
+
+$setupHash = (Get-FileHash -LiteralPath $finalExe -Algorithm SHA256).Hash.ToLowerInvariant()
+$appHash = (Get-FileHash -LiteralPath $appAsset -Algorithm SHA256).Hash.ToLowerInvariant()
+@(
+    "$setupHash  AuroraTweakingUtility-Setup.exe"
+    "$appHash  $appAssetName"
+) | Out-File -LiteralPath $checksumFile -Encoding ascii
+
+$setupSizeMb = [math]::Round((Get-Item -LiteralPath $finalExe).Length / 1MB, 1)
+$appSizeMb = [math]::Round((Get-Item -LiteralPath $appAsset).Length / 1MB, 1)
+Write-Host "Setup created: $finalExe ($setupSizeMb MB)"
+Write-Host "Setup SHA-256: $setupHash"
+Write-Host "Standalone app created: $appAsset ($appSizeMb MB)"
+Write-Host "Standalone app SHA-256: $appHash"

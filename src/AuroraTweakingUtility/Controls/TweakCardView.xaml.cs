@@ -33,6 +33,7 @@ public partial class TweakCardView : UserControl
     private string _pendingTipText = string.Empty;
     private bool _isHovered;
     private bool _isFocused;
+    private bool _attached;
 
     public event EventHandler? CardActivated;
 
@@ -47,8 +48,16 @@ public partial class TweakCardView : UserControl
         _tipTimer.Tick += OnTipTimerTick;
 
         DataContextChanged += OnDataContextChanged;
-        Loaded += (_, _) => RefreshCard();
-        Unloaded += (_, _) => CancelTip();
+        Loaded += (_, _) =>
+        {
+            AttachModel();
+            RefreshCard();
+        };
+        Unloaded += (_, _) =>
+        {
+            DetachModel();
+            CancelTip();
+        };
     }
 
     private TweakCard? Model => DataContext as TweakCard;
@@ -61,18 +70,38 @@ public partial class TweakCardView : UserControl
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
-        if (_boundCard is not null)
-        {
-            _boundCard.PropertyChanged -= OnModelPropertyChanged;
-        }
-
+        // Tab switches build new card views. Only subscribe while the view is in the tree,
+        // so discarded views can be collected instead of piling up behind the catalog.
+        DetachModel();
         _boundCard = e.NewValue as TweakCard;
-        if (_boundCard is not null)
+        if (IsLoaded)
         {
-            _boundCard.PropertyChanged += OnModelPropertyChanged;
+            AttachModel();
         }
 
         RefreshCard();
+    }
+
+    private void AttachModel()
+    {
+        if (_attached || _boundCard is null)
+        {
+            return;
+        }
+
+        _boundCard.PropertyChanged += OnModelPropertyChanged;
+        _attached = true;
+    }
+
+    private void DetachModel()
+    {
+        if (!_attached || _boundCard is null)
+        {
+            return;
+        }
+
+        _boundCard.PropertyChanged -= OnModelPropertyChanged;
+        _attached = false;
     }
 
     private void OnModelPropertyChanged(object? sender, PropertyChangedEventArgs e)

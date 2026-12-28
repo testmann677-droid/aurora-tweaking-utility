@@ -24,12 +24,28 @@ public partial class PerformanceView : UserControl
         _cpuLegend = new NumberRoll(value => ActivityCpuLegend.Text = $"CPU {value:0}%");
         _ramLegend = new NumberRoll(value => ActivityRamLegend.Text = $"RAM {value:0}%");
 
-        _monitor.Updated += OnSample;
+        _monitor.Updated += OnSampleIfVisible;
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible && _monitor.Current is { } current)
+            {
+                OnSample(current);
+            }
+        };
         Loaded += OnLoaded;
 
-        if (_monitor.Current is { } current)
+        if (_monitor.Current is { } existing)
         {
-            OnSample(current);
+            OnSample(existing);
+        }
+    }
+
+    private void OnSampleIfVisible(SystemSnapshot snapshot)
+    {
+        // A hidden page skips the update so it never runs tweens or repaints in the background.
+        if (IsVisible)
+        {
+            OnSample(snapshot);
         }
     }
 
