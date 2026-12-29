@@ -192,7 +192,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock x:Name="ScanSummary"
-                                   Text="No scan yet. All folders and files are listed, largest first. Type a drive or folder and press Scan drive."
+                                   Text="No scan yet. Pick a drive or folder, then press Scan drive."
                                    FontSize="12"
                                    Foreground="{StaticResource TextSecondaryBrush}"
                                    VerticalAlignment="Center"

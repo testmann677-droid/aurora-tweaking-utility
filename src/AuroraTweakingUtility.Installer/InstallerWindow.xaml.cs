@@ -55,32 +55,19 @@ public partial class InstallerWindow : Window
 
     private void ApplyTierVisuals()
     {
-        var (tierColor, surfaceColor, borderColor) = AppEditionInfo.NameCurrent switch
+        var tierColor = AppEditionInfo.NameCurrent switch
         {
-            "Basic" => ("#CFCFCF", "#242424", "#4A4A4A"),
-            "Advanced" => ("#F2C94C", "#2A2412", "#6B5720"),
-            _ => ("#C09CFF", "#251A3D", "#563A91"),
+            "Basic" => "#CFCFCF",
+            "Advanced" => "#F2C94C",
+            _ => "#C09CFF",
         };
         var textBrush = Freeze(tierColor);
-        var surfaceBrush = Freeze(surfaceColor);
-        var borderBrush = Freeze(borderColor);
 
-        foreach (var (badge, label) in new[]
-                 {
-                     (LanguageTierBadge, LanguageTierText),
-                     (CongratsTierBadge, CongratsTierText),
-                     (WelcomeTierBadge, WelcomeTierText),
-                 })
+        foreach (var label in new[] { LanguageTierText, CongratsTierText, WelcomeTierText })
         {
-            badge.Background = surfaceBrush;
-            badge.BorderBrush = borderBrush;
             label.Foreground = textBrush;
             label.Text = AppEditionInfo.NameCurrent;
         }
-
-        var versionText = $"Version {InstallService.Version}";
-        LanguageVersionText.Text = versionText;
-        WelcomeVersionText.Text = versionText;
     }
 
     private static Brush Freeze(string hex)
@@ -171,7 +158,7 @@ public partial class InstallerWindow : Window
 
     private void ApplyLanguage()
     {
-        TitleBarText.Text = $"Aurora Tweaks {AppEditionInfo.NameCurrent} Setup · v{InstallService.Version}";
+        TitleBarText.Text = $"Aurora Tweaks {AppEditionInfo.NameCurrent} Setup";
         LangTitle.Text = AuroraShared.Loc.T("setup.chooseLanguage", "Choose your language");
         FolderLabel.Text = AuroraShared.Loc.T("setup.folder", "Installation folder");
         BrowseButton.Content = AuroraShared.Loc.T("setup.browse", "Browse");
@@ -338,7 +325,7 @@ public partial class InstallerWindow : Window
             DoneTitle.Text = _isUpdate
                 ? AuroraShared.Loc.T("setup.upToDate", "Aurora is up to date")
                 : AuroraShared.Loc.T("setup.ready", "Aurora is ready");
-            DoneSubtitle.Text = AuroraShared.Loc.F("setup.installed", "Aurora Tweaking Utility {0} is installed on this PC.", InstallService.Version);
+            DoneSubtitle.Text = AuroraShared.Loc.T("setup.installed", "Aurora Tweaking Utility is installed on this PC.");
             SetProgress(100, "Done");
             await Task.Delay(420);
             AnimatePageIn(DonePage);

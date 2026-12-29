@@ -122,9 +122,9 @@ jobs:
 
           **What is new in 1.3.0**
 
-          - **Version and tier at a glance**: the top-left logo is now only the smaller "Aurora Tweaks" text. The version sits to the left of it, for example v1.3.0, and a coloured tier badge shows Basic, Advanced or Premium.
+          - **Version and tier at a glance**: the top-left has the smaller "AURORA TWEAKS" text in one line, the app icon at the top right, and the version below the name. The tier shows as coloured text without a box, for example Basic, Advanced or Premium.
           - **Tier colours**: Basic is grey, Advanced is yellow and Premium is purple. The same colours are used in the app sidebar, the progress bar and the setup.
-          - **Tier in Setup**: the setup shows the tier badge and Version 1.3.0 on its first page. The window title also names the edition.
+          - **Tier in Setup**: the setup shows the tier as coloured text on its first page. The window title also names the edition. The app version shows at the top of Settings.
           - **Settings updates**: new Updates card with an Auto updater toggle, a Check for updates button and an Update now button. It reads the latest release from GitHub. Update now downloads the matching setup for your edition, checks its SHA-256 checksum and starts the setup in update mode.
           - **Smoother app**: less redraw work while pages update live, smoother process list updates on Performance, and click sounds preload so the first click does not hitch.
           - **Setup update mode**: the setup accepts --update and finishes the in-place update without extra clicks. Settings stay in place and applied tweaks stay.

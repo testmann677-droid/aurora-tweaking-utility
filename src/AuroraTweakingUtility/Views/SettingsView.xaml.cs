@@ -107,8 +107,6 @@ public partial class SettingsView : UserControl
 
         // Updates card: show the current tier and version at once, and any update already found.
         TierBadgeText.Text = AppEdition.Name;
-        TierBadge.Background = (Brush)FindResource(AppEdition.TierSurfaceKey);
-        TierBadge.BorderBrush = (Brush)FindResource(AppEdition.TierBorderKey);
         TierBadgeText.Foreground = (Brush)FindResource(AppEdition.TierBrushKey);
         VersionLine.Text = $"Version {AppEdition.Version}";
         AutoUpdateToggle.IsChecked = UpdateService.IsAutoUpdateEnabled();

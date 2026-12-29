@@ -155,10 +155,6 @@ public partial class MainWindow : Window
         BrandVersionText.Text = AppEdition.VersionText;
         BrandTierText.Text = AppEdition.Name;
         var tierBrush = (Brush)FindResource(AppEdition.TierBrushKey);
-        var surfaceBrush = (Brush)FindResource(AppEdition.TierSurfaceKey);
-        var borderBrush = (Brush)FindResource(AppEdition.TierBorderKey);
-        BrandTierBadge.Background = surfaceBrush;
-        BrandTierBadge.BorderBrush = borderBrush;
         BrandTierText.Foreground = tierBrush;
         ProgressFill.Background = tierBrush;
     }

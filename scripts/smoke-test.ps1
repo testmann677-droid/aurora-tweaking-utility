@@ -767,8 +767,6 @@ function Start-SetupAndPickLanguage {
     if ($null -eq $window) { Show-AppCrashInfo; throw "The setup window did not appear." }
     Start-Sleep -Milliseconds 900
     if ($Tier) {
-        $setupVersion = Find-TextContaining -Window $window -Text "Version 1.3.0" -TimeoutSec 8
-        if ($null -eq $setupVersion) { Show-AppCrashInfo; throw "The setup did not show Version 1.3.0." }
         $setupTier = Find-ElementByName -Window $window -Name $Tier -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 6
         if ($null -eq $setupTier) { throw "The setup did not show the $Tier tier." }
     }
