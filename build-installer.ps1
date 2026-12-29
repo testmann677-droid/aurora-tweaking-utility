@@ -37,7 +37,7 @@ $appVersion = ([xml](Get-Content -LiteralPath $appProject -Raw)).Project.Propert
     ForEach-Object { $_.Version } |
     Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
     Select-Object -First 1
-if ([string]::IsNullOrWhiteSpace($appVersion)) { $appVersion = "1.3.0" }
+if ([string]::IsNullOrWhiteSpace($appVersion)) { $appVersion = "1.3.1" }
 
 New-Item -ItemType Directory -Path $artifacts -Force | Out-Null
 New-Item -ItemType Directory -Path (Split-Path -Parent $payload) -Force | Out-Null

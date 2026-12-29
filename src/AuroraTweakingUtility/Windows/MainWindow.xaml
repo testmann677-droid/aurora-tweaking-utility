@@ -53,8 +53,8 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <brand:AuroraMark Mode="Icon"
-                                          Width="55"
-                                          Height="55"
+                                          Width="46"
+                                          Height="46"
                                           HorizontalAlignment="Left"
                                           VerticalAlignment="Top"
                                           AutomationProperties.Name="Aurora icon" />

@@ -23,7 +23,7 @@ public static class AppEdition
     /// <summary>The app version, read from the assembly so it always matches the build.</summary>
     public static string Version { get; } = ReadVersion();
 
-    /// <summary>The version as shown next to the logo, for example "v1.3.0".</summary>
+    /// <summary>The version as shown next to the logo, for example "v1.3.1".</summary>
     public static string VersionText => "v" + Version;
 
     public static string Name => Kind switch

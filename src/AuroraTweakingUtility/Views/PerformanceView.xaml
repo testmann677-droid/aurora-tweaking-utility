@@ -23,8 +23,8 @@
         <Grid Grid.Row="1" Margin="0,18,0,22">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" MinHeight="180" />
-                <RowDefinition Height="*" MinHeight="135" />
+                <RowDefinition Height="1.15*" MinHeight="210" />
+                <RowDefinition Height="*" MinHeight="120" />
             </Grid.RowDefinitions>
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -115,7 +115,7 @@
                         Grid.Column="1"
                         Style="{StaticResource CardSurfaceStyle}"
                         Margin="12,0,0,0"
-                        Padding="18,15,18,15">
+                        Padding="18,14,18,14">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
@@ -127,43 +127,51 @@
                                    FontWeight="SemiBold"
                                    Foreground="{StaticResource TextBrush}" />
 
-                        <Grid Grid.Row="1" Margin="0,6,0,0" VerticalAlignment="Center">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="80" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
+                        <!-- Row labels sit beside the first line of each value. Long CPU and graphics names wrap in full.
+                             A scrollbar shows only when a very long name needs more room than the card has, so nothing is cut off. -->
+                        <ScrollViewer Grid.Row="1"
+                                      Margin="0,6,0,0"
+                                      VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      Focusable="False">
+                            <Grid VerticalAlignment="Center">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="78" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
 
-                            <TextBlock Grid.Row="0" Text="System" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Row="0" Grid.Column="1" x:Name="InfoOs" Text="—" FontSize="12.5" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                            <Border Grid.Row="0" Grid.ColumnSpan="2" Height="1" Background="{StaticResource HairlineBrush}" VerticalAlignment="Bottom" />
+                                <TextBlock Grid.Row="0" Text="System" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,2,0,2" />
+                                <TextBlock Grid.Row="0" Grid.Column="1" x:Name="InfoOs" Text="—" FontSize="12.5" Foreground="{StaticResource TextBrush}" VerticalAlignment="Top" TextWrapping="Wrap" Margin="0,1,0,3" />
+                                <Border Grid.Row="0" Grid.ColumnSpan="2" Height="1" Background="{StaticResource HairlineBrush}" VerticalAlignment="Bottom" />
 
-                            <TextBlock Grid.Row="1" Text="Processor" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Row="1" Grid.Column="1" x:Name="InfoCpu" Text="—" FontSize="12.5" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" TextWrapping="Wrap" LineHeight="17" TextTrimming="CharacterEllipsis" MaxHeight="34" />
-                            <Border Grid.Row="1" Grid.ColumnSpan="2" Height="1" Background="{StaticResource HairlineBrush}" VerticalAlignment="Bottom" />
+                                <TextBlock Grid.Row="1" Text="Processor" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,2,0,2" />
+                                <TextBlock Grid.Row="1" Grid.Column="1" x:Name="InfoCpu" Text="—" FontSize="12.5" Foreground="{StaticResource TextBrush}" VerticalAlignment="Top" TextWrapping="Wrap" Margin="0,1,0,3" />
+                                <Border Grid.Row="1" Grid.ColumnSpan="2" Height="1" Background="{StaticResource HairlineBrush}" VerticalAlignment="Bottom" />
 
-                            <TextBlock Grid.Row="2" Text="Graphics" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Row="2" Grid.Column="1" x:Name="InfoGpu" Text="—" FontSize="12.5" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" TextWrapping="Wrap" LineHeight="17" TextTrimming="CharacterEllipsis" MaxHeight="34" />
-                            <Border Grid.Row="2" Grid.ColumnSpan="2" Height="1" Background="{StaticResource HairlineBrush}" VerticalAlignment="Bottom" />
+                                <TextBlock Grid.Row="2" Text="Graphics" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,2,0,2" />
+                                <TextBlock Grid.Row="2" Grid.Column="1" x:Name="InfoGpu" Text="—" FontSize="12.5" Foreground="{StaticResource TextBrush}" VerticalAlignment="Top" TextWrapping="Wrap" Margin="0,1,0,3" />
+                                <Border Grid.Row="2" Grid.ColumnSpan="2" Height="1" Background="{StaticResource HairlineBrush}" VerticalAlignment="Bottom" />
 
-                            <TextBlock Grid.Row="3" Text="Memory" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Row="3" Grid.Column="1" x:Name="InfoRam" Text="—" FontSize="12.5" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                            <Border Grid.Row="3" Grid.ColumnSpan="2" Height="1" Background="{StaticResource HairlineBrush}" VerticalAlignment="Bottom" />
+                                <TextBlock Grid.Row="3" Text="Memory" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,2,0,2" />
+                                <TextBlock Grid.Row="3" Grid.Column="1" x:Name="InfoRam" Text="—" FontSize="12.5" Foreground="{StaticResource TextBrush}" VerticalAlignment="Top" TextWrapping="Wrap" Margin="0,1,0,3" />
+                                <Border Grid.Row="3" Grid.ColumnSpan="2" Height="1" Background="{StaticResource HairlineBrush}" VerticalAlignment="Bottom" />
 
-                            <TextBlock Grid.Row="4" Text="Cores" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Row="4" Grid.Column="1" x:Name="InfoCores" Text="—" FontSize="12.5" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                            <Border Grid.Row="4" Grid.ColumnSpan="2" Height="1" Background="{StaticResource HairlineBrush}" VerticalAlignment="Bottom" />
+                                <TextBlock Grid.Row="4" Text="Cores" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,2,0,2" />
+                                <TextBlock Grid.Row="4" Grid.Column="1" x:Name="InfoCores" Text="—" FontSize="12.5" Foreground="{StaticResource TextBrush}" VerticalAlignment="Top" TextWrapping="Wrap" Margin="0,1,0,3" />
+                                <Border Grid.Row="4" Grid.ColumnSpan="2" Height="1" Background="{StaticResource HairlineBrush}" VerticalAlignment="Bottom" />
 
-                            <TextBlock Grid.Row="5" Text="Uptime" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Row="5" Grid.Column="1" x:Name="InfoUptime" Text="—" FontSize="12.5" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                        </Grid>
+                                <TextBlock Grid.Row="5" Text="Uptime" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,2,0,2" />
+                                <TextBlock Grid.Row="5" Grid.Column="1" x:Name="InfoUptime" Text="—" FontSize="12.5" Foreground="{StaticResource TextBrush}" VerticalAlignment="Top" TextWrapping="Wrap" Margin="0,1,0,3" />
+                            </Grid>
+                        </ScrollViewer>
                     </Grid>
                 </Border>
             </Grid>
