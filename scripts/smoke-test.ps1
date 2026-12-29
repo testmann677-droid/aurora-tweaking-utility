@@ -943,11 +943,73 @@ try {
     if ($null -eq $advProgress) { throw "The Advanced 50 tweak progress bar was not shown." }
     Move-CursorAway
     Save-WindowShot -Window $advWin -FileName "advanced-home.png"
+
     Select-Radio -Window $advWin -Name "Quick Setup"
-    Start-Sleep -Milliseconds 1200
+    $advOptimizeCpu = Find-ElementByName -Window $advWin -Name "Optimize CPU" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 60
+    if ($null -eq $advOptimizeCpu) { Show-AppCrashInfo; throw "Quick Setup did not finish scanning the PC in Advanced." }
+    Start-Sleep -Milliseconds 900
     $advLocked = Find-TextContaining -Window $advWin -Text "Quick Setup is locked" -TimeoutSec 1
     if ($null -ne $advLocked) { throw "Quick Setup was locked in Advanced." }
-    Write-Host "Advanced app shows the yellow tier, 50 tweak bar and unlocked Quick Setup."
+    Move-CursorAway
+    Save-WindowShot -Window $advWin -FileName "advanced-quick-setup.png"
+
+    Select-Radio -Window $advWin -Name "General"
+    Start-Sleep -Milliseconds 1200
+    $advSearch = Find-ElementByName -Window $advWin -Name "Search tweaks" -ControlType ([System.Windows.Automation.ControlType]::Edit) -TimeoutSec 6
+    if ($null -eq $advSearch) { throw "General did not show the tweak search box in Advanced." }
+    Move-CursorAway
+    Save-WindowShot -Window $advWin -FileName "advanced-general.png"
+
+    Select-Radio -Window $advWin -Name "Debloat"
+    Start-Sleep -Milliseconds 1100
+    $debloatLocked = Find-TextContaining -Window $advWin -Text "Debloat is locked" -TimeoutSec 1
+    if ($null -ne $debloatLocked) { throw "Debloat was locked in Advanced." }
+    Move-CursorAway
+    Save-WindowShot -Window $advWin -FileName "advanced-debloat.png"
+
+    Select-Radio -Window $advWin -Name "Cleaning"
+    Start-Sleep -Milliseconds 1100
+    $advTemp = Find-ElementByName -Window $advWin -Name "Clear temp files" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 6
+    if ($null -eq $advTemp) { throw "Cleaning did not show the Clear temp files card in Advanced." }
+    Move-CursorAway
+    Save-WindowShot -Window $advWin -FileName "advanced-cleaning.png"
+
+    Select-Radio -Window $advWin -Name "Network"
+    Start-Sleep -Milliseconds 1000
+    Move-CursorAway
+    Save-WindowShot -Window $advWin -FileName "advanced-network.png"
+
+    Select-Radio -Window $advWin -Name "Advanced"
+    Start-Sleep -Milliseconds 800
+    $advRixsmTab = Find-ElementByName -Window $advWin -Name "Rixsm Tweaks" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 8
+    if ($null -eq $advRixsmTab) { throw "Advanced did not show the Rixsm Tweaks creator tab in the Advanced edition." }
+    Move-CursorAway
+    Save-WindowShot -Window $advWin -FileName "advanced-advanced.png"
+    Invoke-Element -Element $advRixsmTab
+    Start-Sleep -Milliseconds 700
+    $advRixsmPack = Find-ElementByName -Window $advWin -Name "Lowering Processes" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 8
+    if ($null -eq $advRixsmPack) { throw "Rixsm Tweaks did not show its folders in the Advanced edition." }
+    Move-CursorAway
+    Save-WindowShot -Window $advWin -FileName "advanced-advanced-packs.png"
+    Invoke-Element -Element $advRixsmPack
+    Start-Sleep -Milliseconds 700
+    $advRixsmTweak = Find-TextContaining -Window $advWin -Text "Disable Bluetooth Services" -TimeoutSec 6
+    if ($null -eq $advRixsmTweak) { throw "The Lowering Processes folder did not show its tweaks in the Advanced edition." }
+    Move-CursorAway
+    Save-WindowShot -Window $advWin -FileName "advanced-advanced-tweaks.png"
+
+    Select-Radio -Window $advWin -Name "Performance"
+    Start-Sleep -Milliseconds 2100
+    Move-CursorAway
+    Save-WindowShot -Window $advWin -FileName "advanced-performance.png"
+
+    Select-Radio -Window $advWin -Name "Settings"
+    Start-Sleep -Milliseconds 1000
+    $advVersion = Find-TextContaining -Window $advWin -Text "Version 1.3.0" -TimeoutSec 6
+    if ($null -eq $advVersion) { throw "Settings did not show Version 1.3.0 in Advanced." }
+    Move-CursorAway
+    Save-WindowShot -Window $advWin -FileName "advanced-settings.png"
+    Write-Host "Advanced app shows the yellow tier, 50 tweak bar and every tab with unlocked Quick Setup, Debloat and Rixsm Tweaks."
 }
 finally {
     Stop-Quietly -Process $advancedProc
