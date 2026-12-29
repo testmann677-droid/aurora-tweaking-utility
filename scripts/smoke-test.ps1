@@ -608,7 +608,8 @@ try {
         Save-WindowShot -Window $win -FileName "premium-restart-failed.png"
         throw "The restart prompt did not appear after Quick Setup."
     }
-    Start-Sleep -Milliseconds 500
+    # Let the transient toast fade so the modal and next page screenshots are clean.
+    Start-Sleep -Milliseconds 3800
     Move-CursorAway
     Save-WindowShot -Window $win -FileName "premium-restart-prompt.png"
     Invoke-Element -Element $later

@@ -685,6 +685,7 @@ public partial class MainWindow : Window
         }
 
         // Nothing is applied yet. Show the list, let the user switch items off or add their own.
+        HideToast();
         var picked = await Dialog.PickTweaksAsync(new TweakPickRequest
         {
             Title = $"{title} · {TierLabel(plan, chosen)}",
@@ -753,6 +754,7 @@ public partial class MainWindow : Window
 
         var opened = _tweaks.CardsForKeys(currentKeys).Where(c => c.IsSupported).ToList();
         var iconKey = component?.Icon ?? (plan.Id == "qol" ? "qol" : "spark");
+        HideToast();
         var picked = await Dialog.PickTweaksAsync(new TweakPickRequest
         {
             Title = $"Edit {plan.Title} set",
@@ -840,7 +842,7 @@ public partial class MainWindow : Window
         if (outcome.Skipped > 0) text += $", {outcome.Skipped} not for this PC";
         if (outcome.Failed > 0) text += $", {outcome.Failed} failed";
         text += ".";
-        if (outcome.Failed > 0 && outcome.Errors.Count > 0)
+        if (outcome.Failed > 0 && outcome.Errors.Count > 0 && string.IsNullOrWhiteSpace(outcome.Note))
         {
             text += " " + ShortLine(outcome.Errors[0]);
         }

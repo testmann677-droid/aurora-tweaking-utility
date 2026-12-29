@@ -18,7 +18,7 @@ public sealed class PerfDisableCoreParkingTweak : BaseOptimization
 {
     public override string Key => "perf.disable-core-parking";
     public override string Name => "Disable CPU Core Parking";
-    public override string ShortDescription => "Keeps every logical CPU core unparked so game threads are never placed on a parked core at the wrong moment.";
+    public override string ShortDescription => "Keeps every logical CPU core unparked so game threads never wait on a parked core.";
     public override string Details =>
         """
         powercfg.exe -setacvalueindex <active scheme> 54533251-82be-4824-96c1-47b60b740d00 0cc5b647-c1df-4637-891a-dec35c318583 0
@@ -125,7 +125,7 @@ public sealed class PerfInstallTimerResolutionHolderTweak : BaseOptimization
 
     public override string Key => "perf.install-timer-resolution-holder";
     public override string Name => "Install 0.5 ms Timer Resolution Holder";
-    public override string ShortDescription => "Creates a hidden helper that asks Windows for a 0.5 ms system timer while you play, then releases it when stopped.";
+    public override string ShortDescription => "Runs a hidden helper that holds a 0.5 ms timer while you play.";
     public override string Details =>
         """
         Scheduled task: \AuroraTweaks\TimerResolution (runs at sign-in as the current user, highest privileges)

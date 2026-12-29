@@ -35,7 +35,7 @@ public sealed class AuroraPowerPlanTweak : BaseOptimization
     public override string Key => "power.aurora-powerplan";
     public override string Name => "Install and activate Aurora Performance Plan";
     public override string ShortDescription =>
-        "Creates a high-performance power plan named Aurora Performance Plan, tunes it for low latency, and makes it active.";
+        "Creates a low-latency Aurora power plan and makes it active.";
     public override string Details =>
         "powercfg -duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61 (Ultimate Performance, or the active plan when unavailable)\n" +
         "powercfg -changename <newGUID> \"Aurora Performance Plan\" \"" + PlanDescription + "\"\n" +
