@@ -97,6 +97,26 @@ public static class ClickSoundService
         Changed?.Invoke();
     }
 
+    /// <summary>
+    /// Opens all three click sounds once on the UI thread so the first click does not wait for
+    /// the WAV files to load. Safe to call more than once.
+    /// </summary>
+    public static void WarmUp()
+    {
+        EnsureLoaded();
+        try
+        {
+            for (var index = 1; index <= SoundCount; index++)
+            {
+                Players[index - 1] ??= CreatePlayer(index);
+            }
+        }
+        catch
+        {
+            // A missing or broken sound file must never stop the app.
+        }
+    }
+
     /// <summary>Plays the chosen click sound once. Must be called on the UI thread.</summary>
     public static void PlayClick()
     {

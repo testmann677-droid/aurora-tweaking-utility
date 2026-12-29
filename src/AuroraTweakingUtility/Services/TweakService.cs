@@ -53,9 +53,9 @@ public sealed class TweakService
     public int AppliedCount => _cards.Values.Count(c => c.IsOn);
     public int TotalCount => _cards.Count;
     public int Limit => AppEdition.TweakLimit;
-    public bool FreeLimitReached => AppEdition.IsFree && _freeChosen.Count >= AppEdition.TweakLimit;
-    public bool BasicLimitReached => AppEdition.IsBasic && AppliedCount >= AppEdition.TweakLimit;
-    public bool AtLimit => FreeLimitReached || BasicLimitReached;
+    public bool BasicLimitReached => AppEdition.IsBasic && _freeChosen.Count >= AppEdition.TweakLimit;
+    public bool AdvancedLimitReached => AppEdition.IsAdvanced && AppliedCount >= AppEdition.TweakLimit;
+    public bool AtLimit => BasicLimitReached || AdvancedLimitReached;
 
     /// <summary>Every card that is switched on right now, in title order.</summary>
     public IReadOnlyList<TweakCard> AppliedCards() => _cards.Values
@@ -104,11 +104,11 @@ public sealed class TweakService
         foreach (var card in _cards.Values)
         {
             bool locked;
-            if (AppEdition.IsFree)
+            if (AppEdition.IsBasic)
             {
                 locked = !card.IsOn && _freeChosen.Count >= AppEdition.TweakLimit && !_freeChosen.Contains(card.Key);
             }
-            else if (AppEdition.IsBasic)
+            else if (AppEdition.IsAdvanced)
             {
                 locked = !card.IsOn && AppliedCount >= AppEdition.TweakLimit;
             }
@@ -181,7 +181,7 @@ public sealed class TweakService
             }
         }
 
-        if (AppEdition.IsFree)
+        if (AppEdition.IsBasic)
         {
             LoadFreeChosen();
             foreach (var onCard in _cards.Values.Where(c => c.IsOn))
@@ -207,13 +207,13 @@ public sealed class TweakService
         {
             if (on && !card.IsOn)
             {
-                if (AppEdition.IsFree && !_freeChosen.Contains(card.Key) && _freeChosen.Count >= AppEdition.TweakLimit)
+                if (AppEdition.IsBasic && !_freeChosen.Contains(card.Key) && _freeChosen.Count >= AppEdition.TweakLimit)
                 {
-                    return ApplyResult.Fail(AuroraShared.Loc.T("edition.freeLimit", "Free tweak limit reached. Your 10 chosen tweaks are yours for good."));
+                    return ApplyResult.Fail(AuroraShared.Loc.T("edition.basicLimit", "Basic tweak limit reached. Your 10 chosen tweaks are yours for good."));
                 }
-                if (AppEdition.IsBasic && AppliedCount >= AppEdition.TweakLimit)
+                if (AppEdition.IsAdvanced && AppliedCount >= AppEdition.TweakLimit)
                 {
-                    return ApplyResult.Fail(AuroraShared.Loc.T("edition.basicLimit", "Basic limit reached. Revert a tweak before you apply another."));
+                    return ApplyResult.Fail(AuroraShared.Loc.T("edition.advancedLimit", "Advanced limit reached. Revert a tweak before you apply another."));
                 }
             }
 
@@ -234,7 +234,7 @@ public sealed class TweakService
             }
 
             await SyncCardAsync(card).ConfigureAwait(true);
-            if (on && result.Success && AppEdition.IsFree && _freeChosen.Count < AppEdition.TweakLimit)
+            if (on && result.Success && AppEdition.IsBasic && _freeChosen.Count < AppEdition.TweakLimit)
             {
                 _freeChosen.Add(card.Key);
                 SaveFreeChosen();
@@ -300,17 +300,17 @@ public sealed class TweakService
                 continue;
             }
 
-            if (AppEdition.IsBasic && AppliedCount >= AppEdition.TweakLimit)
+            if (AppEdition.IsAdvanced && AppliedCount >= AppEdition.TweakLimit)
             {
                 skipped++;
-                errors.Add(AuroraShared.Loc.T("edition.basicLimit", "Basic limit reached. Revert a tweak before you apply another."));
+                errors.Add(AuroraShared.Loc.T("edition.advancedLimit", "Advanced limit reached. Revert a tweak before you apply another."));
                 break;
             }
 
-            if (AppEdition.IsFree && !_freeChosen.Contains(card.Key) && _freeChosen.Count >= AppEdition.TweakLimit)
+            if (AppEdition.IsBasic && !_freeChosen.Contains(card.Key) && _freeChosen.Count >= AppEdition.TweakLimit)
             {
                 skipped++;
-                errors.Add(AuroraShared.Loc.T("edition.freeLimit", "Free tweak limit reached. Your 10 chosen tweaks are yours for good."));
+                errors.Add(AuroraShared.Loc.T("edition.basicLimit", "Basic tweak limit reached. Your 10 chosen tweaks are yours for good."));
                 break;
             }
 
@@ -335,7 +335,7 @@ public sealed class TweakService
                 if (result.Success)
                 {
                     applied++;
-                    if (AppEdition.IsFree && _freeChosen.Count < AppEdition.TweakLimit)
+                    if (AppEdition.IsBasic && _freeChosen.Count < AppEdition.TweakLimit)
                     {
                         _freeChosen.Add(card.Key);
                         SaveFreeChosen();

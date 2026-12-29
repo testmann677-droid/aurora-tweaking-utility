@@ -24,6 +24,9 @@ public partial class TweakCardView : UserControl
     private static readonly Color IconIdle = Color.FromRgb(0x8C, 0x8C, 0x8C);
     private static readonly Color IconActive = Color.FromRgb(0xFF, 0xFF, 0xFF);
 
+    // One frozen blur shared by every locked card, so refreshing a card never allocates an effect.
+    private static readonly System.Windows.Media.Effects.BlurEffect LockBlur = CreateLockBlur();
+
     private readonly SolidColorBrush _cardBg = new(CardBg);
     private readonly SolidColorBrush _cardBorder = new(CardBorder);
     private readonly SolidColorBrush _iconBrush = new(IconIdle);
@@ -141,11 +144,23 @@ public partial class TweakCardView : UserControl
 
     private void OnModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        // RefreshCard already paints the right state immediately. Starting another colour
+        // animation for the same value only added churn while tweaks were toggling.
         if (e.PropertyName is nameof(TweakCard.IsOn) or nameof(TweakCard.IsBusy) or nameof(TweakCard.IsLocked) or nameof(TweakCard.BoostText) or nameof(TweakCard.LockReason))
         {
             RefreshCard();
-            AnimateSurface(true);
         }
+    }
+
+    private static System.Windows.Media.Effects.BlurEffect CreateLockBlur()
+    {
+        var blur = new System.Windows.Media.Effects.BlurEffect
+        {
+            Radius = 6,
+            KernelType = System.Windows.Media.Effects.KernelType.Gaussian,
+        };
+        blur.Freeze();
+        return blur;
     }
 
     private void RefreshCard()
@@ -161,7 +176,7 @@ public partial class TweakCardView : UserControl
 
         if (card.IsLocked)
         {
-            Root.Effect = new System.Windows.Media.Effects.BlurEffect { Radius = 6, KernelType = System.Windows.Media.Effects.KernelType.Gaussian };
+            Root.Effect = LockBlur;
             Root.Opacity = 0.6;
             LockBadge.Visibility = Visibility.Visible;
             LockText.Text = card.LockReason;
@@ -219,6 +234,11 @@ public partial class TweakCardView : UserControl
 
         if (!animate)
         {
+            // Clear any running hover or toggle animation first. Setting Color while a clock is
+            // active does nothing, which could leave a recycled card with a stale colour.
+            _cardBg.BeginAnimation(SolidColorBrush.ColorProperty, null);
+            _cardBorder.BeginAnimation(SolidColorBrush.ColorProperty, null);
+            _iconBrush.BeginAnimation(SolidColorBrush.ColorProperty, null);
             _cardBg.Color = background;
             _cardBorder.Color = border;
             _iconBrush.Color = icon;

@@ -51,8 +51,19 @@
                                FontWeight="SemiBold"
                                Foreground="{StaticResource TextBrush}"
                                TextTrimming="CharacterEllipsis"
-                               VerticalAlignment="Center"
-                               Margin="10,0,0,0" />
+                               VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Margin" Value="10,0,0,0" />
+                                <Style.Triggers>
+                                    <!-- Keep the title clear of the Locked badge on locked cards. -->
+                                    <DataTrigger Binding="{Binding Visibility, ElementName=LockBadge}" Value="Visible">
+                                        <Setter Property="Margin" Value="10,0,82,0" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                 </Grid>
 
                 <TextBlock Grid.Row="1"

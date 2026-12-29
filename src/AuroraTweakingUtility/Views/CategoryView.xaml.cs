@@ -53,7 +53,7 @@ public partial class CategoryView : UserControl
             ContentRoot.IsHitTestVisible = false;
             LockOverlay.Visibility = Visibility.Visible;
             LockTitle.Text = AuroraShared.Loc.T("lock.debloat", "Debloat is locked");
-            LockBody.Text = AuroraShared.Loc.T("lock.debloatBody", "Debloat comes with Basic and Premium.");
+            LockBody.Text = AuroraShared.Loc.T("lock.debloatBody", "Debloat comes with Advanced and Premium.");
         }
     }
 

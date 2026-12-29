@@ -21,7 +21,7 @@
     <!-- Text roles -->
     <SolidColorBrush x:Key="TextBrush" Color="#FFFFFF" />
     <SolidColorBrush x:Key="TextSecondaryBrush" Color="#A3A3A3" />
-    <SolidColorBrush x:Key="TextMutedBrush" Color="#6E6E6E" />
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#8A8A8A" />
 
     <!-- One light grey accent -->
     <SolidColorBrush x:Key="AccentBrush" Color="#F2F2F2" />
@@ -40,6 +40,18 @@
     <SolidColorBrush x:Key="SafeBrush" Color="#8A8A8A" />
     <SolidColorBrush x:Key="ImpactBrush" Color="#F2F2F2" />
     <SolidColorBrush x:Key="ImpactTrackBrush" Color="#303030" />
+
+    <!-- Edition tiers: Basic grey, Advanced yellow, Premium purple. Text colours keep
+         at least 4.5:1 contrast on the dark surfaces; the soft swatches are for badges. -->
+    <SolidColorBrush x:Key="TierBasicBrush" Color="#CFCFCF" />
+    <SolidColorBrush x:Key="TierBasicSurfaceBrush" Color="#242424" />
+    <SolidColorBrush x:Key="TierBasicBorderBrush" Color="#4A4A4A" />
+    <SolidColorBrush x:Key="TierAdvancedBrush" Color="#F2C94C" />
+    <SolidColorBrush x:Key="TierAdvancedSurfaceBrush" Color="#2A2412" />
+    <SolidColorBrush x:Key="TierAdvancedBorderBrush" Color="#6B5720" />
+    <SolidColorBrush x:Key="TierPremiumBrush" Color="#C09CFF" />
+    <SolidColorBrush x:Key="TierPremiumSurfaceBrush" Color="#251A3D" />
+    <SolidColorBrush x:Key="TierPremiumBorderBrush" Color="#563A91" />
 
     <!-- Type -->
     <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>

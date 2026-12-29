@@ -37,8 +37,63 @@ public partial class InstallerWindow : Window
         AuroraShared.Loc.Load();
         BuildLanguageButtons();
         ApplyLanguage();
+        ApplyTierVisuals();
         AnimateWindowIn();
+
+        // Started by the in-app updater with --update: go straight to installing the update.
+        if (IsUpdateLaunch() && _info.IsUpdate)
+        {
+            StartAutomaticUpdate();
+            return;
+        }
+
         AnimatePageIn(LanguagePage);
+    }
+
+    private static bool IsUpdateLaunch() =>
+        Environment.GetCommandLineArgs().Any(arg => arg.Equals("--update", StringComparison.OrdinalIgnoreCase));
+
+    private void ApplyTierVisuals()
+    {
+        var (tierColor, surfaceColor, borderColor) = AppEditionInfo.NameCurrent switch
+        {
+            "Basic" => ("#CFCFCF", "#242424", "#4A4A4A"),
+            "Advanced" => ("#F2C94C", "#2A2412", "#6B5720"),
+            _ => ("#C09CFF", "#251A3D", "#563A91"),
+        };
+        var textBrush = Freeze(tierColor);
+        var surfaceBrush = Freeze(surfaceColor);
+        var borderBrush = Freeze(borderColor);
+
+        foreach (var (badge, label) in new[]
+                 {
+                     (LanguageTierBadge, LanguageTierText),
+                     (CongratsTierBadge, CongratsTierText),
+                     (WelcomeTierBadge, WelcomeTierText),
+                 })
+        {
+            badge.Background = surfaceBrush;
+            badge.BorderBrush = borderBrush;
+            label.Foreground = textBrush;
+            label.Text = AppEditionInfo.NameCurrent;
+        }
+
+        var versionText = $"Version {InstallService.Version}";
+        LanguageVersionText.Text = versionText;
+        WelcomeVersionText.Text = versionText;
+    }
+
+    private static Brush Freeze(string hex)
+    {
+        var brush = (SolidColorBrush)new BrushConverter().ConvertFromString(hex)!;
+        brush.Freeze();
+        return brush;
+    }
+
+    private async void StartAutomaticUpdate()
+    {
+        var targetDir = _info?.InstallDir ?? _installDir;
+        await RunInstallAsync(targetDir);
     }
 
     private void BuildLanguageButtons()
@@ -87,6 +142,7 @@ public partial class InstallerWindow : Window
     private void ShowWelcome()
     {
         var info = _info ?? InstallService.Detect();
+        ApplyTierVisuals();
         if (info.IsUpdate)
         {
             FolderTextBox.IsReadOnly = true;
@@ -101,7 +157,7 @@ public partial class InstallerWindow : Window
         }
         else
         {
-            SubtitleText.Text = AppEditionInfo.NameCurrent;
+            SubtitleText.Text = AuroraShared.Loc.T("setup.welcomeSubtitle", "Tweaking Utility");
             PrimaryLabel.Text = AuroraShared.Loc.T("setup.install", "Install");
             System.Windows.Automation.AutomationProperties.SetName(PrimaryButton, "Install");
         }
@@ -113,7 +169,7 @@ public partial class InstallerWindow : Window
 
     private void ApplyLanguage()
     {
-        TitleBarText.Text = AuroraShared.Loc.T("setup.title", "Aurora Tweaking Utility Setup");
+        TitleBarText.Text = $"Aurora Tweaks {AppEditionInfo.NameCurrent} Setup · v{InstallService.Version}";
         LangTitle.Text = AuroraShared.Loc.T("setup.chooseLanguage", "Choose your language");
         FolderLabel.Text = AuroraShared.Loc.T("setup.folder", "Installation folder");
         BrowseButton.Content = AuroraShared.Loc.T("setup.browse", "Browse");
@@ -244,6 +300,16 @@ public partial class InstallerWindow : Window
         if (string.Equals(targetDir, root, StringComparison.OrdinalIgnoreCase))
         {
             ShowError("Choose a folder for Aurora, not the root of a drive.");
+            return;
+        }
+
+        await RunInstallAsync(targetDir);
+    }
+
+    private async Task RunInstallAsync(string targetDir)
+    {
+        if (_installing)
+        {
             return;
         }
 

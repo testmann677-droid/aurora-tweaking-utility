@@ -30,9 +30,9 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($edition in @('Free', 'Basic', 'Premium')) {
+          foreach ($edition in @('Basic', 'Advanced', 'Premium')) {
             $setup = "artifacts/AuroraTweaks-$edition-Setup.exe"
-            $app = "artifacts/AuroraTweaks-$edition-1.2.0-win-x64.exe"
+            $app = "artifacts/AuroraTweaks-$edition-1.3.0-win-x64.exe"
             if (-not (Test-Path -LiteralPath $setup)) { throw "Missing setup: $setup" }
             if (-not (Test-Path -LiteralPath $app)) { throw "Missing app: $app" }
           }
@@ -44,13 +44,13 @@ jobs:
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AuroraTweaks-1.2.0
+          name: AuroraTweaks-1.3.0
           path: |
-            artifacts/AuroraTweaks-Free-Setup.exe
             artifacts/AuroraTweaks-Basic-Setup.exe
+            artifacts/AuroraTweaks-Advanced-Setup.exe
             artifacts/AuroraTweaks-Premium-Setup.exe
-            artifacts/AuroraTweaks-Free-1.2.0-win-x64.exe
-            artifacts/AuroraTweaks-Basic-1.2.0-win-x64.exe
-            artifacts/AuroraTweaks-Premium-1.2.0-win-x64.exe
+            artifacts/AuroraTweaks-Basic-1.3.0-win-x64.exe
+            artifacts/AuroraTweaks-Advanced-1.3.0-win-x64.exe
+            artifacts/AuroraTweaks-Premium-1.3.0-win-x64.exe
             SHA256SUMS.txt
           if-no-files-found: error

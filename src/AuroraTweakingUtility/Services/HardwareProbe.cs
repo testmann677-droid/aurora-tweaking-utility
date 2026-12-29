@@ -96,7 +96,9 @@ public sealed class HardwareProbe
         var wmiTask = Task.Run(ProbeWmi);
         var storageTask = Task.Run(ProbeStorage);
         var networkTask = Task.Run(ProbeNetwork);
-        await Task.WhenAll(wmiTask, storageTask, networkTask).ConfigureAwait(true);
+        // Stay on the worker thread for scoring and text formatting; the caller returns to the
+        // UI thread when its own await completes, so no formatting work blocks a frame.
+        await Task.WhenAll(wmiTask, storageTask, networkTask).ConfigureAwait(false);
 
         var wmi = wmiTask.Result;
         var storage = storageTask.Result;

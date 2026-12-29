@@ -6,8 +6,8 @@
     <UseWPF>true</UseWPF>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <Nullable>enable</Nullable>
-    <DefineConstants Condition="'$(Edition)' == 'Free'">$(DefineConstants);EDITION_FREE</DefineConstants>
     <DefineConstants Condition="'$(Edition)' == 'Basic'">$(DefineConstants);EDITION_BASIC</DefineConstants>
+    <DefineConstants Condition="'$(Edition)' == 'Advanced'">$(DefineConstants);EDITION_ADVANCED</DefineConstants>
     <DefineConstants Condition="'$(Edition)' == 'Premium'">$(DefineConstants);EDITION_PREMIUM</DefineConstants>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
@@ -15,7 +15,7 @@
     <RootNamespace>AuroraTweakingUtility</RootNamespace>
     <ApplicationIcon>..\..\assets\aurora.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
     <Authors>Aurora</Authors>
     <Company>Aurora</Company>
     <Product>Aurora Tweaking Utility</Product>

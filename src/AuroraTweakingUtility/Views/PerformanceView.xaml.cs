@@ -10,7 +10,19 @@ public partial class PerformanceView : UserControl
     private readonly SystemMonitor _monitor;
     private readonly NumberRoll _cpuLegend;
     private readonly NumberRoll _ramLegend;
+    private readonly List<ProcessRow> _processRows = new();
+    private TextBlock? _processEmptyText;
+    private Brush? _processTextBrush;
+    private Brush? _processSecondaryBrush;
     private bool _entrancePlayed;
+
+    private sealed class ProcessRow
+    {
+        public required Grid Root { get; init; }
+        public required TextBlock Name { get; init; }
+        public required TextBlock Cpu { get; init; }
+        public required TextBlock Memory { get; init; }
+    }
 
     public PerformanceView(SystemMonitor monitor)
     {
@@ -99,76 +111,122 @@ public partial class PerformanceView : UserControl
         ActivityCpuChart.Values = s.CpuHistory;
         ActivityRamChart.Values = s.RamHistory;
 
-        InfoOs.Text = s.OsName;
-        InfoCpu.Text = s.CpuName;
-        InfoGpu.Text = s.GpuTotalGb > 0 ? $"{s.GpuName} · {MetricsFormat.Gb(s.GpuTotalGb)} GB" : s.GpuName;
-        InfoRam.Text = $"{MetricsFormat.Gb(s.RamTotalGb)} GB";
-        InfoCores.Text = $"{s.LogicalProcessors} logical processors";
-        InfoUptime.Text = MetricsFormat.Uptime(s.Uptime);
+        SetTextIfChanged(InfoOs, s.OsName);
+        SetTextIfChanged(InfoCpu, s.CpuName);
+        SetTextIfChanged(InfoGpu, s.GpuTotalGb > 0 ? $"{s.GpuName} · {MetricsFormat.Gb(s.GpuTotalGb)} GB" : s.GpuName);
+        SetTextIfChanged(InfoRam, $"{MetricsFormat.Gb(s.RamTotalGb)} GB");
+        SetTextIfChanged(InfoCores, $"{s.LogicalProcessors} logical processors");
+        SetTextIfChanged(InfoUptime, MetricsFormat.Uptime(s.Uptime));
 
         UpdateProcesses(s.Processes);
     }
 
+    private static void SetTextIfChanged(TextBlock block, string text)
+    {
+        if (!string.Equals(block.Text, text, StringComparison.Ordinal))
+        {
+            block.Text = text;
+        }
+    }
+
     private void UpdateProcesses(IReadOnlyList<ProcessSample> processes)
     {
-        ProcessPanel.Children.Clear();
+        _processTextBrush ??= (Brush)FindResource("TextBrush");
+        _processSecondaryBrush ??= (Brush)FindResource("TextSecondaryBrush");
+
         if (processes.Count == 0)
         {
-            ProcessPanel.Children.Add(new TextBlock
+            foreach (var existing in _processRows)
             {
-                Text = "Reading processes…",
-                FontSize = 12.5,
-                Foreground = (Brush)FindResource("TextSecondaryBrush"),
-                Margin = new Thickness(0, 6, 0, 4),
-            });
+                existing.Root.Visibility = Visibility.Collapsed;
+            }
+
+            if (_processEmptyText is null)
+            {
+                _processEmptyText = new TextBlock
+                {
+                    Text = "Reading processes…",
+                    FontSize = 12.5,
+                    Foreground = _processSecondaryBrush,
+                    Margin = new Thickness(0, 6, 0, 4),
+                };
+                ProcessPanel.Children.Add(_processEmptyText);
+            }
+            _processEmptyText.Visibility = Visibility.Visible;
             return;
         }
 
-        var textBrush = (Brush)FindResource("TextBrush");
-        var secondary = (Brush)FindResource("TextSecondaryBrush");
-        foreach (var process in processes)
+        if (_processEmptyText is not null)
         {
-            var row = new Grid { Margin = new Thickness(0, 2, 0, 2), Height = 22 };
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(76) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(96) });
-
-            var name = process.Count > 1 ? $"{process.Name} ({process.Count})" : process.Name;
-            var nameText = new TextBlock
-            {
-                Text = name,
-                FontSize = 12.5,
-                Foreground = textBrush,
-                TextTrimming = TextTrimming.CharacterEllipsis,
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-            row.Children.Add(nameText);
-
-            var cpu = new TextBlock
-            {
-                Text = (process.CpuPercent >= 10 ? process.CpuPercent.ToString("0") : process.CpuPercent.ToString("0.0")) + "%",
-                FontSize = 12.5,
-                Foreground = process.CpuPercent >= 1 ? textBrush : secondary,
-                HorizontalAlignment = HorizontalAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-            Grid.SetColumn(cpu, 1);
-            row.Children.Add(cpu);
-
-            var memory = new TextBlock
-            {
-                Text = process.MemoryMb >= 1024
-                    ? (process.MemoryMb / 1024.0).ToString("0.00") + " GB"
-                    : process.MemoryMb.ToString("0") + " MB",
-                FontSize = 12.5,
-                Foreground = secondary,
-                HorizontalAlignment = HorizontalAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-            Grid.SetColumn(memory, 2);
-            row.Children.Add(memory);
-
-            ProcessPanel.Children.Add(row);
+            _processEmptyText.Visibility = Visibility.Collapsed;
         }
+
+        // Reuse one row per visible process. The panel used to clear and rebuild nine rows
+        // with three text blocks each every second, which caused a visible hitch.
+        while (_processRows.Count < processes.Count)
+        {
+            var created = CreateProcessRow();
+            _processRows.Add(created);
+            ProcessPanel.Children.Add(created.Root);
+        }
+
+        var textBrush = _processTextBrush;
+        var secondary = _processSecondaryBrush;
+        for (var i = 0; i < _processRows.Count; i++)
+        {
+            var row = _processRows[i];
+            if (i >= processes.Count)
+            {
+                row.Root.Visibility = Visibility.Collapsed;
+                continue;
+            }
+
+            var process = processes[i];
+            row.Name.Text = process.Count > 1 ? $"{process.Name} ({process.Count})" : process.Name;
+            row.Cpu.Text = (process.CpuPercent >= 10 ? process.CpuPercent.ToString("0") : process.CpuPercent.ToString("0.0")) + "%";
+            row.Cpu.Foreground = process.CpuPercent >= 1 ? textBrush : secondary;
+            row.Memory.Text = process.MemoryMb >= 1024
+                ? (process.MemoryMb / 1024.0).ToString("0.00") + " GB"
+                : process.MemoryMb.ToString("0") + " MB";
+            row.Root.Visibility = Visibility.Visible;
+        }
+    }
+
+    private ProcessRow CreateProcessRow()
+    {
+        var row = new Grid { Margin = new Thickness(0, 2, 0, 2), Height = 22 };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(76) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(96) });
+
+        var name = new TextBlock
+        {
+            FontSize = 12.5,
+            Foreground = _processTextBrush,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        row.Children.Add(name);
+
+        var cpu = new TextBlock
+        {
+            FontSize = 12.5,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        Grid.SetColumn(cpu, 1);
+        row.Children.Add(cpu);
+
+        var memory = new TextBlock
+        {
+            FontSize = 12.5,
+            Foreground = _processSecondaryBrush,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        Grid.SetColumn(memory, 2);
+        row.Children.Add(memory);
+
+        return new ProcessRow { Root = row, Name = name, Cpu = cpu, Memory = memory };
     }
 }

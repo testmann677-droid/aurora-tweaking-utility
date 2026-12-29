@@ -31,11 +31,13 @@ public partial class MainWindow : Window
     private CleaningView? _cleaning;
     private AdvancedView? _advanced;
     private string _currentKey = string.Empty;
+    private bool _startupUpdateChecked;
 
     public MainWindow()
     {
         _tweaks = App.Tweaks;
         InitializeComponent();
+        ApplyBranding();
         SourceInitialized += (_, _) => DwmHelper.ApplyWindowAttributes(this);
 
         // Keep the first window inside the working area on smaller displays.
@@ -80,8 +82,31 @@ public partial class MainWindow : Window
         NavHome.IsChecked = true;
         Dispatcher.BeginInvoke(new Action(() => UpdateNavHighlight(false)), DispatcherPriority.Loaded);
         _monitor.Start();
+        ClickSoundService.WarmUp();
         Motion.FadeSlideIn(ShellGrid, 0, 10, 300);
         _ = LoadInitialAsync();
+        _ = CheckUpdatesOnStartupAsync();
+    }
+
+    private async Task CheckUpdatesOnStartupAsync()
+    {
+        if (_startupUpdateChecked || !UpdateService.IsAutoUpdateEnabled())
+        {
+            return;
+        }
+        _startupUpdateChecked = true;
+        try
+        {
+            var update = await UpdateService.CheckForUpdatesAsync();
+            if (update is not null)
+            {
+                ShowToast($"Aurora Tweaks {update.Version} is available. Open Settings to update.");
+            }
+        }
+        catch
+        {
+            // The auto updater stays quiet when offline. Settings shows the error on request.
+        }
     }
 
     private async Task LoadInitialAsync()
@@ -118,12 +143,25 @@ public partial class MainWindow : Window
         _home?.RefreshStats();
         if (_currentPage is QuickSetupView)
         {
-            _quick?.RefreshFromCards();
+            _quick?.RefreshLive();
         }
         UpdateEditionBar();
     }
 
-    // ------------------------------------------------------------------ edition bar + language
+    // ------------------------------------------------------------------ branding + edition bar + language
+
+    private void ApplyBranding()
+    {
+        BrandVersionText.Text = AppEdition.VersionText;
+        BrandTierText.Text = AppEdition.Name;
+        var tierBrush = (Brush)FindResource(AppEdition.TierBrushKey);
+        var surfaceBrush = (Brush)FindResource(AppEdition.TierSurfaceKey);
+        var borderBrush = (Brush)FindResource(AppEdition.TierBorderKey);
+        BrandTierBadge.Background = surfaceBrush;
+        BrandTierBadge.BorderBrush = borderBrush;
+        BrandTierText.Foreground = tierBrush;
+        ProgressFill.Background = tierBrush;
+    }
 
     private void UpdateEditionBar()
     {
@@ -141,13 +179,13 @@ public partial class MainWindow : Window
         EditionBar.Visibility = Visibility.Visible;
         var applied = _tweaks.AppliedCount;
         var limit = _tweaks.Limit;
-        ProgressText.Text = AppEdition.IsFree
-            ? AuroraShared.Loc.F("edition.freeProgress", "{0}/{1} free tweaks applied", applied, limit)
+        ProgressText.Text = AppEdition.IsBasic
+            ? AuroraShared.Loc.F("edition.basicProgress", "{0}/{1} basic tweaks applied", applied, limit)
             : AuroraShared.Loc.F("edition.progress", "{0}/{1} tweaks applied", applied, limit);
-        LimitNote.Visibility = AppEdition.IsFree ? Visibility.Visible : Visibility.Collapsed;
-        if (AppEdition.IsFree)
+        LimitNote.Visibility = AppEdition.IsBasic ? Visibility.Visible : Visibility.Collapsed;
+        if (AppEdition.IsBasic)
         {
-            LimitNote.Text = AuroraShared.Loc.T("edition.freePermanent", "Your first 10 tweaks are yours for good. You cannot swap them for others.");
+            LimitNote.Text = AuroraShared.Loc.T("edition.basicPermanent", "Your first 10 tweaks are yours for good. You cannot swap them for others.");
         }
         UpdateProgressFill();
     }

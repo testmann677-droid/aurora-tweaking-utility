@@ -1,14 +1,14 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Builds Aurora Tweaks in three editions: Free, Basic and Premium.
+    Builds Aurora Tweaks in three editions: Basic, Advanced and Premium.
 
 .DESCRIPTION
     For each edition the script publishes the WPF app for win-x64, packs it into the setup
     payload, publishes the custom setup with that payload embedded, and publishes a standalone
     single-file app. Outputs in artifacts:
-      AuroraTweaks-Free-Setup.exe, AuroraTweaks-Basic-Setup.exe, AuroraTweaks-Premium-Setup.exe
-      AuroraTweaks-Free-<version>-win-x64.exe, AuroraTweaks-Basic-<version>-win-x64.exe,
+      AuroraTweaks-Basic-Setup.exe, AuroraTweaks-Advanced-Setup.exe, AuroraTweaks-Premium-Setup.exe
+      AuroraTweaks-Basic-<version>-win-x64.exe, AuroraTweaks-Advanced-<version>-win-x64.exe,
       AuroraTweaks-Premium-<version>-win-x64.exe
       SHA256SUMS.txt
     The screenshots zip is added by the smoke-test workflow after the Windows run.
@@ -28,7 +28,7 @@ $setupProject = Join-Path $root "src\AuroraTweakingUtility.Installer\AuroraTweak
 $payload = Join-Path $root "src\AuroraTweakingUtility.Installer\Payload\payload.zip"
 $artifacts = Join-Path $root "artifacts"
 $checksumFile = Join-Path $root "SHA256SUMS.txt"
-$editions = @("Free", "Basic", "Premium")
+$editions = @("Basic", "Advanced", "Premium")
 
 if (-not (Test-Path -LiteralPath $appProject)) { throw "App project was not found at: $appProject" }
 if (-not (Test-Path -LiteralPath $setupProject)) { throw "Setup project was not found at: $setupProject" }
@@ -37,7 +37,7 @@ $appVersion = ([xml](Get-Content -LiteralPath $appProject -Raw)).Project.Propert
     ForEach-Object { $_.Version } |
     Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
     Select-Object -First 1
-if ([string]::IsNullOrWhiteSpace($appVersion)) { $appVersion = "1.2.0" }
+if ([string]::IsNullOrWhiteSpace($appVersion)) { $appVersion = "1.3.0" }
 
 New-Item -ItemType Directory -Path $artifacts -Force | Out-Null
 New-Item -ItemType Directory -Path (Split-Path -Parent $payload) -Force | Out-Null

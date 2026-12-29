@@ -9,6 +9,7 @@
         <Border x:Name="Dialog"
                 Width="560"
                 MaxHeight="670"
+                Margin="20"
                 Background="{StaticResource CardBrush}"
                 BorderBrush="{StaticResource CardBorderBrush}"
                 BorderThickness="1"

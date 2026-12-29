@@ -50,17 +50,24 @@
         <!-- Page 0: Language -->
         <Grid x:Name="LanguagePage" Grid.Row="1">
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,18">
-                <brand:AuroraMark Mode="Stacked" Width="118" HorizontalAlignment="Center" AutomationProperties.Name="Aurora Tweaks" />
-                <TextBlock x:Name="LangTitle" Text="Choose your language" FontSize="19" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}" Foreground="{StaticResource TextBrush}" HorizontalAlignment="Center" Margin="0,20,0,0" />
-                <WrapPanel x:Name="LanguagePanel" Width="388" HorizontalAlignment="Center" Margin="0,18,0,0" />
+                <brand:AuroraMark Mode="Stacked" Width="112" HorizontalAlignment="Center" AutomationProperties.Name="Aurora Tweaks" />
+                <Border x:Name="LanguageTierBadge" CornerRadius="6" BorderThickness="1" Padding="9,4,9,5" HorizontalAlignment="Center" Margin="0,14,0,0">
+                    <TextBlock x:Name="LanguageTierText" FontSize="11" FontWeight="Bold" />
+                </Border>
+                <TextBlock x:Name="LanguageVersionText" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" Margin="0,7,0,0" />
+                <TextBlock x:Name="LangTitle" Text="Choose your language" FontSize="19" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}" Foreground="{StaticResource TextBrush}" HorizontalAlignment="Center" Margin="0,14,0,0" />
+                <WrapPanel x:Name="LanguagePanel" Width="388" HorizontalAlignment="Center" Margin="0,16,0,0" />
             </StackPanel>
         </Grid>
 
         <!-- Congrats page shown when a higher edition setup runs over a lower one -->
         <Grid x:Name="CongratsPage" Grid.Row="1" Visibility="Collapsed">
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="44,0">
-                <brand:AuroraMark Mode="Stacked" Width="118" HorizontalAlignment="Center" AutomationProperties.Name="Aurora Tweaks" />
-                <TextBlock x:Name="CongratsTitle" FontSize="23" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="500" Margin="0,20,0,0" />
+                <brand:AuroraMark Mode="Stacked" Width="112" HorizontalAlignment="Center" AutomationProperties.Name="Aurora Tweaks" />
+                <Border x:Name="CongratsTierBadge" CornerRadius="6" BorderThickness="1" Padding="9,4,9,5" HorizontalAlignment="Center" Margin="0,14,0,0">
+                    <TextBlock x:Name="CongratsTierText" FontSize="11" FontWeight="Bold" />
+                </Border>
+                <TextBlock x:Name="CongratsTitle" FontSize="23" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="500" Margin="0,14,0,0" />
                 <TextBlock x:Name="CongratsBody" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="420" Margin="0,10,0,0" />
                 <Button x:Name="CongratsButton" Style="{StaticResource PrimaryButton}" Width="170" Height="44" Margin="0,24,0,0" Click="OnCongratsContinue" AutomationProperties.AutomationId="CongratsContinueButton" />
             </StackPanel>
@@ -74,8 +81,12 @@
             </Grid.RowDefinitions>
 
             <StackPanel x:Name="WelcomeBrand" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,4">
-                <brand:AuroraMark Mode="Stacked" Width="126" HorizontalAlignment="Center" AutomationProperties.Name="Aurora Tweaks" />
-                <TextBlock x:Name="SubtitleText" Text="Tweaking Utility" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,12,0,0" />
+                <brand:AuroraMark Mode="Stacked" Width="118" HorizontalAlignment="Center" AutomationProperties.Name="Aurora Tweaks" />
+                <Border x:Name="WelcomeTierBadge" CornerRadius="6" BorderThickness="1" Padding="9,4,9,5" HorizontalAlignment="Center" Margin="0,14,0,0">
+                    <TextBlock x:Name="WelcomeTierText" FontSize="11" FontWeight="Bold" />
+                </Border>
+                <TextBlock x:Name="WelcomeVersionText" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" Margin="0,7,0,0" />
+                <TextBlock x:Name="SubtitleText" Text="Tweaking Utility" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,9,0,0" />
             </StackPanel>
 
             <StackPanel x:Name="WelcomeFooter" Grid.Row="1" Margin="44,0,44,30">

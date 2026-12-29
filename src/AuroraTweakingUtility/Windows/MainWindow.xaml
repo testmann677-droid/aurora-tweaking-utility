@@ -47,12 +47,27 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <brand:AuroraMark Mode="Horizontal"
-                                      Width="176"
-                                      Margin="19,18,0,0"
-                                      HorizontalAlignment="Left"
-                                      VerticalAlignment="Top"
-                                      AutomationProperties.Name="Aurora Tweaks" />
+                    <StackPanel Margin="18,15,12,0" HorizontalAlignment="Left" VerticalAlignment="Top">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" AutomationProperties.Name="Aurora Tweaks">
+                            <TextBlock x:Name="BrandVersionText"
+                                       Text="v1.3.0"
+                                       FontFamily="{StaticResource MonoFont}"
+                                       FontSize="10.5"
+                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,1,8,0" />
+                            <TextBlock FontFamily="{StaticResource DisplayFont}"
+                                       FontSize="14.5"
+                                       FontWeight="Bold"
+                                       VerticalAlignment="Center"><Run Text="AURORA" Foreground="{StaticResource TextBrush}" /><Run Text=" TWEAKS" Foreground="{StaticResource TextSecondaryBrush}" /></TextBlock>
+                        </StackPanel>
+                        <Border x:Name="BrandTierBadge"
+                                Style="{StaticResource TierBadgeStyle}"
+                                Margin="0,8,0,0"
+                                AutomationProperties.Name="Tier">
+                            <TextBlock x:Name="BrandTierText" Style="{StaticResource TierBadgeTextStyle}" />
+                        </Border>
+                    </StackPanel>
 
                     <Grid Grid.Row="1" Margin="10,24,10,16">
                         <Border x:Name="NavHighlight"

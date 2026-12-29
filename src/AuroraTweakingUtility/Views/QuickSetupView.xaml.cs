@@ -3,6 +3,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 using AuroraTweaks.Core.Insights;
 using AuroraTweakingUtility.Data;
 using AuroraTweakingUtility.Models;
@@ -21,6 +22,7 @@ public partial class QuickSetupView : UserControl
     private readonly Dictionary<string, OptimizeTier> _tiers = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, List<string>> _selection = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _expanded = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, LiveBundle> _live = new(StringComparer.OrdinalIgnoreCase);
 
     private HardwareReport? _report;
     private bool _scanning;
@@ -49,7 +51,7 @@ public partial class QuickSetupView : UserControl
             ContentRoot.IsHitTestVisible = false;
             LockOverlay.Visibility = Visibility.Visible;
             LockTitle.Text = AuroraShared.Loc.T("lock.quick", "Quick Setup is locked");
-            LockBody.Text = AuroraShared.Loc.T("lock.quickBody", "Quick Setup comes with Basic and Premium.");
+            LockBody.Text = AuroraShared.Loc.T("lock.quickBody", "Quick Setup comes with Advanced and Premium.");
             ScanText.Text = string.Empty;
             return;
         }
@@ -109,6 +111,52 @@ public partial class QuickSetupView : UserControl
 
     public void RefreshFromCards() => Render();
 
+    /// <summary>
+    /// Updates the header score, set counts and bundle scores in place after a tweak changes.
+    /// It does not tear down the cards or move the scroll position.
+    /// </summary>
+    public void RefreshLive()
+    {
+        if (!AppEdition.QuickSetupAllowed || ComponentsPanel is null || _live.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var live in _live.Values)
+        {
+            var tier = _tiers.TryGetValue(live.Bundle.Id, out var currentTier) ? currentTier : (OptimizeTier?)null;
+            if (tier != live.Tier)
+            {
+                // The applied tier changed through another path. Do one full refresh to stay correct.
+                RefreshFromCards();
+                return;
+            }
+
+            var onCount = 0;
+            for (var i = 0; i < live.Cards.Count; i++)
+            {
+                if (live.Cards[i].IsOn)
+                {
+                    onCount++;
+                }
+            }
+
+            if (live.SetLine is not null && tier is { } tierValue)
+            {
+                live.SetLine.Text = AuroraShared.Loc.F(
+                    "quick.set",
+                    "{0} set · {1} of {2} tweaks on",
+                    TierName(live.Bundle.Plan, tierValue),
+                    onCount,
+                    live.Cards.Count);
+            }
+
+            PopulateScore(live.ScoreHost, live.Bundle, tier, live.Cards);
+        }
+
+        UpdateHeaderScore();
+    }
+
     public void ResetScroll() => Scroller.ScrollToTop();
 
     // ------------------------------------------------------------------ rendering
@@ -125,6 +173,15 @@ public partial class QuickSetupView : UserControl
         public DetectedComponent? Component { get; init; }
     }
 
+    private sealed class LiveBundle
+    {
+        public required Bundle Bundle { get; init; }
+        public required StackPanel ScoreHost { get; init; }
+        public required IReadOnlyList<TweakCard> Cards { get; init; }
+        public OptimizeTier? Tier { get; init; }
+        public TextBlock? SetLine { get; init; }
+    }
+
     private void Render()
     {
         if (ComponentsPanel is null || ExtrasPanel is null)
@@ -132,6 +189,8 @@ public partial class QuickSetupView : UserControl
             return;
         }
 
+        var restoreOffset = Scroller?.VerticalOffset ?? 0;
+        _live.Clear();
         ComponentsPanel.Children.Clear();
         ExtrasPanel.Children.Clear();
 
@@ -190,6 +249,19 @@ public partial class QuickSetupView : UserControl
         }));
 
         UpdateHeaderScore();
+
+        // Keep the reader's place when a card expands or a refresh lands while they are
+        // looking further down the page (for example at Misc and Quality of life).
+        if (restoreOffset > 0.5 && Scroller is not null)
+        {
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+            {
+                if (Scroller is not null)
+                {
+                    Scroller.ScrollToVerticalOffset(restoreOffset);
+                }
+            }));
+        }
     }
 
     private Border BuildMessageCard(string title, string body)
@@ -308,22 +380,39 @@ public partial class QuickSetupView : UserControl
             LineHeight = 18,
             Margin = new Thickness(0, 7, 0, 0),
         });
+        TextBlock? setLine = null;
         if (tier is { } tierValue)
         {
-            texts.Children.Add(new TextBlock
+            setLine = new TextBlock
             {
                 Text = AuroraShared.Loc.F("quick.set", "{0} set · {1} of {2} tweaks on", TierName(bundle.Plan, tierValue), onCount, cards.Count),
                 FontSize = 12,
                 Foreground = (Brush)FindResource("TextBrush"),
                 Margin = new Thickness(0, 7, 0, 0),
-            });
+            };
+            texts.Children.Add(setLine);
         }
         Grid.SetColumn(texts, 1);
         header.Children.Add(texts);
 
-        var score = BuildScoreBlock(bundle, tier, onCount, cards.Count);
-        Grid.SetColumn(score, 2);
-        header.Children.Add(score);
+        var scoreHost = new StackPanel
+        {
+            VerticalAlignment = VerticalAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            MinWidth = 164,
+        };
+        PopulateScore(scoreHost, bundle, tier, cards);
+        Grid.SetColumn(scoreHost, 2);
+        header.Children.Add(scoreHost);
+
+        _live[bundle.Id] = new LiveBundle
+        {
+            Bundle = bundle,
+            ScoreHost = scoreHost,
+            Cards = cards,
+            Tier = tier,
+            SetLine = setLine,
+        };
 
         var buttons = new StackPanel
         {
@@ -431,14 +520,18 @@ public partial class QuickSetupView : UserControl
         return root;
     }
 
-    private FrameworkElement BuildScoreBlock(Bundle bundle, OptimizeTier? tier, int onCount, int totalCount)
+    private void PopulateScore(StackPanel panel, Bundle bundle, OptimizeTier? tier, IReadOnlyList<TweakCard> cards)
     {
-        var panel = new StackPanel
+        panel.Children.Clear();
+        var onCount = 0;
+        for (var i = 0; i < cards.Count; i++)
         {
-            VerticalAlignment = VerticalAlignment.Center,
-            HorizontalAlignment = HorizontalAlignment.Right,
-            MinWidth = 164,
-        };
+            if (cards[i].IsOn)
+            {
+                onCount++;
+            }
+        }
+        var totalCount = cards.Count;
 
         if (bundle.Component is { } component)
         {
@@ -547,8 +640,6 @@ public partial class QuickSetupView : UserControl
                 Margin = new Thickness(0, 1, 0, 0),
             });
         }
-
-        return panel;
     }
 
     private ItemsControl MakeCardsControl(IReadOnlyList<TweakCard> cards) => new()

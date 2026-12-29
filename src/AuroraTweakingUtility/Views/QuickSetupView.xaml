@@ -85,7 +85,7 @@
             </ScrollViewer>
         </Grid>
 
-        <!-- Free edition: Quick Setup is visible but blurred, with a lock badge, and not clickable. -->
+        <!-- Basic edition: Quick Setup is visible but blurred, with a lock badge, and not clickable. -->
         <Border x:Name="LockOverlay" Visibility="Collapsed" Background="#990B0B0B">
             <Border Background="{StaticResource CardBrush}"
                     BorderBrush="{StaticResource CardBorderBrush}"
@@ -106,7 +106,7 @@
                           StrokeEndLineCap="Round"
                           HorizontalAlignment="Center" />
                     <TextBlock x:Name="LockTitle" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" HorizontalAlignment="Center" Margin="0,12,0,0" />
-                    <TextBlock x:Name="LockBody" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,6,0,0" />
+                    <TextBlock x:Name="LockBody" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,6,0,0" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="360" />
                 </StackPanel>
             </Border>
         </Border>
