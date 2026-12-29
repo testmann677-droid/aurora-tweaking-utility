@@ -151,7 +151,9 @@ public partial class InstallerWindow : Window
             var sameVersion = string.Equals(info.ExistingVersion, InstallService.Version, StringComparison.OrdinalIgnoreCase);
             SubtitleText.Text = info.ExistingVersion is null
                 ? "Update"
-                : sameVersion ? $"Version {info.ExistingVersion}" : $"Update from version {info.ExistingVersion}";
+                : sameVersion
+                    ? AuroraShared.Loc.T("setup.updateInPlace", "Ready to update in place")
+                    : $"Update from version {info.ExistingVersion}";
             PrimaryLabel.Text = AuroraShared.Loc.T("setup.update", "Update");
             System.Windows.Automation.AutomationProperties.SetName(PrimaryButton, "Update");
         }

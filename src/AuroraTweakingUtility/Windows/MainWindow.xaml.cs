@@ -177,8 +177,10 @@ public partial class MainWindow : Window
         }
 
         EditionBar.Visibility = Visibility.Visible;
-        var applied = _tweaks.AppliedCount;
         var limit = _tweaks.Limit;
+        // Old Basic installs could carry more than 10 applied tweaks after the tier rename.
+        // Never show a fraction above the limit; Home still shows the real applied count.
+        var applied = Math.Min(_tweaks.AppliedCount, limit);
         ProgressText.Text = AppEdition.IsBasic
             ? AuroraShared.Loc.F("edition.basicProgress", "{0}/{1} basic tweaks applied", applied, limit)
             : AuroraShared.Loc.F("edition.progress", "{0}/{1} tweaks applied", applied, limit);

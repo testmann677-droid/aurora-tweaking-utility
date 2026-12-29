@@ -32,6 +32,7 @@ public static class UpdateService
 
     private static readonly HttpClient ApiClient = CreateApiClient();
     private static readonly HttpClient DownloadClient = CreateDownloadClient();
+    private static readonly SemaphoreSlim CheckGate = new(1, 1);
 
     private static bool _autoLoaded;
     private static bool _autoEnabled = true;
@@ -136,6 +137,20 @@ public static class UpdateService
     /// Throws InvalidOperationException with a short friendly message when the check fails.
     /// </summary>
     public static async Task<UpdateInfo?> CheckForUpdatesAsync(CancellationToken ct = default)
+    {
+        // Startup auto check and a manual button press never run two checks at once.
+        await CheckGate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            return await CheckCoreAsync(ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            CheckGate.Release();
+        }
+    }
+
+    private static async Task<UpdateInfo?> CheckCoreAsync(CancellationToken ct = default)
     {
         try
         {

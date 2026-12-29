@@ -817,6 +817,29 @@ finally {
     Start-Sleep -Milliseconds 500
 }
 
+# The in-app Update now button starts the setup with --update. Check that automatic mode.
+Write-Step "3b/7 Basic setup with --update: installs over the existing copy without clicks"
+$updateProc = $null
+try {
+    $updateProc = Start-Process -FilePath $basicSetup -ArgumentList "--update" -WorkingDirectory (Split-Path -Parent $basicSetup) -PassThru
+    Start-Sleep -Seconds 2
+    Assert-ProcessAlive -Process $updateProc -Name "Update setup"
+    $updateWindow = Wait-Window -ProcessId $updateProc.Id -Title "Aurora Tweaking Utility Setup" -TimeoutSec 25
+    if ($null -eq $updateWindow) { Show-AppCrashInfo; throw "The automatic update setup window did not appear." }
+    $updateDone = Find-TextContaining -Window $updateWindow -Text "Aurora is up to date" -TimeoutSec 45
+    if ($null -eq $updateDone) { Show-AppCrashInfo; throw "The automatic update setup did not finish." }
+    $installedEdition = (Get-Content -LiteralPath $editionFile -Raw).Trim()
+    if ($installedEdition -ne "Basic") { throw "The automatic update did not keep edition.txt = Basic." }
+    Start-Sleep -Milliseconds 500
+    Move-CursorAway
+    Save-WindowShot -Window $updateWindow -FileName "setup-update.png"
+    Write-Host "Automatic update mode installed over the existing copy."
+}
+finally {
+    Stop-Quietly -Process $updateProc
+    Start-Sleep -Milliseconds 500
+}
+
 Write-Step "4/7 Premium setup over Basic: congratulations page, then update in place"
 $setupProc = $null
 try {
@@ -893,7 +916,7 @@ Write-Host "Uninstalled Premium cleanly."
 Write-Step "6/7 Advanced setup: install and check the edition file"
 $setupProc = $null
 try {
-    $started = Start-SetupAndPickLanguage -Path $advancedSetup -ShotName $null -Tier "Advanced"
+    $started = Start-SetupAndPickLanguage -Path $advancedSetup -ShotName "setup-advanced.png" -Tier "Advanced"
     $setupProc = $started.Proc
     $setupWindow = $started.Window
     $installButton = Wait-ElementById -Window $setupWindow -AutomationId "PrimaryActionButton"
@@ -908,9 +931,35 @@ finally {
     Start-Sleep -Milliseconds 500
 }
 
-Write-Step "7/7 Uninstall Advanced and check the standalone Advanced app file"
+Write-Step "7/7 Uninstall Advanced, then run the standalone Advanced app for the yellow tier and 50 tweak bar"
 Uninstall-InstalledAurora -ShotPrefix $null
 if (-not (Test-Path -LiteralPath $advancedExe)) { throw "The Advanced standalone app is missing." }
+$advancedProc = $null
+try {
+    $advancedProc = Start-Process -FilePath $advancedExe -WorkingDirectory (Split-Path -Parent $advancedExe) -PassThru
+    Start-Sleep -Seconds 3
+    Assert-ProcessAlive -Process $advancedProc -Name "Aurora Tweaks Advanced"
+    $advWin = Wait-AppWindow -ProcessId $advancedProc.Id -Title "Aurora Tweaking Utility" -TimeoutSec 30
+    if ($null -eq $advWin) { Show-AppCrashInfo; throw "The Advanced app window did not appear." }
+    Start-Sleep -Milliseconds 1500
+    $advVersion = Find-TextContaining -Window $advWin -Text "v1.3.0" -TimeoutSec 6
+    if ($null -eq $advVersion) { throw "The app version v1.3.0 was not shown in Advanced." }
+    $advTier = Find-ElementByName -Window $advWin -Name "Advanced" -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 6
+    if ($null -eq $advTier) { throw "The Advanced tier was not shown next to the logo." }
+    $advProgress = Find-TextContaining -Window $advWin -Text "/50 tweaks applied" -TimeoutSec 6
+    if ($null -eq $advProgress) { throw "The Advanced 50 tweak progress bar was not shown." }
+    Move-CursorAway
+    Save-WindowShot -Window $advWin -FileName "advanced-home.png"
+    Select-Radio -Window $advWin -Name "Quick Setup"
+    Start-Sleep -Milliseconds 1200
+    $advLocked = Find-TextContaining -Window $advWin -Text "Quick Setup is locked" -TimeoutSec 1
+    if ($null -ne $advLocked) { throw "Quick Setup was locked in Advanced." }
+    Write-Host "Advanced app shows the yellow tier, 50 tweak bar and unlocked Quick Setup."
+}
+finally {
+    Stop-Quietly -Process $advancedProc
+    Start-Sleep -Milliseconds 500
+}
 Write-Host "Advanced setup installed and uninstalled cleanly. Advanced standalone app exists."
 
 Write-Host ""

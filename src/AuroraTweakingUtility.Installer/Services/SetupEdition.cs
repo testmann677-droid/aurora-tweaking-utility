@@ -16,8 +16,7 @@ public static class SetupEdition
 
     /// <summary>
     /// Rank of an installed edition.txt value, used to detect an upgrade.
-    /// "basic" and "advanced" both rank 1 because an old Basic install is the same level
-    /// as the new Advanced edition; "free" is the legacy name of the new Basic edition.
+    /// "free" is the legacy name of the new Basic edition, so it ranks with "basic".
     /// </summary>
     public static int RankOf(string? name) => name?.Trim().ToLowerInvariant() switch
     {
