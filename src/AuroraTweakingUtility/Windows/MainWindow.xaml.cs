@@ -152,7 +152,6 @@ public partial class MainWindow : Window
 
     private void ApplyBranding()
     {
-        BrandVersionText.Text = AppEdition.VersionText;
         BrandTierText.Text = AppEdition.Name;
         var tierBrush = (Brush)FindResource(AppEdition.TierBrushKey);
         BrandTierText.Foreground = tierBrush;

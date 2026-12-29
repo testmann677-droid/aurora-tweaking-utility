@@ -47,33 +47,28 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <Grid Margin="18,15,14,0">
+                    <Grid Margin="19,18,10,0">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top">
+                        <brand:AuroraMark Mode="Icon"
+                                          Width="55"
+                                          Height="55"
+                                          HorizontalAlignment="Left"
+                                          VerticalAlignment="Top"
+                                          AutomationProperties.Name="Aurora icon" />
+                        <StackPanel Grid.Column="1"
+                                    Margin="10,0,0,0"
+                                    VerticalAlignment="Center">
                             <TextBlock FontFamily="{StaticResource DisplayFont}"
                                        FontSize="14.5"
                                        FontWeight="Bold"
-                                       VerticalAlignment="Center"><Run Text="AURORA" Foreground="{StaticResource TextBrush}" /><Run Text=" TWEAKS" Foreground="{StaticResource TextSecondaryBrush}" /></TextBlock>
-                            <TextBlock x:Name="BrandVersionText"
-                                       Text="v1.3.0"
-                                       FontFamily="{StaticResource DisplayFont}"
-                                       FontSize="14.5"
-                                       FontWeight="Bold"
-                                       Foreground="{StaticResource TextSecondaryBrush}"
-                                       Margin="0,3,0,0" />
+                                       TextWrapping="NoWrap"><Run Text="AURORA" Foreground="{StaticResource TextBrush}" /><Run Text=" TWEAKS" Foreground="{StaticResource TextSecondaryBrush}" /></TextBlock>
                             <TextBlock x:Name="BrandTierText"
                                        Style="{StaticResource TierBadgeTextStyle}"
-                                       Margin="0,4,0,0" />
+                                       Margin="0,3,0,0" />
                         </StackPanel>
-                        <brand:AuroraMark Grid.Column="1"
-                                          Mode="Icon"
-                                          Width="32"
-                                          HorizontalAlignment="Right"
-                                          VerticalAlignment="Top"
-                                          AutomationProperties.Name="Aurora icon" />
                     </Grid>
 
                     <Grid Grid.Row="1" Margin="10,24,10,16">

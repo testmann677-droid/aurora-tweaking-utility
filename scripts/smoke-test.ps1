@@ -359,10 +359,8 @@ try {
     $win = Wait-AppWindow -ProcessId $basicApp.Id -Title "Aurora Tweaking Utility" -TimeoutSec 30
     if ($null -eq $win) { Show-AppCrashInfo; throw "The Basic app window did not appear." }
     Start-Sleep -Milliseconds 1500
-    $basicVersion = Find-TextContaining -Window $win -Text "v1.3.0" -TimeoutSec 6
-    if ($null -eq $basicVersion) { throw "The app version v1.3.0 was not shown in the corner." }
     $basicTier = Find-ElementByName -Window $win -Name "Basic" -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 6
-    if ($null -eq $basicTier) { throw "The Basic tier was not shown next to the logo." }
+    if ($null -eq $basicTier) { throw "The Basic tier was not shown below the brand name." }
     Move-CursorAway
     Save-WindowShot -Window $win -FileName "basic-home.png"
 
@@ -569,10 +567,8 @@ try {
     Assert-ProcessAlive -Process $premium -Name "Aurora Tweaks Premium"
     $win = Wait-AppWindow -ProcessId $premium.Id -Title "Aurora Tweaking Utility" -TimeoutSec 30
     if ($null -eq $win) { Show-AppCrashInfo; throw "The Premium app window did not appear." }
-    $premiumVersion = Find-TextContaining -Window $win -Text "v1.3.0" -TimeoutSec 6
-    if ($null -eq $premiumVersion) { throw "The app version v1.3.0 was not shown in Premium." }
     $premiumTier = Find-ElementByName -Window $win -Name "Premium" -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 6
-    if ($null -eq $premiumTier) { throw "The Premium tier was not shown next to the logo." }
+    if ($null -eq $premiumTier) { throw "The Premium tier was not shown below the brand name." }
 
     Select-Radio -Window $win -Name "Quick Setup"
     $optimizeCpu = Find-ElementByName -Window $win -Name "Optimize CPU" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 60
@@ -941,10 +937,8 @@ try {
     $advWin = Wait-AppWindow -ProcessId $advancedProc.Id -Title "Aurora Tweaking Utility" -TimeoutSec 30
     if ($null -eq $advWin) { Show-AppCrashInfo; throw "The Advanced app window did not appear." }
     Start-Sleep -Milliseconds 1500
-    $advVersion = Find-TextContaining -Window $advWin -Text "v1.3.0" -TimeoutSec 6
-    if ($null -eq $advVersion) { throw "The app version v1.3.0 was not shown in Advanced." }
     $advTier = Find-ElementByName -Window $advWin -Name "Advanced" -ControlType ([System.Windows.Automation.ControlType]::Text) -TimeoutSec 6
-    if ($null -eq $advTier) { throw "The Advanced tier was not shown next to the logo." }
+    if ($null -eq $advTier) { throw "The Advanced tier was not shown below the brand name." }
     $advProgress = Find-TextContaining -Window $advWin -Text "/50 tweaks applied" -TimeoutSec 6
     if ($null -eq $advProgress) { throw "The Advanced 50 tweak progress bar was not shown." }
     Move-CursorAway
