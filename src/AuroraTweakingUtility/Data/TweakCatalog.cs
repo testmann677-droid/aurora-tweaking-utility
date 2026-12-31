@@ -18,6 +18,10 @@ public static class TweakCatalog
     public static IReadOnlyList<TweakCard> QuickQol { get; private set; } = Array.Empty<TweakCard>();
     public static IReadOnlyList<TweakCard> RixsmCards { get; private set; } = Array.Empty<TweakCard>();
     public static IReadOnlyList<TweakPack> RixsmPacks { get; private set; } = Array.Empty<TweakPack>();
+    public static IReadOnlyList<TweakCard> ZeroDelayCards { get; private set; } = Array.Empty<TweakCard>();
+    public static IReadOnlyList<TweakPack> ZeroDelayPacks { get; private set; } = Array.Empty<TweakPack>();
+    public static IReadOnlyList<TweakCard> NearPingCards { get; private set; } = Array.Empty<TweakCard>();
+    public static IReadOnlyList<TweakPack> NearPingPacks { get; private set; } = Array.Empty<TweakPack>();
 
     public static TweakCard? Find(string key) => CardsByKey.TryGetValue(key, out var card) ? card : null;
 
@@ -53,6 +57,8 @@ public static class TweakCatalog
         var advGpu = new List<TweakCard>();
         var advSecurity = new List<TweakCard>();
         var advRixsm = new List<TweakCard>();
+        var advZeroDelay = new List<(TweakCard Card, string Group, int Order)>();
+        var advNearPing = new List<(TweakCard Card, string Group, int Order)>();
         var qol = new List<TweakCard>();
 
         foreach (var tweak in discovered)
@@ -64,13 +70,27 @@ public static class TweakCatalog
 
             var group = string.Empty;
             var groupOrder = 0;
-            if (CatalogLayout.RixsmGroups.TryGetValue(tweak.Key, out var groupInfo))
+            if (CatalogLayout.RixsmGroups.TryGetValue(tweak.Key, out var groupInfo)
+                || CatalogLayout.ZeroDelayGroups.TryGetValue(tweak.Key, out groupInfo)
+                || CatalogLayout.NearPingGroups.TryGetValue(tweak.Key, out groupInfo))
             {
                 group = groupInfo.Group;
                 groupOrder = groupInfo.Order;
             }
             var card = CreateCard(tweak, group, groupOrder);
             CardsByKey[card.Key] = card;
+
+            if (CatalogLayout.ZeroDelayKeys.Contains(tweak.Key))
+            {
+                advZeroDelay.Add((card, group, groupOrder));
+                continue;
+            }
+
+            if (CatalogLayout.NearPingKeys.Contains(tweak.Key))
+            {
+                advNearPing.Add((card, group, groupOrder));
+                continue;
+            }
 
             if (CatalogLayout.RixsmKeys.Contains(tweak.Key))
             {
@@ -184,6 +204,21 @@ public static class TweakCatalog
 
         RixsmCards = SortedRixsm(advRixsm);
         RixsmPacks = BuildRixsmPacks(RixsmCards);
+
+        // NoDelayPlus tweaks that do the same as an Aurora tweak reuse the same card, so both
+        // panels show the same on/off state.
+        foreach (var (zdKey, auroraKey) in CatalogLayout.ZeroDelayOverlaps)
+        {
+            if (CardsByKey.TryGetValue(auroraKey, out var shared) && CatalogLayout.ZeroDelayGroups.TryGetValue(zdKey, out var groupInfo))
+            {
+                advZeroDelay.Add((shared, groupInfo.Group, groupInfo.Order));
+            }
+        }
+
+        ZeroDelayCards = advZeroDelay.Select(entry => entry.Card).Distinct().ToList();
+        ZeroDelayPacks = BuildPanelPacks(advZeroDelay, ZeroDelayPackInfo);
+        NearPingCards = advNearPing.Select(entry => entry.Card).OrderBy(c => c.Title, StringComparer.OrdinalIgnoreCase).ToList();
+        NearPingPacks = BuildPanelPacks(advNearPing, NearPingPackInfo);
         AllCards = CardsByKey.Values.ToList();
         QuickMisc = CardsFor(CatalogLayout.QuickMisc);
         QuickQol = Sorted(qol);
@@ -212,6 +247,53 @@ public static class TweakCatalog
                 ? known
                 : (Description: "Tweaks from Risxm's pack.", Icon: "folder");
             return new TweakPack(g.Key, info.Description, info.Icon, g.ToList());
+        })
+        .ToList();
+
+    private static readonly IReadOnlyDictionary<string, (string Description, string Icon)> ZeroDelayPackInfo =
+        new Dictionary<string, (string Description, string Icon)>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Background"] = ("Stop apps and Windows features from running, loading or interrupting you while you play.", "apps"),
+            ["Privacy"] = ("Cut the data collection that runs quietly in the background. More privacy, and fewer things competing with your game.", "privacy"),
+            ["Services"] = ("Stop non-essential Windows services from starting with your PC. Core services, security and drivers are never touched.", "services"),
+            ["Desktop & Visuals"] = ("Cut the little waits and animations that make Windows feel slow between games.", "window"),
+            ["Gaming"] = ("Let Windows give your game priority and stop background work from getting in the way.", "gaming"),
+            ["Explorer & Taskbar"] = ("Remove ads and nags from File Explorer, Start and the taskbar, and make them faster to use.", "folder"),
+            ["Mouse & Keyboard"] = ("Make every click, flick and key press land exactly the way you made it.", "sliders"),
+            ["Network"] = ("Stop Windows from holding back game traffic or using your bandwidth in the background.", "network"),
+            ["System & Memory"] = ("Keep Windows core in memory, cut needless disk writes and get out of frozen apps faster.", "cpu"),
+            ["Power"] = ("Stop power saving from putting your CPU and USB devices to sleep between frames.", "power"),
+            ["Audio"] = ("Stop Windows from turning your game down, interrupting it with pings, or capping your headset volume.", "spark"),
+        };
+
+    private static readonly IReadOnlyDictionary<string, (string Description, string Icon)> NearPingPackInfo =
+        new Dictionary<string, (string Description, string Icon)>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Wi-Fi Tuning"] = ("Set the safe Wi-Fi adapter options, turn on streaming mode and pause background scans.", "network"),
+            ["Game Traffic"] = ("Tag game UDP traffic with DSCP 40 priority and limit upload speed for background apps.", "zap"),
+            ["Game Regions"] = ("Set Rainbow Six Siege to pick the lowest-ping data center.", "gaming"),
+            ["Network Tools"] = ("Reconnect the Wi-Fi adapter or flush the DNS cache.", "refresh"),
+        };
+
+    private static IReadOnlyList<TweakPack> BuildPanelPacks(
+        IReadOnlyList<(TweakCard Card, string Group, int Order)> entries,
+        IReadOnlyDictionary<string, (string Description, string Icon)> infoByGroup) => entries
+        .GroupBy(entry => entry.Group, StringComparer.OrdinalIgnoreCase)
+        .Where(g => !string.IsNullOrWhiteSpace(g.Key))
+        .OrderBy(g => g.Min(entry => entry.Order))
+        .Select(g =>
+        {
+            var info = infoByGroup.TryGetValue(g.Key, out var known)
+                ? known
+                : (Description: "Tweaks in this folder.", Icon: "folder");
+            var cards = g
+                .OrderBy(entry => entry.Order)
+                .ThenBy(entry => entry.Card.Risk == TweakRisk.Safe ? 0 : entry.Card.Risk == TweakRisk.Caution ? 1 : 2)
+                .ThenByDescending(entry => entry.Card.Impact)
+                .ThenBy(entry => entry.Card.Title, StringComparer.OrdinalIgnoreCase)
+                .Select(entry => entry.Card)
+                .ToList();
+            return new TweakPack(g.Key, info.Description, info.Icon, cards);
         })
         .ToList();
 

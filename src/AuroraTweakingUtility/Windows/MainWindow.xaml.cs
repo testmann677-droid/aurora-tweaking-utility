@@ -342,7 +342,7 @@ public partial class MainWindow : Window
         }
         else if (key.Equals("advanced", StringComparison.OrdinalIgnoreCase))
         {
-            _advanced = new AdvancedView(_tweaks, TweakCatalog.RixsmPacks);
+            _advanced = new AdvancedView(_tweaks, TweakCatalog.RixsmPacks, TweakCatalog.ZeroDelayPacks, TweakCatalog.NearPingPacks);
             _advanced.CardActivated += DetailOverlay.Open;
             _advanced.ToggleRequested += OnCardToggle;
             page = _advanced;

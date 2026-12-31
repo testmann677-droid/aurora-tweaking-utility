@@ -4,7 +4,7 @@ namespace AuroraTweaks.Core.Insights;
 /// Which tab each tweak appears in, and the curated key lists used by Quick Setup.
 /// The app builds its cards from these sets so a tweak is never lost between tabs.
 /// </summary>
-public static class CatalogLayout
+public static partial class CatalogLayout
 {
     /// <summary>Tweaks that exist only as presets of another card and are never shown as cards.</summary>
     public static readonly IReadOnlySet<string> InternalKeys = Set(

@@ -11,8 +11,8 @@ using AuroraTweakingUtility.Services;
 namespace AuroraTweakingUtility.Views;
 
 /// <summary>
-/// Advanced page: a list of creator tabs (currently Rixsm Tweaks), then the pack folders,
-/// then the real tweak cards inside the chosen folder. More creators can be added below Rixsm.
+/// Advanced page: a list of creator tabs (Rixsm Tweaks, NoDelayPlus, NearPing), then the pack
+/// folders, then the real tweak cards inside the chosen folder.
 /// </summary>
 public partial class AdvancedView : UserControl
 {
@@ -21,13 +21,18 @@ public partial class AdvancedView : UserControl
     private readonly TweakService _tweaks;
     private readonly IReadOnlyList<Creator> _creators;
     private TweakPack? _openPack;
+    private Creator? _activeCreator;
     private bool _inCreator;
     private string _supportSignature = string.Empty;
 
     public event Action<TweakCard>? CardActivated;
     public event Action<TweakCard>? ToggleRequested;
 
-    public AdvancedView(TweakService tweaks, IReadOnlyList<TweakPack> rixsmPacks)
+    public AdvancedView(
+        TweakService tweaks,
+        IReadOnlyList<TweakPack> rixsmPacks,
+        IReadOnlyList<TweakPack> noDelayPacks,
+        IReadOnlyList<TweakPack> nearPingPacks)
     {
         _tweaks = tweaks;
         InitializeComponent();
@@ -38,7 +43,18 @@ public partial class AdvancedView : UserControl
                 "Original tweak scripts by Risxm, repackaged for Aurora. Pick a folder to open its tweaks.",
                 "folder",
                 rixsmPacks),
+            new Creator(
+                "NoDelayPlus",
+                "Performance, privacy and quality-of-life tweaks from Zero Delay Plus. Shared tweaks stay in sync with Aurora.",
+                "sliders",
+                noDelayPacks),
+            new Creator(
+                "NearPing",
+                "Wi-Fi tuning, game traffic QoS, region and network tools from Near Ping.",
+                "network",
+                nearPingPacks),
         };
+        _activeCreator = _creators[0];
 
         _tweaks.StateChanged += OnStateChanged;
         Unloaded += (_, _) => _tweaks.StateChanged -= OnStateChanged;
@@ -75,7 +91,7 @@ public partial class AdvancedView : UserControl
             var pack = FindSupportedPack(_openPack.Name);
             if (pack is null)
             {
-                ShowPacks(_creators[0]);
+                ShowPacks(_activeCreator ?? _creators[0]);
             }
             else
             {
@@ -84,7 +100,7 @@ public partial class AdvancedView : UserControl
         }
         else if (_inCreator)
         {
-            ShowPacks(_creators[0]);
+            ShowPacks(_activeCreator ?? _creators[0]);
         }
         else
         {
@@ -97,16 +113,14 @@ public partial class AdvancedView : UserControl
 
     private TweakPack? FindSupportedPack(string name)
     {
-        foreach (var creator in _creators)
+        var creator = _activeCreator ?? _creators[0];
+        var pack = creator.Packs.FirstOrDefault(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        if (pack is null)
         {
-            var pack = creator.Packs.FirstOrDefault(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
-            if (pack is not null)
-            {
-                var cards = Supported(pack);
-                return cards.Count > 0 ? pack with { Cards = cards } : null;
-            }
+            return null;
         }
-        return null;
+        var cards = Supported(pack);
+        return cards.Count > 0 ? pack with { Cards = cards } : null;
     }
 
     // ------------------------------------------------------------------ level 1: creators
@@ -207,9 +221,12 @@ public partial class AdvancedView : UserControl
     private void ShowPacks(Creator creator)
     {
         _openPack = null;
+        _activeCreator = creator;
         _inCreator = true;
         PageTitle.Text = creator.Name;
-        PageSubtitle.Text = "Pick a folder. Credits to Risxm for the original scripts.";
+        PageSubtitle.Text = creator.Name == "Rixsm Tweaks"
+            ? "Pick a folder. Credits to Risxm for the original scripts."
+            : $"Pick a folder to open its {creator.Name} tweaks.";
         PageSubtitle.Visibility = Visibility.Visible;
         BackButton.Visibility = Visibility.Visible;
         BackLabel.Text = "Advanced";
@@ -253,8 +270,9 @@ public partial class AdvancedView : UserControl
         PageSubtitle.Text = pack.Description;
         PageSubtitle.Visibility = Visibility.Visible;
         BackButton.Visibility = Visibility.Visible;
-        BackLabel.Text = "Rixsm Tweaks";
-        AutomationProperties.SetName(BackButton, "Back to Rixsm Tweaks");
+        var creator = _activeCreator ?? _creators[0];
+        BackLabel.Text = creator.Name;
+        AutomationProperties.SetName(BackButton, $"Back to {creator.Name}");
         Scroller.ScrollToTop();
 
         CreatorsHost.Visibility = Visibility.Collapsed;
@@ -286,7 +304,7 @@ public partial class AdvancedView : UserControl
     {
         if (_openPack is not null)
         {
-            ShowPacks(_creators[0]);
+            ShowPacks(_activeCreator ?? _creators[0]);
         }
         else
         {

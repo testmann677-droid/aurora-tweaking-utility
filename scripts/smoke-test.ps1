@@ -305,9 +305,9 @@ function Assert-ProcessAlive {
     }
 }
 # ------------------------------------------------------------------ 1.10 paths
-$basicAppExe = Join-Path $repoRoot "artifacts\AuroraTweaks-Basic-1.3.1-win-x64.exe"
-$premiumExe = Join-Path $repoRoot "artifacts\AuroraTweaks-Premium-1.3.1-win-x64.exe"
-$advancedExe = Join-Path $repoRoot "artifacts\AuroraTweaks-Advanced-1.3.1-win-x64.exe"
+$basicAppExe = Join-Path $repoRoot "artifacts\AuroraTweaks-Basic-1.4.0-win-x64.exe"
+$premiumExe = Join-Path $repoRoot "artifacts\AuroraTweaks-Premium-1.4.0-win-x64.exe"
+$advancedExe = Join-Path $repoRoot "artifacts\AuroraTweaks-Advanced-1.4.0-win-x64.exe"
 $basicSetup = Join-Path $repoRoot "artifacts\AuroraTweaks-Basic-Setup.exe"
 $advancedSetup = Join-Path $repoRoot "artifacts\AuroraTweaks-Advanced-Setup.exe"
 $premiumSetup = Join-Path $repoRoot "artifacts\AuroraTweaks-Premium-Setup.exe"
@@ -543,8 +543,8 @@ try {
     if ($null -eq $checkUpdates) { throw "Settings did not show the Check for updates button." }
     $updateNow = Find-ElementByName -Window $win -Name "Update now" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 6
     if ($null -eq $updateNow) { throw "Settings did not show the Update now button." }
-    $settingsVersion = Find-TextContaining -Window $win -Text "Version 1.3.1" -TimeoutSec 6
-    if ($null -eq $settingsVersion) { throw "Settings did not show Version 1.3.1." }
+    $settingsVersion = Find-TextContaining -Window $win -Text "Version 1.4.0" -TimeoutSec 6
+    if ($null -eq $settingsVersion) { throw "Settings did not show Version 1.4.0." }
     for ($scrollIndex = 0; $scrollIndex -lt 12; $scrollIndex++) {
         Scroll-At -X 520 -Y 480 -Delta -480
     }
@@ -737,8 +737,8 @@ try {
     if ($null -eq $premiumUpdateNow) { throw "Settings did not show the Update now button in Premium." }
     $premiumCheckUpdates = Find-ElementByName -Window $win -Name "Check for updates" -ControlType ([System.Windows.Automation.ControlType]::Button) -TimeoutSec 6
     if ($null -eq $premiumCheckUpdates) { throw "Settings did not show the Check for updates button in Premium." }
-    $premiumSettingsVersion = Find-TextContaining -Window $win -Text "Version 1.3.1" -TimeoutSec 6
-    if ($null -eq $premiumSettingsVersion) { throw "Settings did not show Version 1.3.1 in Premium." }
+    $premiumSettingsVersion = Find-TextContaining -Window $win -Text "Version 1.4.0" -TimeoutSec 6
+    if ($null -eq $premiumSettingsVersion) { throw "Settings did not show Version 1.4.0 in Premium." }
     for ($scrollIndex = 0; $scrollIndex -lt 12; $scrollIndex++) {
         Scroll-At -X 520 -Y 480 -Delta -480
     }
@@ -1005,8 +1005,8 @@ try {
 
     Select-Radio -Window $advWin -Name "Settings"
     Start-Sleep -Milliseconds 1000
-    $advVersion = Find-TextContaining -Window $advWin -Text "Version 1.3.1" -TimeoutSec 6
-    if ($null -eq $advVersion) { throw "Settings did not show Version 1.3.1 in Advanced." }
+    $advVersion = Find-TextContaining -Window $advWin -Text "Version 1.4.0" -TimeoutSec 6
+    if ($null -eq $advVersion) { throw "Settings did not show Version 1.4.0 in Advanced." }
     Move-CursorAway
     Save-WindowShot -Window $advWin -FileName "advanced-settings.png"
     Write-Host "Advanced app shows the yellow tier, 50 tweak bar and every tab with unlocked Quick Setup, Debloat and Rixsm Tweaks."

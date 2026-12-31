@@ -22,6 +22,8 @@ public sealed class InsightsTests
             (nameof(CatalogLayout.NetworkCore), CatalogLayout.NetworkCore),
             (nameof(CatalogLayout.InternalKeys), CatalogLayout.InternalKeys),
             (nameof(CatalogLayout.RixsmKeys), CatalogLayout.RixsmKeys),
+            (nameof(CatalogLayout.ZeroDelayKeys), CatalogLayout.ZeroDelayKeys),
+            (nameof(CatalogLayout.NearPingKeys), CatalogLayout.NearPingKeys),
             (nameof(CatalogLayout.PowerPlanPresetSet), CatalogLayout.PowerPlanPresetSet),
             (nameof(CatalogLayout.QuickMisc), CatalogLayout.QuickMisc.ToHashSet(StringComparer.OrdinalIgnoreCase)),
         };
@@ -66,6 +68,49 @@ public sealed class InsightsTests
     }
 
     [Fact]
+    public void NoDelayPlus_and_NearPing_panels_are_complete()
+    {
+        var keys = CatalogKeys();
+
+        var missingZeroDelay = CatalogLayout.ZeroDelayKeys.Where(k => !keys.Contains(k)).ToList();
+        Assert.True(missingZeroDelay.Count == 0, "NoDelayPlus keys not in catalog: " + string.Join(", ", missingZeroDelay));
+
+        var ungroupedZeroDelay = CatalogLayout.ZeroDelayKeys.Where(k => !CatalogLayout.ZeroDelayGroups.ContainsKey(k)).ToList();
+        Assert.True(ungroupedZeroDelay.Count == 0, "NoDelayPlus keys without a group: " + string.Join(", ", ungroupedZeroDelay));
+
+        var overlapWithoutGroup = CatalogLayout.ZeroDelayOverlaps.Keys.Where(k => !CatalogLayout.ZeroDelayGroups.ContainsKey(k)).ToList();
+        Assert.True(overlapWithoutGroup.Count == 0, "NoDelayPlus overlap keys without a group: " + string.Join(", ", overlapWithoutGroup));
+
+        var overlapAlsoOwnClass = CatalogLayout.ZeroDelayOverlaps.Keys.Where(k => CatalogLayout.ZeroDelayKeys.Contains(k)).ToList();
+        Assert.True(overlapAlsoOwnClass.Count == 0, "NoDelayPlus overlap keys also have their own tweak class: " + string.Join(", ", overlapAlsoOwnClass));
+
+        var overlapTargetMissing = CatalogLayout.ZeroDelayOverlaps
+            .Where(kv => !keys.Contains(kv.Value) || CatalogLayout.ZeroDelayKeys.Contains(kv.Value))
+            .Select(kv => kv.Key + " -> " + kv.Value).ToList();
+        Assert.True(overlapTargetMissing.Count == 0, "NoDelayPlus overlap targets missing or aliasing another NoDelayPlus tweak: " + string.Join(", ", overlapTargetMissing));
+
+        var unshownZeroDelay = CatalogLayout.ZeroDelayGroups.Keys
+            .Where(k => !CatalogLayout.ZeroDelayKeys.Contains(k) && !CatalogLayout.ZeroDelayOverlaps.ContainsKey(k)).ToList();
+        Assert.True(unshownZeroDelay.Count == 0, "NoDelayPlus group keys with no tweak or overlap: " + string.Join(", ", unshownZeroDelay));
+
+        var conflictingShown = CatalogLayout.ZeroDelayConflicts.Where(k => CatalogLayout.ZeroDelayKeys.Contains(k)).ToList();
+        Assert.True(conflictingShown.Count == 0, "NoDelayPlus conflict keys also exist as tweaks: " + string.Join(", ", conflictingShown));
+
+        var zeroDelayGroupCount = CatalogLayout.ZeroDelayGroups.Values.Select(v => v.Group).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+        Assert.True(zeroDelayGroupCount >= 11, $"NoDelayPlus expected at least 11 folders, found {zeroDelayGroupCount}.");
+        Assert.True(CatalogLayout.ZeroDelayKeys.Count >= 100, $"NoDelayPlus expected at least 100 tweaks, found {CatalogLayout.ZeroDelayKeys.Count}.");
+        Assert.True(CatalogLayout.ZeroDelayOverlaps.Count >= 15, $"NoDelayPlus expected at least 15 shared tweaks, found {CatalogLayout.ZeroDelayOverlaps.Count}.");
+
+        Assert.Equal(11, CatalogLayout.NearPingKeys.Count);
+        var missingNearPing = CatalogLayout.NearPingKeys.Where(k => !keys.Contains(k)).ToList();
+        Assert.True(missingNearPing.Count == 0, "NearPing keys not in catalog: " + string.Join(", ", missingNearPing));
+        var ungroupedNearPing = CatalogLayout.NearPingKeys.Where(k => !CatalogLayout.NearPingGroups.ContainsKey(k)).ToList();
+        Assert.True(ungroupedNearPing.Count == 0, "NearPing keys without a group: " + string.Join(", ", ungroupedNearPing));
+        var nearPingGroupCount = CatalogLayout.NearPingGroups.Values.Select(v => v.Group).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+        Assert.Equal(4, nearPingGroupCount);
+    }
+
+    [Fact]
     public void Every_performance_tweak_has_a_home()
     {
         var perf = TweakDiscovery.DiscoverAll().Where(t => t.Category == TweakCategory.Performance).ToList();
@@ -75,7 +120,9 @@ public sealed class InsightsTests
             CatalogLayout.AdvancedGamingExtra.Contains(t.Key) ||
             CatalogLayout.AdvancedSecurity.Contains(t.Key) ||
             CatalogLayout.NetworkCore.Contains(t.Key) ||
-            CatalogLayout.RixsmKeys.Contains(t.Key)).Select(t => t.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            CatalogLayout.RixsmKeys.Contains(t.Key) ||
+            CatalogLayout.ZeroDelayKeys.Contains(t.Key) ||
+            CatalogLayout.NearPingKeys.Contains(t.Key)).Select(t => t.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var orphans = perf.Where(t => !assigned.Contains(t.Key)).Select(t => t.Key).ToList();
         Assert.True(orphans.Count == 0, "Performance tweaks with no tab: " + string.Join(", ", orphans));
         Assert.True(perf.Count >= 35, $"Expected the performance catalog, found {perf.Count}.");

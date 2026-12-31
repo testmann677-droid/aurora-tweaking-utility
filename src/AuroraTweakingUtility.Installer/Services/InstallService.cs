@@ -18,7 +18,7 @@ public static class InstallService
 {
     public const string AppName = "Aurora Tweaking Utility";
     public const string AppExeName = "AuroraTweakingUtility.exe";
-    public const string Version = "1.3.1";
+    public const string Version = "1.4.0";
     public const string EditionFileName = "edition.txt";
 
     private const string UninstallKeyPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AuroraTweakingUtility";
